@@ -30,6 +30,19 @@ In this tool, **the team lead is the ruler, and Sukkal is the vizier.**
 | `/sukkal:config` | Set up Sukkal for a repo by answering a few questions |
 | `/sukkal:self` | Let authors check their own PR before asking for review |
 
+## Get your repo ready
+
+You can do these today, before the review commands exist:
+
+1. **Teach Sukkal your project.** Copy [templates/CLAUDE.md](plugins/sukkal/templates/CLAUDE.md) to your repo root as `CLAUDE.md` and fill it in: architecture, conventions, danger zones, what to ignore.
+2. **Define severity.** Copy [templates/severity.md](plugins/sukkal/templates/severity.md) to `.sukkal/severity.md` and adjust what Critical, Major, Minor and Nit mean for you.
+3. **Choose settings.** Copy [templates/config.yaml](plugins/sukkal/templates/config.yaml) to `.sukkal/config.yaml`.
+4. **Measure your baseline** so you can see the difference later:
+   ```bash
+   python3 plugins/sukkal/scripts/baseline.py OWNER/REPO
+   ```
+   See [docs/baseline.md](docs/baseline.md) for what each number means.
+
 ## Install (once released)
 
 ```bash

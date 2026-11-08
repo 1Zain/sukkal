@@ -1,0 +1,28 @@
+# Sukkal template: repository settings.
+# Copy this file to .sukkal/config.yaml in your repository.
+# Anything you leave out falls back to Sukkal's built-in defaults.
+# Settings are layered: defaults → organization → this file → personal → command flags.
+
+profile: standard              # quick | standard | deep
+
+language:
+  report: en                   # language of the private report for the lead (e.g. en, ar, fr)
+  comments: en                 # language of comments posted on the PR
+
+max_comments: 5                # most findings shown and posted per review
+
+checks:                        # turn checks on or off; custom checks live in .sukkal/checks/
+  bugs: on
+  security: on
+  tests: on
+  performance: on
+  style: off
+
+skip_paths:                    # files Sukkal never reviews (glob patterns)
+  - "**/*.lock"
+  - "src/generated/**"
+
+task_tracker:
+  tool: none                   # clickup | jira | linear | asana | monday | azure-devops | github | none
+  id_pattern: ""               # e.g. "CU-[a-z0-9]+" for ClickUp, "[A-Z]+-[0-9]+" for Jira
+  if_no_task: skip             # warn | skip
