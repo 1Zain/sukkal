@@ -1,0 +1,95 @@
+# Configuration
+
+## Where settings come from
+
+Settings are layered. Each layer overrides the one before it:
+
+1. **Built-in defaults** — `plugins/sukkal/defaults/config.yaml`
+2. **Profile** — quick, standard or deep fill in depth settings nobody set explicitly
+3. **Organization** — `sukkal/config.yaml` in your GitHub owner's `.github` repository
+   (e.g. `acme/.github` → `sukkal/config.yaml`), if it exists
+4. **Repository** — `.sukkal/config.yaml`, read from the PR's **base branch**
+5. **Personal** — `~/.sukkal/config.yaml` (or `$SUKKAL_HOME/config.yaml`)
+6. **Command flags** — e.g. `--deep`, `--only security`
+
+Run `/sukkal:config show` or `sukkal config` to see the result.
+
+Why the base branch? So a pull request can't weaken its own review by editing the rules. Merge config
+changes first; they apply to the next PRs.
+
+## Profiles
+
+| Profile | Findings shown | Subagents | Main findings cap |
+|---|---|---|---|
+| `quick` | high confidence only | one for all checks | 3 |
+| `standard` | medium confidence and up | one per 3 checks | 5 |
+| `deep` | everything | one per check | 10 |
+
+Set `confidence`, `runners` or `max_comments` yourself to override a profile's value.
+
+## All settings
+
+```yaml
+profile: standard              # quick | standard | deep
+
+language:
+  report: en                   # language of the private briefing
+  comments: en                 # language of comments posted on the PR
+
+max_comments: 5                # main findings shown (others appear as one-liners)
+confidence: medium             # lowest confidence shown: low | medium | high
+runners: grouped               # single | grouped | per-check
+
+checks:                        # on/off per check; unlisted checks use their own default
+  bugs: on
+  style: off
+  payments: on                 # your own check in .sukkal/checks/payments.md
+
+skip_paths:                    # globs never reviewed; `*.lock` matches in any folder
+  - "*.lock"
+  - "src/generated/**"
+
+task_tracker:
+  tool: none                   # clickup | jira | linear | asana | monday | azure-devops | github | none
+  id_pattern: ""               # regex for task IDs in the branch name, PR title or description
+  if_no_task: skip             # warn | skip
+
+risk:
+  sensitive_paths:             # changes here raise the risk level
+    - "**/payments/**"
+
+learning:
+  auto_mute: on                # mute checks the team keeps rejecting
+  min_ratings: 8
+  min_useful_rate: 0.3
+
+queue:
+  stale_hours: 24              # digest calls out PRs waiting longer
+
+digest:
+  webhook_env: SUKKAL_SLACK_WEBHOOK
+```
+
+The files use a simple subset of YAML: nested keys, lists (`- item` or `[a, b]`), strings, numbers,
+`on`/`off`. Run `sukkal doctor` to check a file for mistakes.
+
+## Other files Sukkal reads
+
+| File | Purpose |
+|---|---|
+| `CLAUDE.md` (root and any folder) | Project knowledge and rules. Folder files apply to changes under that folder. |
+| `.sukkal/severity.md` | What Critical, Major, Minor and Nit mean in your repo |
+| `.sukkal/checks/*.md` | Your own checks — see [writing checks](writing-checks.md) |
+
+## Learning
+
+Every review teaches Sukkal what your team finds useful:
+
+- A finding you **post** counts as useful; one you mark `down` counts as not useful.
+- On a re-review, a posted finding the author **fixed** counts as useful; one whose thread was resolved
+  without a fix counts as dismissed.
+- After `min_ratings` ratings, a check whose useful rate is below `min_useful_rate` is **muted** for
+  that repo. `--only <check>` still runs it, and `/sukkal:feedback reset <check>` unmutes it.
+
+Ratings live on your machine in `~/.sukkal/state/`. They are per repository and never record who wrote
+a PR.

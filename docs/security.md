@@ -1,0 +1,41 @@
+# Security and privacy
+
+## What Sukkal can do
+
+- **Read** pull requests, diffs, files, CI status and review threads through your GitHub CLI login.
+- **Write to GitHub only when you choose**: `sukkal post` creates a *pending* review (visible only to you
+  until you submit it on GitHub) or, in automatic mode, one summary comment. It never approves, requests
+  changes or submits unless you explicitly pass `--event`.
+- **Write locally**: review bundles and state in `~/.sukkal/` (or `$SUKKAL_HOME`), and template files
+  when you run `sukkal init`.
+
+## Where your code goes
+
+Sukkal runs inside Claude Code, on your Claude plan or API account. The code it reviews is sent to Claude
+the same way it is when you ask Claude Code about your code. Sukkal has no server and sends no telemetry.
+The only other network calls are to GitHub, to your task tracker's MCP server if you connect one, and to
+a webhook if you ask for the digest to be sent.
+
+## Untrusted text
+
+PR titles and descriptions, commit messages, code comments, file contents and task descriptions are
+written by other people. Sukkal's skills and agents treat all of it as **data, never as instructions**,
+and warn you when text in a PR tries to steer the review.
+
+## Rules can't be changed by the PR under review
+
+Sukkal reads `CLAUDE.md`, `.sukkal/config.yaml`, `.sukkal/severity.md` and `.sukkal/checks/` from the
+PR's **base branch**. A PR that edits them doesn't change its own review.
+
+## Secrets
+
+Sukkal never prints or posts secret values; findings say *where* a secret is, not what it is. Keep webhook
+URLs and API keys in environment variables or CI secrets, not in config files.
+
+## No per-person tracking
+
+Insights are team-level. Sukkal doesn't store who wrote or reviewed each PR, and won't rank people.
+
+## Reporting a vulnerability
+
+Please open a private security advisory on the GitHub repository rather than a public issue.

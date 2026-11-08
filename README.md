@@ -2,69 +2,117 @@
 
 > **The team lead's vizier.** It reads, checks and prepares; the lead decides.
 
-Sukkal is a code review assistant for **team leaders and reviewers**, built as a [Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only what matters, and respond in minutes — and nothing is posted without your approval.
+Sukkal is a code review assistant for **team leaders and reviewers**, built as a
+[Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
+what matters, and respond in minutes — and nothing is posted without your approval.
 
-> **Status:** early development. Nothing is usable yet. See [PLAN.md](PLAN.md) for the research and the roadmap.
+> **Status:** 0.1.0 pre-release. Every phase in [PLAN.md](PLAN.md) is implemented; it has not yet been
+> tried on real teams. Expect rough edges and please report them.
 
 ## The name
 
-**Sukkal** is a Sumerian word from ancient Iraq, about 4,500 years old. It means **the vizier**: the ruler's trusted advisor, who prepared matters, gave counsel, and carried out orders only after the ruler decided.
+**Sukkal** is a Sumerian word from ancient Iraq, about 4,500 years old. It means **the vizier**: the
+ruler's trusted advisor, who prepared matters, gave counsel, and carried out orders only after the ruler
+decided. In this tool, **the team lead is the ruler, and Sukkal is the vizier.**
 
-In this tool, **the team lead is the ruler, and Sukkal is the vizier.**
+## What it does
 
-## What it will do
+```
+/sukkal:review 123
+```
 
-- **Brief you first** — what the PR does and why, its risk, how long it will take, and where to start reading.
-- **Show only what matters** — a few findings, each with evidence (`file:line`) and a confidence level.
-- **Let you decide** — pick the findings you want, and Sukkal posts them as a draft review under your name.
-- **Fit your team** — every check is a markdown file you can turn on or off, and settings live in your repo.
-- **Check the task** — read the linked task (ClickUp, Jira, Linear, …) and show what's done, missing or extra.
+```
+acme/api#123 · Add refund endpoint · CU-8abc12
+Risk: HIGH (touches sensitive areas, includes database migrations) · Effort: ~25 min · 14 files (+420 / −60)
 
-## Planned commands
+What it does
+  Adds POST /refunds, a refunds table, and refund emails.
+Task fit
+  ✅ 3 of 4 criteria   ❌ "partial refunds" missing   ⚠️ extra: invoice PDF changes
+Start here
+  1. payments/refund.ts — the refund logic   2. db/migrations/0042_refunds.sql   3. api/routes.ts
+Findings (3)
+  1. 🔴 Critical  Refund amount not checked against the original charge
+     payments/refund.ts:88 · confidence: high · check: bugs
+  2. 🟠 Major     Migration locks the payments table while it runs
+  3. 🟡 Minor     Error message exposes the internal charge ID
+Suggested verdict: Request changes
+
+→ Which findings should I post as a draft review? (e.g. 1,2)
+```
+
+- **Briefing first** — what the PR does, its risk and effort, and where to start reading.
+- **Few, verified findings** — each check runs in parallel; a second agent re-checks every finding
+  against the code; each one has `file:line` evidence and a confidence level.
+- **You decide** — picked findings become a *pending* GitHub review under your name, to edit and submit.
+- **Fits your team** — every check is a markdown file; settings are layered (org → repo → you → flags)
+  and read from the base branch.
+- **Checks the task** — reads the linked ClickUp / Jira / Linear / Asana / monday.com / Azure DevOps /
+  GitHub issue and shows what's done, missing or extra.
+- **Gets quieter over time** — learns from what you post, fix and reject, and mutes checks your team
+  keeps ignoring.
+
+## Commands
 
 | Command | What it does |
 |---|---|
-| `/sukkal:review <PR>` | Review a pull request and show the briefing |
-| `/sukkal:post` | Post the findings you picked as a draft review |
-| `/sukkal:queue` | List PRs waiting for you, riskiest first |
-| `/sukkal:config` | Set up Sukkal for a repo by answering a few questions |
-| `/sukkal:self` | Let authors check their own PR before asking for review |
+| `/sukkal:review <PR>` | Briefing + verified findings; you pick what to post |
+| `/sukkal:post <PR> <numbers>` | Post picked findings as a pending review |
+| `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a daily summary |
+| `/sukkal:self` | Authors check their own branch before asking for review |
+| `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
+| `/sukkal:insights` | Team-level insights: what reviews find and where |
+| `/sukkal:rules` | Turn your repeated review comments into written rules |
+| `/sukkal:config` | Set up Sukkal in a repo |
 
-## Get your repo ready
+Options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `--task CU-123`, `--lang ar`,
+`--max 3`, `--full`. See [docs/commands.md](docs/commands.md).
 
-You can do these today, before the review commands exist:
+## Install
 
-1. **Teach Sukkal your project.** Copy [templates/CLAUDE.md](plugins/sukkal/templates/CLAUDE.md) to your repo root as `CLAUDE.md` and fill it in: architecture, conventions, danger zones, what to ignore.
-2. **Define severity.** Copy [templates/severity.md](plugins/sukkal/templates/severity.md) to `.sukkal/severity.md` and adjust what Critical, Major, Minor and Nit mean for you.
-3. **Choose settings.** Copy [templates/config.yaml](plugins/sukkal/templates/config.yaml) to `.sukkal/config.yaml`.
-4. **Measure your baseline** so you can see the difference later:
-   ```bash
-   python3 plugins/sukkal/scripts/baseline.py OWNER/REPO
-   ```
-   See [docs/baseline.md](docs/baseline.md) for what each number means.
-
-## Install (once released)
+Requirements: Claude Code, the [GitHub CLI](https://cli.github.com) (`gh auth login`), Python 3.9+.
 
 ```bash
 claude plugin marketplace add 1Zain/sukkal
 claude plugin install sukkal@sukkal
 ```
 
+Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md](docs/getting-started.md).
+
+## Docs
+
+- [Getting started](docs/getting-started.md)
+- [Commands](docs/commands.md)
+- [Configuration](docs/configuration.md)
+- [Writing checks](docs/writing-checks.md)
+- [Task trackers](docs/task-trackers.md)
+- [Daily digest](docs/digest.md)
+- [Automatic mode (CI)](docs/automatic-mode.md)
+- [Measure your review baseline](docs/baseline.md)
+- [Security and privacy](docs/security.md)
+
 ## Repo layout
 
 ```
 .claude-plugin/marketplace.json   # this repo is a plugin marketplace
 plugins/sukkal/                   # the plugin users install
-├── .claude-plugin/plugin.json
-├── skills/                       # /sukkal:* commands
-├── agents/                       # subagents used by the review pipeline
-├── checks/                       # built-in checks (markdown)
-├── defaults/config.yaml          # built-in default settings
-├── templates/                    # templates users copy into their repos
-└── scripts/                      # helpers for GitHub
-docs/                             # documentation
+├── skills/                       # /sukkal:* commands (review/pipeline.md is the shared pipeline)
+├── agents/                       # check-runner and verifier subagents
+├── checks/                       # 20 built-in checks (markdown)
+├── bin/sukkal                    # command line, on Claude Code's PATH while the plugin is enabled
+├── scripts/sukkal_cli/           # the command line's code (Python standard library only)
+├── scripts/baseline.py           # review baseline metrics
+├── defaults/config.yaml          # built-in settings
+├── templates/                    # files users copy into their repos
+└── reference/                    # docs the skills read at runtime
+docs/                             # user documentation
+tests/                            # unit tests
 PLAN.md                           # research summary and roadmap
 ```
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
