@@ -1,0 +1,44 @@
+# Sukkal automatic mode (optional).
+# Copy to .github/workflows/sukkal.yml in your repository.
+#
+# Runs a quick Sukkal review on every non-draft PR and keeps ONE summary comment up to date.
+# It never posts inline comments, approves or requests changes: the lead still decides.
+# Needs a repository secret: ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN; see the action's docs).
+
+name: Sukkal review
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: sukkal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Skip drafts, and PRs from forks (they must not get your secrets).
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          plugin_marketplaces: https://github.com/1Zain/sukkal.git
+          plugins: sukkal@sukkal
+          prompt: /sukkal:review ${{ github.repository }}#${{ github.event.pull_request.number }} --auto --quick
+          claude_args: >-
+            --allowedTools "Bash(sukkal *),Bash(gh pr view *),Bash(gh issue view *),Bash(git log *),Bash(git show *),Bash(git blame *),Read,Grep,Glob,Write,Agent"
