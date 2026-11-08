@@ -1,0 +1,355 @@
+"""`sukkal` command line. The skills call it; people can run it too.
+
+Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor.
+Commands that write to GitHub: post (pending review or summary comment). Local writes: save, feedback, init.
+"""
+
+import argparse
+import json
+import os
+import sys
+
+from . import __version__, checks, config, context, diff, gh, insights, paths, post, queue, setup, state, yamlish
+
+
+def out(data):
+    print(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def resolve_pr(ref, repo_flag):
+    repo, number = config.parse_pr_ref(ref)
+    return repo or repo_flag or gh.current_repo(), number
+
+
+def local_or_remote_config(repo):
+    """Settings for commands that don't build a full review context."""
+    personal = config.load_yaml_file(paths.personal_config_file())
+    repo_cfg = {}
+    if os.path.isfile(".sukkal/config.yaml"):
+        repo_cfg = config.load_yaml_file(".sukkal/config.yaml")
+    elif repo and not repo.startswith("local/"):
+        try:
+            text = gh.api_raw(f"repos/{repo}/contents/.sukkal/config.yaml")
+            repo_cfg = yamlish.loads(text) if text else {}
+        except gh.GhError:
+            pass
+    return config.resolve(repo=repo_cfg, personal=personal)
+
+
+# ------------------------------------------------------------------ commands
+
+def cmd_context(args):
+    flags = config.parse_flags(args.rest)
+    ctx, _root = context.build(flags)
+    out(context.summary(ctx))
+
+
+def cmd_diff(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    if args.since:
+        head = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid"])["headRefOid"]
+        patch = context.compare_patch(repo, args.since, head)
+    else:
+        patch = gh.run(["pr", "diff", str(number), "-R", repo])
+    wanted = set(config.split_list(args.paths)) if args.paths else None
+    skip = [] if args.all else (local_or_remote_config(repo).get("skip_paths") or [])
+    sys.stdout.write(diff.filter_patch(
+        patch, lambda p: (wanted is None or p in wanted) and not paths.matches_any(p, skip)))
+
+
+def cmd_file(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    ref = args.ref
+    if ref in ("head", "base"):
+        info = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid,baseRefOid"])
+        ref = info["headRefOid"] if ref == "head" else info["baseRefOid"]
+    text = gh.api_raw(f"repos/{repo}/contents/{args.path}", ref=ref)
+    if text is None:
+        sys.exit(f"sukkal: {args.path} doesn't exist at {ref[:12]}")
+    lines = text.splitlines()
+    start, end = 1, len(lines)
+    if args.lines:
+        low, _, high = args.lines.partition("-")
+        start, end = max(1, int(low)), min(len(lines), int(high or low))
+    width = len(str(end))
+    for number_ in range(start, end + 1):
+        print(f"{number_:>{width}}  {lines[number_ - 1]}")
+
+
+def cmd_save(args):
+    repo, number = (args.repo or gh.current_repo(), args.pr) if args.pr.startswith("local-") \
+        else resolve_pr(args.pr, args.repo)
+    raw = open(args.file, encoding="utf-8").read() if args.file else sys.stdin.read()
+    run = state.save_run(repo, number, json.loads(raw))
+    out({"saved": len(run["findings"]), "repo": repo, "pr": number,
+         "findings": [{"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"]}
+                      for f in run["findings"]]})
+
+
+def cmd_show(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    run = state.latest_run(repo, number)
+    out(run or {"message": f"no saved review for {repo}#{number}"})
+
+
+def cmd_post(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    if args.summary:
+        with open(args.summary, encoding="utf-8") as f:
+            out(post.upsert_summary(repo, number, f.read()))
+        return
+    if not args.selection:
+        sys.exit("sukkal: which findings? e.g. `sukkal post 123 1,3` or `sukkal post 123 all`")
+    out(post.post(repo, number, args.selection, replace_pending=args.replace_pending,
+                  event=args.event, intro=args.intro, dry_run=args.dry_run))
+
+
+def cmd_queue(args):
+    cfg = config.resolve(personal=config.load_yaml_file(paths.personal_config_file()))
+    rows = queue.collect(repo=args.repo, include_drafts=args.drafts, cfg=cfg)
+    if args.json:
+        out(rows)
+        return
+    stale = int((cfg.get("queue") or {}).get("stale_hours", 24))
+    if args.digest or args.webhook or args.slack:
+        text = queue.digest(rows, stale_hours=stale)
+        print(text)
+        url = args.webhook or (os.environ.get((cfg.get("digest") or {}).get("webhook_env", "SUKKAL_SLACK_WEBHOOK"))
+                               if args.slack else None)
+        if (args.webhook or args.slack) and not url:
+            sys.exit("sukkal: no webhook URL; pass --webhook URL or set SUKKAL_SLACK_WEBHOOK")
+        if url:
+            status = queue.send_webhook(url, text)
+            print(f"\nSent to webhook (HTTP {status}).")
+        return
+    if not rows:
+        print("No pull requests are waiting on you.")
+        return
+    print(f"{'#':<4}{'PR':<28}{'Risk':<8}{'Waiting':<9}{'Effort':<8}Why")
+    for index, r in enumerate(rows, 1):
+        who = "" if r["waiting_on"] == "me" else " (on author)"
+        print(f"{index:<4}{(r['repo'].split('/')[-1] + '#' + str(r['number']))[:27]:<28}{r['risk']:<8}"
+              f"{queue.format_hours(r['waiting_hours']):<9}{str(r['effort_minutes']) + 'm':<8}{r['reason']}{who}")
+        print(f"    {r['title'][:90]}")
+
+
+def cmd_feedback(args):
+    items = args.items
+    repo = args.repo or gh.current_repo()
+    cfg = local_or_remote_config(repo)
+    if items and items[0] == "stats":
+        out({"repo": repo, "checks": state.feedback_stats(repo, cfg), "muted": state.muted_checks(repo, cfg)})
+        return
+    if items and items[0] == "reset":
+        if len(items) != 2:
+            sys.exit("sukkal: usage: sukkal feedback reset <check>")
+        out({"reset": items[1], "events_removed": state.reset_check(repo, items[1])})
+        return
+    if len(items) < 2:
+        sys.exit("sukkal: usage: sukkal feedback <PR> 1:up 2:down 3:fixed  (or: stats, reset <check>)")
+    pr_repo, number = resolve_pr(items[0], repo)
+    run = state.latest_run(pr_repo, number)
+    if not run:
+        sys.exit(f"sukkal: no saved review for {pr_repo}#{number}")
+    by_id = {f["id"]: f for f in run["findings"]}
+    recorded = []
+    for item in items[1:]:
+        ident, _, signal = item.partition(":")
+        if not ident.isdigit() or int(ident) not in by_id:
+            sys.exit(f"sukkal: no finding {ident} in the last review")
+        state.record(pr_repo, number, [by_id[int(ident)]], signal or "up", note=args.note)
+        recorded.append({"id": int(ident), "signal": signal or "up"})
+    out({"recorded": recorded, "muted_now": state.muted_checks(pr_repo, cfg)})
+
+
+def cmd_insights(args):
+    repo = args.repo or gh.current_repo()
+    cfg = local_or_remote_config(repo)
+    data = insights.collect(repo, cfg, days=args.days)
+    base = insights.baseline_numbers(repo, args.days) if args.baseline else None
+    print(insights.render(repo, data, base))
+
+
+def cmd_comments(args):
+    repo = args.repo or gh.current_repo()
+    author = gh.viewer() if args.author in (None, "@me") else args.author
+    out(insights.review_comments(repo, author, days=args.days, limit=args.limit))
+
+
+def cmd_checks(args):
+    repo = args.repo
+    cfg = local_or_remote_config(repo)
+    available = checks.builtin()
+    local_dir = os.path.join(".sukkal", "checks")
+    available.update(checks.load_dir(local_dir, "repo"))
+    switches = cfg.get("checks") or {}
+    muted = state.muted_checks(repo, cfg) if repo else []
+    for name in sorted(available, key=checks.order_key):
+        c = available[name]
+        on = config.enabled(switches[name]) if name in switches else c["default"]
+        scope = ", ".join(c["applies_to"]) if c["applies_to"] else "all files"
+        flag = "muted" if name in muted else ("on" if on else "off")
+        print(f"{name:<16}{flag:<7}{c['source']:<10}{c['description']}  [{scope}]")
+
+
+def cmd_config(args):
+    flags = config.parse_flags(args.rest)
+    repo = flags.get("repo") or (args.repo if hasattr(args, "repo") else None)
+    personal = config.load_yaml_file(paths.personal_config_file())
+    repo_cfg = config.load_yaml_file(".sukkal/config.yaml") if os.path.isfile(".sukkal/config.yaml") else {}
+    out(config.resolve(repo=repo_cfg, personal=personal, flags=flags))
+
+
+def cmd_init(args):
+    out(setup.init(force=args.force))
+
+
+def cmd_doctor(_args):
+    problems = 0
+    for status, message in setup.doctor():
+        problems += status != "ok"
+        print(("✔ " if status == "ok" else "✘ ") + message)
+    sys.exit(1 if problems else 0)
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="sukkal", description="Sukkal — the team lead's vizier.")
+    parser.add_argument("--version", action="version", version=f"sukkal {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("context", help="gather a review bundle for a PR (read-only)")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
+    p.set_defaults(func=cmd_context)
+
+    p = sub.add_parser("diff", help="print a PR's diff without skipped files (read-only)")
+    p.add_argument("pr")
+    p.add_argument("--repo")
+    p.add_argument("--paths", help="comma-separated files to keep")
+    p.add_argument("--since", help="only changes after this commit")
+    p.add_argument("--all", action="store_true", help="don't drop skip_paths files")
+    p.set_defaults(func=cmd_diff)
+
+    p = sub.add_parser("file", help="print a file at the PR's head or base, with line numbers (read-only)")
+    p.add_argument("pr")
+    p.add_argument("path")
+    p.add_argument("--repo")
+    p.add_argument("--ref", default="head", help="head, base or a commit SHA")
+    p.add_argument("--lines", help="e.g. 40-80")
+    p.set_defaults(func=cmd_file)
+
+    p = sub.add_parser("save", help="save review findings (JSON on stdin or --file)")
+    p.add_argument("pr")
+    p.add_argument("--repo")
+    p.add_argument("--file")
+    p.set_defaults(func=cmd_save)
+
+    p = sub.add_parser("show", help="show the last saved review for a PR")
+    p.add_argument("pr")
+    p.add_argument("--repo")
+    p.set_defaults(func=cmd_show)
+
+    p = sub.add_parser("post", help="post picked findings as a PENDING review (writes to GitHub)")
+    p.add_argument("pr")
+    p.add_argument("selection", nargs="?", help="e.g. 1,3 or 1-4 or all")
+    p.add_argument("--repo")
+    p.add_argument("--replace-pending", action="store_true", help="discard your existing pending review first")
+    p.add_argument("--event", help="submit right away as COMMENT, REQUEST_CHANGES or APPROVE")
+    p.add_argument("--intro", help="text for the top of the review")
+    p.add_argument("--summary", help="post this file as one summary comment instead (automatic mode)")
+    p.add_argument("--dry-run", action="store_true", help="print what would be sent")
+    p.set_defaults(func=cmd_post)
+
+    p = sub.add_parser("queue", help="PRs waiting on you, riskiest first (read-only)")
+    p.add_argument("--repo")
+    p.add_argument("--drafts", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--digest", action="store_true", help="short text summary")
+    p.add_argument("--webhook", help="send the digest to this Slack-compatible webhook URL")
+    p.add_argument("--slack", action="store_true", help="send the digest to $SUKKAL_SLACK_WEBHOOK")
+    p.set_defaults(func=cmd_queue)
+
+    p = sub.add_parser("feedback", help="rate findings: <PR> 1:up 2:down 3:fixed | stats | reset <check>")
+    p.add_argument("items", nargs="*")
+    p.add_argument("--repo")
+    p.add_argument("--note")
+    p.set_defaults(func=cmd_feedback)
+
+    p = sub.add_parser("insights", help="team-level review insights")
+    p.add_argument("--repo")
+    p.add_argument("--days", type=int, default=90)
+    p.add_argument("--baseline", action="store_true", help="also measure review times from GitHub")
+    p.set_defaults(func=cmd_insights)
+
+    p = sub.add_parser("comments", help="your past review comments, for mining team rules (read-only)")
+    p.add_argument("--repo")
+    p.add_argument("--author", help="GitHub login (default: you)")
+    p.add_argument("--days", type=int, default=180)
+    p.add_argument("--limit", type=int, default=300)
+    p.set_defaults(func=cmd_comments)
+
+    p = sub.add_parser("checks", help="list checks and whether each is on")
+    p.add_argument("--repo")
+    p.set_defaults(func=cmd_checks)
+
+    p = sub.add_parser("config", help="show the resolved settings")
+    p.add_argument("rest", nargs=argparse.REMAINDER)
+    p.set_defaults(func=cmd_config)
+
+    p = sub.add_parser("init", help="add Sukkal's templates to this repo")
+    p.add_argument("--force", action="store_true", help="overwrite existing files")
+    p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("doctor", help="check that Sukkal can run here")
+    p.set_defaults(func=cmd_doctor)
+    return parser
+
+
+KNOWN_ERRORS = (gh.GhError, config.FlagError, context.ContextError, post.PostError, yamlish.YamlError,
+                ValueError, RuntimeError, OSError)
+
+
+PASSTHROUGH = {"context": cmd_context, "config": cmd_config}
+
+
+def feedback_args(tokens):
+    """`feedback` mixes positional items and options in any order, which argparse can't do."""
+    args = argparse.Namespace(func=cmd_feedback, items=[], repo=None, note=None)
+    tokens = list(tokens)
+    while tokens:
+        token = tokens.pop(0)
+        name, eq, value = token.partition("=")
+        if name in ("--repo", "--note"):
+            if not eq:
+                if not tokens:
+                    raise config.FlagError(f"{name} needs a value")
+                value = tokens.pop(0)
+            setattr(args, name[2:], value)
+        elif token.startswith("--"):
+            raise config.FlagError(f"unknown option {token}")
+        else:
+            args.items.append(token)
+    return args
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    help_wanted = set(argv[1:]) & {"-h", "--help"}
+    if argv and argv[0] in PASSTHROUGH and not help_wanted:
+        # Review flags (--deep, --only …) go straight to config.parse_flags.
+        args = argparse.Namespace(func=PASSTHROUGH[argv[0]], rest=argv[1:])
+    elif argv and argv[0] == "feedback" and not help_wanted:
+        try:
+            args = feedback_args(argv[1:])
+        except config.FlagError as err:
+            print(f"sukkal: error: {err}", file=sys.stderr)
+            return 1
+    else:
+        args = build_parser().parse_args(argv)
+    try:
+        args.func(args)
+    except KeyboardInterrupt:
+        return 130
+    except KNOWN_ERRORS as err:
+        print(f"sukkal: error: {err}", file=sys.stderr)
+        return 1
+    return 0

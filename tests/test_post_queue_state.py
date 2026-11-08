@@ -1,0 +1,153 @@
+import os
+import tempfile
+import unittest
+from datetime import datetime, timedelta, timezone
+
+import helpers
+from sukkal_cli import config, post, queue, state
+
+
+def finding(**kw):
+    base = {"check": "bugs", "severity": "major", "title": "Negative refunds allowed", "path": "src/pay.py",
+            "line": 2, "evidence": "No check.", "fix": "Add a check.", "confidence": "high"}
+    base.update(kw)
+    return base
+
+
+class PostTests(unittest.TestCase):
+    def test_selection(self):
+        items = [{"id": i} for i in range(1, 6)]
+        self.assertEqual(post.parse_selection("1, 3-4", items), [1, 3, 4])
+        self.assertEqual(post.parse_selection("all", items), [1, 2, 3, 4, 5])
+        self.assertEqual(post.parse_selection("none", items), [])
+        with self.assertRaises(post.PostError):
+            post.parse_selection("9", items)
+
+    def test_comment_body(self):
+        body = post.comment_body(dict(finding(severity="nit", suggestion="x = 1"), fp="abc123abc123"))
+        self.assertTrue(body.startswith("**⚪ Nit · bugs** — Nit: Negative refunds allowed"))
+        self.assertIn("```suggestion\nx = 1\n```", body)
+        self.assertTrue(body.endswith("<!-- sukkal:fp=abc123abc123 -->"))
+        custom = post.comment_body(dict(finding(), fp="f" * 12, comment="Texte traduit"))
+        self.assertTrue(custom.startswith("Texte traduit"))
+
+    def test_payload_places_lines_and_moves_others_to_body(self):
+        items = state.normalize_findings([
+            finding(),                                              # line 2: added line
+            finding(title="Range in one hunk", line=2, end_line=4, suggestion="a\nb\nc"),
+            finding(title="Range across hunks", line=4, end_line=22, suggestion="nope"),
+            finding(title="Outside diff", line=10),
+            finding(title="Other file", path="nowhere.py", line=1),
+        ])
+        payload, outside = post.build_payload(items, helpers.PATCH, "sha123", intro="Thanks!")
+        comments = payload["comments"]
+        self.assertEqual(payload["commit_id"], "sha123")
+        self.assertEqual([c["line"] for c in comments], [2, 4, 4])
+        self.assertEqual((comments[1]["start_line"], comments[1]["side"]), (2, "RIGHT"))
+        self.assertNotIn("start_line", comments[2])
+        self.assertNotIn("```suggestion", comments[2]["body"])  # dropped: range crosses hunks
+        self.assertEqual([f["title"] for f in outside], ["Outside diff", "Other file"])
+        self.assertTrue(payload["body"].startswith("Thanks!"))
+        self.assertIn("`src/pay.py:10`", payload["body"])
+
+
+class QueueTests(unittest.TestCase):
+    def pr(self, reviews=(), commit_at="2026-11-08T10:00:00Z", ci="SUCCESS"):
+        return {"commits": {"nodes": [{"commit": {"committedDate": commit_at, "statusCheckRollup": {"state": ci}}}]},
+                "reviews": {"nodes": [{"author": {"login": who}, "state": st, "submittedAt": at}
+                                      for who, st, at in reviews]}}
+
+    def test_blocking(self):
+        self.assertEqual(queue.blocking(self.pr(), "lead", True), ("me", "waiting for your first review"))
+        self.assertEqual(queue.blocking(self.pr(ci="FAILURE"), "lead", True)[0], "author")
+        asked = self.pr(reviews=[("lead", "CHANGES_REQUESTED", "2026-11-08T11:00:00Z")])
+        self.assertEqual(queue.blocking(asked, "lead", False), ("author", "waiting for the changes you requested"))
+        pushed = self.pr(reviews=[("lead", "COMMENTED", "2026-11-08T09:00:00Z")])
+        self.assertEqual(queue.blocking(pushed, "lead", False), ("me", "new commits since your review"))
+        done = self.pr(reviews=[("lead", "APPROVED", "2026-11-08T11:00:00Z")])
+        self.assertEqual(queue.blocking(done, "lead", False)[0], "none")
+
+    def test_sort_and_digest(self):
+        rows = [
+            {"waiting_on": "author", "risk": "high", "risk_score": 9, "waiting_hours": 50},
+            {"waiting_on": "me", "risk": "low", "risk_score": 0, "waiting_hours": 30},
+            {"waiting_on": "me", "risk": "high", "risk_score": 5, "waiting_hours": 2},
+        ]
+        ordered = queue.sort_rows(rows)
+        self.assertEqual([(r["waiting_on"], r["risk_score"]) for r in ordered], [("me", 5), ("me", 0), ("author", 9)])
+        for i, r in enumerate(ordered):
+            r.update(repo="o/r", number=i, title="T", reason="why", effort_minutes=10, url="u")
+        text = queue.digest(ordered, stale_hours=24)
+        self.assertIn("2 PRs waiting for your review (~20 min) — 1 high risk, 1 waiting over 24h", text)
+        self.assertIn("no pull requests", queue.digest([]))
+
+
+class StateTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.old = os.environ.get("SUKKAL_HOME")
+        os.environ["SUKKAL_HOME"] = self.tmp.name
+
+    def tearDown(self):
+        if self.old is None:
+            os.environ.pop("SUKKAL_HOME", None)
+        else:
+            os.environ["SUKKAL_HOME"] = self.old
+        self.tmp.cleanup()
+
+    def test_fingerprint_is_stable(self):
+        a = state.fingerprint(finding(title="Negative refunds  allowed!"))
+        b = state.fingerprint(finding(title="negative refunds allowed", line=99))
+        self.assertEqual(a, b)
+        self.assertNotEqual(a, state.fingerprint(finding(path="other.py")))
+
+    def test_normalize_rejects_bad_findings(self):
+        with self.assertRaises(ValueError):
+            state.normalize_findings([{"check": "bugs"}])
+        with self.assertRaises(ValueError):
+            state.normalize_findings([finding(severity="blocker")])
+
+    def test_save_post_feedback_and_mute(self):
+        repo = "o/r"
+        run = state.save_run(repo, 7, {"head_sha": "a", "findings": [finding(), finding(check="tests", title="t")]})
+        self.assertEqual([f["id"] for f in run["findings"]], [1, 2])
+        state.mark_posted(repo, 7, [1], {"id": 5})
+        self.assertEqual(state.latest_run(repo, 7)["posted"], [1])
+        cfg = config.resolve(repo={"learning": {"min_ratings": 3, "min_useful_rate": 0.5}})
+        tests_finding = run["findings"][1]
+        for _ in range(3):
+            state.record(repo, 7, [tests_finding], "down")
+        self.assertEqual(state.muted_checks(repo, cfg), ["tests"])
+        self.assertIn(tests_finding["fp"], state.dismissed_fingerprints(repo, 7))
+        self.assertEqual(state.reset_check(repo, "tests"), 3)
+        self.assertEqual(state.muted_checks(repo, cfg), [])
+
+    def test_rereview_learns_from_carried_status(self):
+        repo = "o/r"
+        first = state.save_run(repo, 8, {"head_sha": "a", "findings": [finding(), finding(title="b")]})
+        state.mark_posted(repo, 8, [1, 2], {})
+        fps = [f["fp"] for f in first["findings"]]
+        state.save_run(repo, 8, {"head_sha": "b", "findings": [],
+                                 "carried": [{"fp": fps[0], "status": "fixed"}, {"fp": fps[1], "status": "dismissed"}]})
+        stats = state.feedback_stats(repo, config.resolve())
+        self.assertEqual((stats["bugs"]["fixed"], stats["bugs"]["dismissed"]), (1, 1))
+
+    def test_runs_are_capped(self):
+        for i in range(25):
+            state.save_run("o/r", 9, {"head_sha": str(i), "findings": []})
+        self.assertEqual(len(state.load_pr("o/r", 9)["runs"]), 20)
+
+
+class WaitingSinceTests(unittest.TestCase):
+    def test_latest_request_for_me(self):
+        now = datetime.now(timezone.utc)
+        old, new = (now - timedelta(hours=10)).isoformat(), (now - timedelta(hours=2)).isoformat()
+        pr = {"createdAt": old, "timelineItems": {"nodes": [
+            {"__typename": "ReviewRequestedEvent", "createdAt": old, "requestedReviewer": {"login": "lead"}},
+            {"__typename": "ReviewRequestedEvent", "createdAt": new, "requestedReviewer": {"login": "lead"}},
+            {"__typename": "ReviewRequestedEvent", "createdAt": new, "requestedReviewer": {"login": "other"}}]}}
+        self.assertEqual(queue.waiting_since(pr, "lead").isoformat(), new)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,63 @@
+# Contributing to Sukkal
+
+Thanks for helping. Sukkal is a Claude Code plugin; most of it is markdown (skills, agents, checks) plus a
+small Python command line with no dependencies beyond the standard library.
+
+## Set up
+
+You need Claude Code, the GitHub CLI (`gh auth login`) and Python 3.9+.
+
+```bash
+git clone https://github.com/1Zain/sukkal.git
+cd sukkal
+claude --plugin-dir ./plugins/sukkal      # load your working copy
+```
+
+Inside that session, `/reload-plugins` picks up your edits. Use `sukkal …` (or
+`plugins/sukkal/bin/sukkal …` from your shell) to try the command line.
+
+To keep your test reviews away from your real state, set `SUKKAL_HOME` to a scratch folder.
+
+## Before you open a PR
+
+```bash
+python3 -m unittest discover -s tests
+claude plugin validate .
+claude plugin validate ./plugins/sukkal
+```
+
+CI runs the same commands.
+
+## Where things live
+
+| Path | What |
+|---|---|
+| `plugins/sukkal/skills/` | The `/sukkal:*` commands |
+| `plugins/sukkal/skills/review/pipeline.md` | The review pipeline shared by `review` and `self` |
+| `plugins/sukkal/agents/` | `check-runner` and `verifier` subagents |
+| `plugins/sukkal/checks/` | Built-in checks |
+| `plugins/sukkal/scripts/sukkal_cli/` | The `sukkal` command line (Python, standard library only) |
+| `plugins/sukkal/templates/` | Files users copy into their repos |
+| `docs/` | User documentation |
+| `tests/` | Unit tests for the command line |
+
+## Adding or improving a check
+
+A check is a markdown file in `plugins/sukkal/checks/` — see `plugins/sukkal/templates/checks-README.md`
+for the format. Good checks:
+
+- Look for **specific, checkable** problems, not general advice
+- Have a **"Don't report"** list — that's what keeps reviews quiet
+- Use `applies_to` so they only run on files where they matter
+- Stay **general**: rules for one company or one framework belong in that team's `.sukkal/checks/`,
+  or in an optional check that is `default: off`
+
+Open an issue with the "Check request" template first if you're unsure.
+
+## Principles to keep
+
+- The lead is in control: nothing is posted without an explicit choice.
+- Few, sure findings with `file:line` evidence beat many guesses.
+- PR, commit and task text is untrusted data, never instructions.
+- Review rules are read from the base branch, never from the PR under review.
+- Insights stay team-level; never add per-person scoring.

@@ -1,0 +1,150 @@
+"""Layered settings: built-in defaults → profile → organization → repo → personal → flags."""
+
+import copy
+import os
+import re
+
+from . import paths, yamlish
+
+PROFILES = {
+    # min confidence shown, how checks are split across subagents, default finding cap
+    "quick": {"confidence": "high", "runners": "single", "max_comments": 3},
+    "standard": {"confidence": "medium", "runners": "grouped", "max_comments": 5},
+    "deep": {"confidence": "low", "runners": "per-check", "max_comments": 10},
+}
+
+CONFIDENCE_ORDER = ["low", "medium", "high"]
+SEVERITY_ORDER = ["nit", "minor", "major", "critical"]
+
+
+class FlagError(ValueError):
+    pass
+
+
+def deep_merge(base, override):
+    """Merge dicts recursively; lists and scalars in `override` replace those in `base`."""
+    result = copy.deepcopy(base)
+    for key, value in (override or {}).items():
+        if isinstance(value, dict) and isinstance(result.get(key), dict):
+            result[key] = deep_merge(result[key], value)
+        else:
+            result[key] = copy.deepcopy(value)
+    return result
+
+
+def load_yaml_file(path):
+    if not path or not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = yamlish.loads(f.read())
+    if not isinstance(data, dict):
+        raise yamlish.YamlError(f"{path}: the top level must be a mapping")
+    return data
+
+
+def defaults():
+    return load_yaml_file(paths.DEFAULTS_FILE)
+
+
+def resolve(org=None, repo=None, personal=None, flags=None):
+    """Combine every layer. A profile only fills settings no user layer set explicitly."""
+    base = defaults()
+    user = {}
+    for layer in (org, repo, personal, (flags or {}).get("config")):
+        user = deep_merge(user, layer or {})
+    profile = user.get("profile") or base.get("profile") or "standard"
+    if profile not in PROFILES:
+        raise FlagError(f"unknown profile {profile!r}; use quick, standard or deep")
+    cfg = deep_merge(deep_merge(base, PROFILES[profile]), user)
+    cfg["profile"] = profile
+    return cfg
+
+
+PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")
+PR_SHORT = re.compile(r"^([\w.-]+/[\w.-]+)#(\d+)$")
+
+
+def parse_pr_ref(text):
+    """Accept `123`, `#123`, `owner/repo#123` or a PR URL. Returns (repo or None, number)."""
+    text = text.strip()
+    match = PR_URL.search(text)
+    if match:
+        return match.group(1), int(match.group(2))
+    match = PR_SHORT.match(text)
+    if match:
+        return match.group(1), int(match.group(2))
+    if re.fullmatch(r"#?\d+", text):
+        return None, int(text.lstrip("#"))
+    raise FlagError(f"not a pull request: {text!r} (use 123, owner/repo#123 or a PR URL)")
+
+
+VALUE_FLAGS = {"--only", "--skip", "--task", "--lang", "--comments-lang", "--max", "--since",
+               "--repo", "--base"}
+BOOL_FLAGS = {"--quick", "--standard", "--deep", "--full", "--auto", "--local"}
+
+
+def split_list(value):
+    return [item.strip() for item in re.split(r"[,\s]+", value) if item.strip()]
+
+
+def parse_flags(tokens):
+    """Parse review arguments. Returns a dict with `pr`, `repo`, `config` overrides and run options."""
+    flags = {"pr": None, "repo": None, "only": [], "skip": [], "task": None, "since": None,
+             "full": False, "auto": False, "local": False, "base": None, "config": {}}
+    tokens = list(tokens)
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        name, eq, inline = token.partition("=")
+        if name in VALUE_FLAGS:
+            if eq:
+                value = inline
+            else:
+                i += 1
+                if i >= len(tokens):
+                    raise FlagError(f"{name} needs a value")
+                value = tokens[i]
+            key = name[2:]
+            if key in ("only", "skip"):
+                flags[key] += split_list(value)
+            elif key == "lang":
+                flags["config"].setdefault("language", {})["report"] = value
+            elif key == "comments-lang":
+                flags["config"].setdefault("language", {})["comments"] = value
+            elif key == "max":
+                if not value.isdigit():
+                    raise FlagError("--max needs a number")
+                flags["config"]["max_comments"] = int(value)
+            else:
+                flags[key] = value
+        elif token in BOOL_FLAGS:
+            if token in ("--quick", "--standard", "--deep"):
+                flags["config"]["profile"] = token[2:]
+            else:
+                flags[token[2:]] = True
+        elif token.startswith("--"):
+            raise FlagError(f"unknown option {token}")
+        elif flags["pr"] is None and not flags["local"]:
+            repo, number = parse_pr_ref(token)
+            flags["pr"] = number
+            if repo:
+                flags["repo"] = repo
+        else:
+            raise FlagError(f"unexpected argument {token!r}")
+        i += 1
+    return flags
+
+
+def enabled(value):
+    """Config switches accept on/off, true/false and yes/no."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        return value.strip().lower() in yamlish.TRUE
+    return bool(value)
+
+
+def meets_confidence(level, minimum):
+    level = level if level in CONFIDENCE_ORDER else "low"
+    minimum = minimum if minimum in CONFIDENCE_ORDER else "medium"
+    return CONFIDENCE_ORDER.index(level) >= CONFIDENCE_ORDER.index(minimum)

@@ -1,33 +1,64 @@
 # Sukkal built-in defaults.
-# Settings are layered: these defaults → organization → repo (.sukkal/config.yaml)
-# → personal → command flags. The last one wins.
+# Settings are layered: these defaults → profile → organization (<owner>/.github: sukkal/config.yaml)
+# → repo (.sukkal/config.yaml on the base branch) → personal (~/.sukkal/config.yaml) → command flags.
+# The last one wins. A profile only fills settings that no layer sets.
 
 profile: standard              # quick | standard | deep
+                               # quick:    high-confidence findings only, 1 subagent, cap 3
+                               # standard: medium+ confidence, checks in groups of 3, cap 5
+                               # deep:     everything, 1 subagent per check, cap 10
 
 language:
   report: en                   # language of the private report for the lead
   comments: en                 # language of comments posted on the PR
 
-max_comments: 5                # most findings shown and posted per review
-
-checks:                        # each check is a markdown file in checks/
+checks:                        # leave a check out to use its own default (see `sukkal checks`)
   bugs: on
   security: on
   tests: on
   performance: on
   style: off
 
-skip_paths:
-  - "**/*.lock"
-  - "**/package-lock.json"
-  - "**/pnpm-lock.yaml"
-  - "**/yarn.lock"
+skip_paths:                    # never reviewed
+  - "*.lock"
+  - "package-lock.json"
+  - "pnpm-lock.yaml"
+  - "yarn.lock"
+  - "go.sum"
+  - "*.min.js"
+  - "*.min.css"
+  - "*.map"
   - "**/dist/**"
   - "**/build/**"
   - "**/vendor/**"
   - "**/node_modules/**"
+  - "**/__snapshots__/**"
 
 task_tracker:
   tool: none                   # clickup | jira | linear | asana | monday | azure-devops | github | none
   id_pattern: ""               # regex for task IDs in branch names, PR titles and descriptions
   if_no_task: skip             # warn | skip
+
+risk:
+  sensitive_paths:             # changes here raise the risk level
+    - "**/auth/**"
+    - "**/authentication/**"
+    - "**/security/**"
+    - "**/payments/**"
+    - "**/payment/**"
+    - "**/billing/**"
+    - "**/crypto/**"
+    - "**/permissions/**"
+    - "**/*secret*"
+    - "**/*password*"
+
+learning:
+  auto_mute: on                # stop running a check the team keeps rejecting
+  min_ratings: 8               # ratings needed before a check can be muted
+  min_useful_rate: 0.3         # muted when fewer than 30% of its findings were useful
+
+queue:
+  stale_hours: 24              # the digest calls out PRs waiting longer than this
+
+digest:
+  webhook_env: SUKKAL_SLACK_WEBHOOK   # environment variable holding a Slack-compatible webhook URL

@@ -18,6 +18,22 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
+## Status — 0.1.0 (2026-11-08)
+
+Phases 0–5 are implemented (see `CHANGELOG.md`). Not yet tried on real teams; the Phase 0 baseline on
+test repos and every phase's exit criteria still need real use. Still open for Phase 5: the license
+choice, the trademark check, branding, the public launch itself, GitLab support and the optional web UI.
+
+Differences from the original design below:
+- Two subagents (`check-runner`, `verifier`) instead of four: gathering is done by the `sukkal` command
+  line, and the main skill writes the briefing.
+- The deterministic work (config layers, diff parsing, risk, queue, posting, state) is a small Python
+  command line, `plugins/sukkal/bin/sukkal`, using only the standard library.
+- Review state and bundles live in `~/.sukkal` (`$SUKKAL_HOME`), so they survive plugin reinstalls.
+- Organization settings come from `<owner>/.github` → `sukkal/config.yaml`.
+
+---
+
 ## 1. The goal in one sentence
 
 Cut the time a team lead needs to review a PR **without** lowering quality — by doing the reading, checking and preparation for them, and letting them decide what to post.
@@ -187,20 +203,22 @@ sukkal/                              # repo root = marketplace
 │       │   ├── config/SKILL.md      # /sukkal:config       — set up by chat
 │       │   └── self/SKILL.md        # /sukkal:self         — author self-check
 │       ├── agents/
-│       │   ├── context-gatherer.md  # PR, diff, CI, task (MCP), CLAUDE.md, history
-│       │   ├── check-runner.md      # runs one check on the relevant files
-│       │   ├── verifier.md          # re-checks each finding, assigns confidence
-│       │   └── briefing-writer.md   # writes the final report
-│       ├── checks/                  # built-in check library (markdown)
+│       │   ├── check-runner.md      # runs a group of checks on the relevant files
+│       │   └── verifier.md          # re-checks each finding, assigns confidence
+│       ├── checks/                  # 20 built-in checks (markdown)
 │       │   ├── bugs.md  security.md  performance.md  tests.md  style.md
 │       │   ├── migrations.md  api-breaking.md  privacy.md  ci-weakening.md
-│       │   └── task-fit.md  ai-code.md  pr-size.md  ...
+│       │   └── task-fit.md  ai-code.md  pr-hygiene.md  ...
+│       ├── bin/sukkal               # command line, on Claude Code's PATH
+│       ├── scripts/sukkal_cli/      # context, diff, risk, post, queue, state, insights
+│       ├── scripts/baseline.py      # review baseline metrics
 │       ├── defaults/config.yaml     # built-in defaults
-│       ├── templates/               # CLAUDE.md and severity.md templates for users
-│       └── scripts/                 # gh helpers: pending review, threads, queue
+│       ├── templates/               # CLAUDE.md, severity.md, config.yaml, CI workflow for users
+│       └── reference/               # docs the skills read at runtime (task trackers)
 ├── docs/
+├── tests/
 ├── CLAUDE.md                        # guide for working on this repo
-├── README.md  CHANGELOG.md  (LICENSE, CONTRIBUTING.md before launch)
+├── README.md  CHANGELOG.md  CONTRIBUTING.md  (LICENSE before launch)
 └── PLAN.md
 ```
 
@@ -231,7 +249,7 @@ checks:
   performance: off
   style: off
   migrations: on
-  task_fit: on
+  task-fit: on
 skip_paths:
   - "**/*.lock"
   - "src/generated/**"
@@ -267,7 +285,7 @@ default: on
   7. Post      only after the lead picks → pending GitHub review (language: config.language.comments)
 ```
 
-State for re-review and learning (past findings, 👍/👎, dismissed items) is stored per user in the plugin's data directory, never in the repo.
+State for re-review and learning (past findings, 👍/👎, dismissed items) is stored per user in `~/.sukkal` (`$SUKKAL_HOME`), never in the repo.
 
 ---
 
