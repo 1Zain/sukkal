@@ -1,0 +1,12 @@
+{
+  "name": "sukkal",
+  "displayName": "Sukkal",
+  "version": "0.0.1",
+  "description": "The team lead's vizier: reads, checks and prepares pull request reviews so the lead can decide fast.",
+  "author": {
+    "name": "1Zain",
+    "url": "https://github.com/1Zain"
+  },
+  "repository": "https://github.com/1Zain/sukkal",
+  "keywords": ["code-review", "pull-requests", "team-lead", "reviewer", "github"]
+}

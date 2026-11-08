@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.env
+.env.*
+*.log
+.mcpb-cache/
+.claude/settings.local.json

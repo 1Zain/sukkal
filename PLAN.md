@@ -1,0 +1,410 @@
+# Sukkal — Research Summary & Build Plan
+
+> **Sukkal — the team lead's vizier.** It reads, checks and prepares; the lead decides.
+>
+> An open-source code review assistant for **team leaders and reviewers**: understand any PR fast, see only what matters, and respond in minutes — with the reviewer always in control.
+>
+> Built as a Claude Code plugin, for any team and any project. Date: 2026-11-08.
+
+---
+
+## 0. The name
+
+**Sukkal** (𒈛) is a Sumerian word from ancient Iraq, about 4,500 years old. It means **the vizier**: the ruler's trusted advisor, who prepared matters, gave counsel, and carried out orders only after the ruler decided. The most famous sukkal was Ninshubur, the loyal advisor of the goddess Inanna.
+
+That is the tool's idea: **the team lead is the ruler, Sukkal is the vizier.**
+
+Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company found. Do a proper trademark check before the public launch.
+
+---
+
+## 1. The goal in one sentence
+
+Cut the time a team lead needs to review a PR **without** lowering quality — by doing the reading, checking and preparation for them, and letting them decide what to post.
+
+---
+
+## 2. What the research says → what we do
+
+| # | Finding | Source | Design decision |
+|---|---|---|---|
+| 1 | High-AI teams merge **98% more PRs**, but **review time rises 91%**. AI-authored PRs wait **4.6–5.3× longer** for a reviewer. | Faros 2025/2026, Stack Overflow analysis | Review is the bottleneck → the tool must save the lead's *time*, not add work. |
+| 2 | The hardest part of reviewing is **understanding the change**. Microsoft's reviewers rated **PR summaries** the most useful AI feature. | Microsoft Eng blog, LLM-review studies (arXiv 2505.16339) | Lead with a **briefing** (what, why, risk, reading order) before any findings. |
+| 3 | Reviewers need **trust calibration**: chunks of related changes, risk per file/line, walkthrough, zoom in/out, a special "security cage". | arXiv 2606.01969 (43 practitioners) | Risk map per file, grouped changes, guided reading order, security area highlighted. |
+| 4 | **Noise kills trust.** 56% of CodeRabbit comments were rejected in the wild; vague comments get ignored; specific ones get fixed. | arXiv 2607.03316, arXiv 2508.18771 | Few findings, each with **evidence (`file:line`) + confidence**, a verification step, and a hard cap. |
+| 5 | Uber: generate → filter → validate → dedupe; **auto-drop categories with poor feedback** → 65% of comments addressed. | Uber uReview | Same pipeline; learn from the lead's 👍/👎 and mute weak categories. |
+| 6 | **Nudges work**: Microsoft Nudge cut overdue-PR completion time **~60%**; Meta's NudgeBot and "next reviewable diff" cut time in review. | Microsoft TOSEM 2022, Meta Eng blog | A **review queue** sorted by risk × age, "who is blocking", and an optional daily digest. |
+| 7 | Review quality drops on big PRs (effectiveness peaks around 200–400 changed lines). | SmartBear/Cisco, Graphite data | Detect large PRs and **suggest how to split** them. |
+| 8 | Reviewing agent-written PRs: **any CI weakening is a blocker**; watch for duplicated helpers; require a test that fails before the fix; missing plan = red flag. | GitHub blog | Dedicated **AI-PR checks**. |
+| 9 | Google's checklist: design, functionality, complexity, tests, naming, comments, style, consistency, docs, context — and **praise good things**; prefix optional items with "Nit:". | Google eng-practices | Base checklist + "what's good" section + Nit labeling. |
+| 10 | Tools already check PRs against linked tickets (PR-Agent ticket analysis, CodeRabbit + Jira/Linear). Official MCP servers exist for Jira, Linear, Asana, monday.com, Azure DevOps, GitHub (ClickUp reported in beta). | PR-Agent docs, MCP directories | **Task-fit check** via MCP: done / missing / extra. |
+| 11 | PR bodies, issues and commit messages are **untrusted input** for LLMs. | GitHub blog | PR and task text are treated as **data, never instructions**. Read-only until the lead posts. |
+| 12 | Best tools score ~65 F1 on Martian's benchmark — none catch everything. | Martian Code Review Bench | The tool **assists**; the lead decides. No auto-approve. |
+| 13 | Claude Code already provides the engine (`/code-review`, subagents, skills, MCP, plugins + marketplaces). | Claude Code docs | **Don't rebuild the engine.** Build the lead experience on top as a plugin. |
+
+---
+
+## 3. Design principles
+
+1. **The lead is in control.** Nothing is posted without the lead's approval. Comments go out under the lead's name, as a draft they can edit.
+2. **Understand first, findings second.** The briefing comes before the bug list.
+3. **Few and sure beats many and maybe.** Every finding has evidence and confidence; low-confidence findings are hidden by default.
+4. **Everything is a file.** Config and checks live in the repo, versioned and reviewed like code. Any future UI edits the same files.
+5. **Modular.** Every check can be turned on/off — per organization, repo, lead, or single run.
+6. **General by default.** Works for any language, framework, team size and task tracker. Nothing company-specific is built in; teams add their own rules as files.
+7. **Build on Claude Code.** Use skills, subagents and MCP. No server and no shared API key — it runs on each user's own Claude plan.
+8. **Safe by default.** Read-only while analyzing; untrusted text is data; secrets are never shown or posted.
+9. **Measure what gets fixed.** Keep what helps, turn off what doesn't.
+
+---
+
+## 4. Full feature catalog
+
+### A. Understand the PR fast
+- **Briefing**: what the PR does and why, in 3 lines.
+- **Risk level** (low / medium / high) with the reason, plus a **risk map per file**.
+- **Review effort estimate** (e.g. "~20 min").
+- **Reading order** ("start here") and a **skim list** (tests, renames, generated files, lockfiles).
+- **Grouped changes**: related edits shown together; moved/copied code detected; formatting-only noise hidden.
+- **Flow diagram** for PRs that change how components talk to each other.
+- **Impact**: callers of changed code; other places that may break.
+- **History context**: "this file was changed in a hotfix 3 weeks ago".
+- **Task fit** (from ClickUp, Jira, …): ✅ done · ❌ missing · ⚠️ extra scope · 🧪 acceptance criteria with/without tests.
+- **What's good**: one line on what the author did well (helps mentoring).
+
+### B. Findings that matter
+- **Modular checks** (markdown files), on/off, **path-scoped** (run only when relevant files change).
+- Built-in check library:
+  - Core: bugs, security, performance, tests, style
+  - Design: architecture/layers, API breaking changes, error handling (silent failures), concurrency
+  - Data: database & migrations, privacy/PII in logs
+  - Ops: logging & monitoring, config & feature flags, new dependencies (license, vulnerabilities), infra (Docker, Terraform, k8s), **CI weakening**
+  - Product: task fit, docs & changelog, accessibility, i18n
+  - PR hygiene: PR too big (split advice), unclear description, no rollback plan for risky changes
+  - AI-written code: duplicated helpers, dead code, over-engineering, non-existent APIs, missing "fails-before" test
+- **Team-defined severity** (what "Critical" means here).
+- **Verification step**: each finding is re-checked against the code before it's shown.
+- **Evidence + confidence** on every finding.
+- **Cap and dedupe**; **new vs pre-existing** issues separated.
+- **No repeats of CI** (lint, types); failed CI checks are explained instead.
+- **Team rules** from `CLAUDE.md` are enforced.
+
+### C. Decide and respond
+- **Pick before posting**: the lead selects findings → a **pending GitHub review** they can edit and submit.
+- **Ready-to-post wording**: clear, polite, with the reason and a fix; "Nit:" for optional items.
+- **One-click fixes** as GitHub suggestion blocks.
+- **Questions to ask the author.**
+- **Suggested verdict** (approve / request changes / discuss) — the lead decides.
+- **Chat about the PR**: "why is this needed?", "what calls this function?".
+
+### D. Re-review
+- Review **only what changed** since the last review.
+- Track which earlier findings were **fixed / not fixed**.
+- Never re-raise what the lead **dismissed**.
+
+### E. Configuration
+- **Profiles**: quick / standard / deep.
+- **Layers**: built-in defaults → organization → repo → personal → command flags (last wins).
+- **Flags per run**: `--only security`, `--skip style`, `--deep`, `--task CU-123`.
+- **Skip paths**, **custom checks** in plain markdown.
+- **Task tracker** choice via MCP: ClickUp, Jira, Linear, Asana, monday.com, Azure DevOps, GitHub Issues, or none.
+- **Languages**: report language separate from PR comment language (any language, e.g. Arabic report + English comments).
+- **Config by chat**: `/sukkal:config` asks questions and writes the file.
+
+### F. Workflow
+- **Review queue**: all PRs waiting for this lead, sorted by risk × age, with effort estimates and "who is blocking".
+- **Daily digest** (optional): "3 PRs waiting, 1 high risk" — terminal, Slack, or Teams.
+- **Author self-check** with the same config, so PRs arrive cleaner.
+
+### G. Learning & insights
+- **👍/👎 per finding**; categories with low fix rates are muted automatically.
+- **Rule mining**: from the lead's own past comments → suggested new rules for `CLAUDE.md` or checks (lead approves).
+- **Team insights** (team level only, never per person): common issue types, risky areas, review times vs baseline.
+
+### H. Safety & trust
+- Read-only while analyzing; posting is a separate, explicit step.
+- PR/task text treated as data (prompt-injection safe).
+- Secret files skipped; secrets never quoted.
+- Says "not sure" instead of guessing; shows which task/config it used.
+
+---
+
+## 5. What the lead sees (target output)
+
+```
+PR #123 · Add refund endpoint · Task CU-8abc12
+Risk: HIGH (payments + DB migration) · Effort: ~25 min · 14 files (+420 / −60)
+
+What it does
+  Adds POST /refunds, a refunds table, and refund emails.
+
+Task fit
+  ✅ 3 of 4 acceptance criteria   ❌ "partial refunds" missing   ⚠️ also changes invoice PDF (not in task)
+
+Start here
+  1. payments/refund.ts   2. db/migrations/0042_refunds.sql   3. api/routes.ts
+Skim
+  6 test files · 2 renamed files · package-lock.json
+
+Findings (3 of 3 shown · cap 5)
+  1. 🔴 Critical  Refund amount not checked against the original charge
+     payments/refund.ts:88 · confidence: high · check: bugs
+  2. 🟠 Major     Migration locks the payments table while it runs
+     db/migrations/0042_refunds.sql:12 · confidence: high · check: migrations
+  3. 🟡 Nit       Error message exposes the internal charge ID
+     api/routes.ts:41 · confidence: medium · check: security
+
+What's good
+  Clear tests for the refund email flow.
+
+Questions for the author
+  - What happens if the same refund request is sent twice?
+
+Suggested verdict: Request changes
+→ Which findings should I post? (e.g. "1,2")
+```
+
+---
+
+## 6. Architecture
+
+### How it's delivered
+A **Claude Code plugin** published through a **plugin marketplace** (a GitHub repo). Users install it once with `/plugin`; updates come from the marketplace. It runs on each user's own Claude plan — no server, no shared API key. The repo stays private until the public launch.
+
+### Repo layout
+The repo is a **marketplace**; the plugin itself lives in `plugins/sukkal/`. That keeps development files (this plan, docs, `CLAUDE.md`) out of what users install.
+```
+sukkal/                              # repo root = marketplace
+├── .claude-plugin/
+│   └── marketplace.json             # lets anyone add this repo with /plugin marketplace add
+├── plugins/
+│   └── sukkal/                      # the plugin users install
+│       ├── .claude-plugin/plugin.json
+│       ├── skills/
+│       │   ├── review/SKILL.md      # /sukkal:review <PR>  — main review
+│       │   ├── queue/SKILL.md       # /sukkal:queue        — PRs waiting for me
+│       │   ├── post/SKILL.md        # /sukkal:post         — post picked findings
+│       │   ├── config/SKILL.md      # /sukkal:config       — set up by chat
+│       │   └── self/SKILL.md        # /sukkal:self         — author self-check
+│       ├── agents/
+│       │   ├── context-gatherer.md  # PR, diff, CI, task (MCP), CLAUDE.md, history
+│       │   ├── check-runner.md      # runs one check on the relevant files
+│       │   ├── verifier.md          # re-checks each finding, assigns confidence
+│       │   └── briefing-writer.md   # writes the final report
+│       ├── checks/                  # built-in check library (markdown)
+│       │   ├── bugs.md  security.md  performance.md  tests.md  style.md
+│       │   ├── migrations.md  api-breaking.md  privacy.md  ci-weakening.md
+│       │   └── task-fit.md  ai-code.md  pr-size.md  ...
+│       ├── defaults/config.yaml     # built-in defaults
+│       ├── templates/               # CLAUDE.md and severity.md templates for users
+│       └── scripts/                 # gh helpers: pending review, threads, queue
+├── docs/
+├── CLAUDE.md                        # guide for working on this repo
+├── README.md  CHANGELOG.md  (LICENSE, CONTRIBUTING.md before launch)
+└── PLAN.md
+```
+
+### Inside each user's project repo
+```
+your-repo/
+├── CLAUDE.md                    # project knowledge + team rules (the "senior engineer brain")
+├── .sukkal/
+│   ├── config.yaml              # repo settings (override the defaults)
+│   ├── severity.md              # what Critical / Major / Minor / Nit mean here
+│   └── checks/                  # this repo's custom checks
+│       └── payments.md
+└── .mcp.json                    # task tracker MCP server (optional)
+```
+
+### Config example
+```yaml
+# .sukkal/config.yaml
+profile: standard              # quick | standard | deep
+language:
+  report: en                   # private report for the lead (any language)
+  comments: en                 # comments posted on the PR
+max_comments: 5
+checks:
+  bugs: on
+  security: on
+  tests: on
+  performance: off
+  style: off
+  migrations: on
+  task_fit: on
+skip_paths:
+  - "**/*.lock"
+  - "src/generated/**"
+task_tracker:
+  tool: clickup                # clickup | jira | linear | asana | monday | azure-devops | github | none
+  id_pattern: "CU-[a-z0-9]+"
+  if_no_task: warn             # warn | skip
+```
+
+### Check file example
+```markdown
+---
+name: migrations
+description: Database migrations are safe to deploy
+applies_to: ["db/migrations/**", "**/*.sql"]
+severity: major
+default: on
+---
+- Works with the code that is currently deployed (backward compatible)
+- No long locks on large tables
+- New columns used in WHERE clauses have an index
+```
+
+### Review pipeline
+```
+/sukkal:review 123
+  1. Gather    PR + diff + CI status + linked task (MCP) + CLAUDE.md + git history
+  2. Plan      load config layers → pick checks whose paths match the diff
+  3. Check     run checks in parallel subagents (read-only)
+  4. Verify    re-check each finding against the code; drop weak ones; add confidence
+  5. Rank      dedupe, separate new vs pre-existing, apply severity rules and cap
+  6. Brief     write the report (language: config.language.report)
+  7. Post      only after the lead picks → pending GitHub review (language: config.language.comments)
+```
+
+State for re-review and learning (past findings, 👍/👎, dismissed items) is stored per user in the plugin's data directory, never in the repo.
+
+---
+
+## 7. Phases
+
+Each phase ends with **exit criteria**. Don't start the next phase until they're met.
+
+### Phase 0 — Foundations
+- Create the repo (private), license, README, plugin skeleton, and marketplace file.
+- Pick **2–3 test repos** of different kinds (e.g. a backend, a frontend, a small library) and a few **early users** willing to try it.
+- Measure a **baseline** on the test repos: time to first review, time in review, PR cycle time, PR size.
+- Write the **`CLAUDE.md` template** and **`severity.md` template**, and fill them in for the test repos.
+
+**Exit:** plugin installs from the marketplace · baseline numbers recorded · templates filled in for the test repos.
+
+### Phase 1 — Core review (the MVP)
+- `/sukkal:review <PR>` with the **briefing**: what/why, risk + risk map, effort, reading order, skim list, what's good, questions for the author, suggested verdict.
+- **Core checks**: bugs, security, tests, performance, style — as markdown files.
+- **Pipeline**: parallel checks → verification → evidence + confidence → dedupe → cap → new vs pre-existing.
+- **Config**: `.sukkal/config.yaml`, profiles, checks on/off, skip paths, cap, languages; **layers** (defaults → org → repo → personal → flags); flags `--only`, `--skip`, `--quick`, `--deep`.
+- **Pick before posting**: `/sukkal:post` creates a **pending review** with suggestion blocks.
+- **Safety**: read-only analysis, untrusted text as data, secrets skipped.
+- `/sukkal:config` — set up by chat.
+
+**Exit:** used on 30+ real PRs across the test repos · **≥ 60% of posted findings get addressed** · dismissed findings **< 20%** · early users say the briefing saves time.
+
+### Phase 2 — Project & task context
+- **Task fit** via MCP: start with ClickUp + Jira; then Linear, Asana, monday.com, Azure DevOps, GitHub Issues. Done / missing / extra / criteria-with-tests. `--task` override when detection fails.
+- **Path-scoped check library**: migrations, API breaking changes, privacy/PII, dependencies, CI weakening, infra.
+- **AI-written code checks**: duplicated helpers, dead code, non-existent APIs, missing fails-before test, missing plan.
+- **History context** (git log/blame) and **impact** (callers of changed code).
+- **Grouped changes** and moved-code detection in the reading order.
+
+**Exit:** linked task found for **≥ 80%** of PRs that have one · task-fit rated accurate by early users · at least one custom check written by an early user.
+
+### Phase 3 — Workflow: queue & re-review
+- `/sukkal:queue`: PRs waiting for this lead, sorted by risk × age, with effort and "who is blocking".
+- **Re-review**: only new commits; fixed / not-fixed tracking; dismissed items never re-raised.
+- **Split advice** for large PRs.
+- **Daily digest** (optional): scheduled run → terminal, Slack or Teams.
+- `/sukkal:self` for authors, using the same config.
+
+**Exit:** median **time to first review** clearly below the Phase 0 baseline on the test repos.
+
+### Phase 4 — Learning & insights
+- **👍/👎 feedback** per finding; auto-mute categories with low fix rates (per repo).
+- **Rule mining** from the lead's past comments → suggested rules (lead approves).
+- **Team insights report** (team level only): common issue types, risky areas, review times vs baseline.
+
+**Exit:** dismissed-finding rate trends down month over month · at least 5 mined rules adopted.
+
+### Phase 5 — Public launch & community
+- **Trademark check** on the name; choose the final license.
+- Make the repo **public**: README with demo, install guide, docs site (e.g. GitHub Pages), CONTRIBUTING guide, issue templates.
+- **Community check library**: anyone can contribute checks for their stack (Django, Rails, React, Go, …).
+- Branding (logo, colors) and a small website once there are real users.
+- GitLab support; more trackers.
+- **Optional automatic mode** for teams that want it (headless Claude Code in CI, same checks and config).
+- **Optional web UI** for the queue, insights and settings — it must edit the same files (via PR), never keep its own copy.
+
+**Exit:** public release published · first outside contributors · stable install and update flow.
+
+---
+
+## 8. How we measure success
+
+| Metric | Target |
+|---|---|
+| Median time to first review | Clearly below baseline (Phase 3) |
+| Time in review / PR cycle time | Below baseline (Atlassian saw −30.8% cycle time) |
+| % of posted findings addressed | ≥ 60% (Uber: 65%; Atlassian: 38.7%) |
+| % of findings dismissed by leads | < 20% |
+| User satisfaction (2-question survey every 2 weeks) | Rising |
+| Time per review for the lead | Down vs before |
+| Cost per review | Reasonable on a normal Claude plan |
+
+---
+
+## 9. Risks & how we handle them
+
+| Risk | Mitigation |
+|---|---|
+| Too noisy → people stop using it | Verification step, cap, `quick` profile default for small PRs, auto-mute weak categories |
+| Too slow | `quick` profile, parallel checks, path-scoped checks run only when needed |
+| Wrong task linked | Show which task was used; `--task` override; `if_no_task: warn` |
+| Prompt injection via PR/task text | Treat as data; read-only tools during analysis; posting is a separate step the lead triggers |
+| Secrets leaking into reports | Skip secret-like files; never quote secret values |
+| Metrics used to judge individuals | Team-level insights only, by design |
+| Cost grows | Profiles, path scoping, re-review only new commits |
+| Claude Code changes underneath | Use documented features only; version the plugin; test on each upgrade |
+| Too specific to one kind of project | Test on different stacks from Phase 0; keep stack-specific rules in optional checks |
+
+---
+
+## 10. Decisions still open
+
+1. **Test repos and early users**: which 2–3 repos, and who tries it first?
+2. **Tracker first**: ClickUp + Jira, or another pair?
+3. **License** for the public launch: MIT or Apache-2.0?
+4. **Default language** for reports: English, with any language as an option?
+
+---
+
+## 11. First steps
+
+1. Create the private GitHub repo and the plugin skeleton.
+2. Write the `CLAUDE.md` and `severity.md` templates.
+3. Choose the test repos and record the baseline.
+4. Build `/sukkal:review` with the briefing + 5 core checks.
+
+---
+
+## Sources
+
+- Faros AI Productivity Paradox 2025 — https://www.faros.ai/blog/ai-productivity-paradox-report-2025
+- Faros AI Engineering Report 2026 — https://faros.ai/blog/ai-acceleration-whiplash-takeaways
+- Sonar State of Code 2026 — https://www.sonarsource.com/state-of-code-developer-survey-report.pdf
+- Stack Overflow 2025 Developer Survey — https://stackoverflow.blog/2025/12/29/developers-remain-willing-but-reluctant-to-use-ai-the-2025-developer-survey-results-are-here/
+- Microsoft: AI-powered code reviews at scale — https://devblogs.microsoft.com/engineering-at-microsoft/enhancing-code-quality-at-scale-with-ai-powered-code-reviews/
+- Microsoft Nudge (overdue PRs) — https://arxiv.org/abs/2011.12468
+- Meta: improving code review time — https://engineering.fb.com/2022/11/16/culture/meta-code-review-time-improving/
+- Google eng-practices: what to look for — https://google.github.io/eng-practices/review/reviewer/looking-for.html
+- Google: resolving review comments with ML — https://research.google/blog/resolving-code-review-comments-with-ml/
+- Uber uReview — https://www.uber.com/blog/ureview/
+- Atlassian RovoDev Code Reviewer (ICSE 2026) — https://arxiv.org/abs/2601.01129v2
+- Trust-calibrated code review (participatory design) — https://arxiv.org/abs/2606.01969
+- Rethinking review workflows with LLM assistance — https://arxiv.org/abs/2505.16339
+- CodeRabbit reviews in the wild — https://arxiv.org/abs/2607.03316
+- Does AI code review lead to code changes? — https://arxiv.org/html/2508.18771v2
+- GitHub: how to review agent pull requests — https://github.blog/ai-and-ml/generative-ai/agent-pull-requests-are-everywhere-heres-how-to-review-them/
+- PR size research summary — https://graphite.com/blog/the-ideal-pr-is-50-lines-long
+- Martian Code Review Bench snapshot — https://canagentswork.com/benchmarks/martian-code-review-bench/
+- Devin Review docs — https://docs.devin.ai/work-with-devin/devin-review
+- CodeRabbit walkthroughs — https://docs.coderabbit.ai/pr-reviews/walkthroughs
+- PR-Agent — https://github.com/The-PR-Agent/pr-agent
+- Claude Code `/code-review` — https://code.claude.com/docs/en/code-review-local
+- Claude Code skills — https://code.claude.com/docs/en/skills
+- Claude Code plugins — https://code.claude.com/docs/en/plugins
+- Project-management MCP servers — https://toolradar.com/blog/best-mcp-servers-project-management
+- Sukkal — https://en.wikipedia.org/wiki/Sukkal

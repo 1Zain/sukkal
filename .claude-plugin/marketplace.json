@@ -1,0 +1,15 @@
+{
+  "name": "sukkal",
+  "description": "Sukkal — the team lead's vizier. A code review assistant for team leaders and reviewers.",
+  "owner": {
+    "name": "1Zain",
+    "url": "https://github.com/1Zain"
+  },
+  "plugins": [
+    {
+      "name": "sukkal",
+      "source": "./plugins/sukkal",
+      "description": "Reads, checks and prepares pull request reviews; the lead decides what to post."
+    }
+  ]
+}
