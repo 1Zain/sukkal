@@ -1,0 +1,133 @@
+import unittest
+
+import helpers
+from sukkal_cli import checks, config, diff, paths, risk
+
+
+class GlobTests(unittest.TestCase):
+    def test_matching(self):
+        self.assertTrue(paths.matches("a/b/package-lock.json", "*.json"))
+        self.assertTrue(paths.matches("db/migrations/001.sql", "**/migrations/**"))
+        self.assertTrue(paths.matches("migrations/001.sql", "**/migrations/**"))
+        self.assertTrue(paths.matches("src/gen/x.ts", "src/gen/**"))
+        self.assertFalse(paths.matches("src/general.ts", "src/gen/**"))
+        self.assertTrue(paths.matches(".github/workflows/ci.yml", ".github/workflows/**"))
+        self.assertFalse(paths.matches("src/a.py", ""))
+
+    def test_test_files(self):
+        self.assertTrue(paths.is_test_file("tests/test_pay.py"))
+        self.assertTrue(paths.is_test_file("web/Button.spec.tsx"))
+        self.assertFalse(paths.is_test_file("src/pay.py"))
+
+
+class DiffTests(unittest.TestCase):
+    def setUp(self):
+        self.parsed = diff.parse(helpers.PATCH)
+
+    def test_files_and_status(self):
+        self.assertEqual(list(self.parsed), ["src/pay.py", "package-lock.json", "tests/test_pay.py"])
+        self.assertEqual(self.parsed["tests/test_pay.py"]["status"], "added")
+        self.assertEqual(self.parsed["src/pay.py"]["status"], "modified")
+
+    def test_commentable_lines(self):
+        lines = diff.commentable_lines(self.parsed["src/pay.py"])
+        self.assertEqual(sorted(lines), [1, 2, 3, 4, 5, 21, 22])
+        self.assertNotEqual(lines[2], lines[22])  # different hunks
+        self.assertEqual(diff.added_lines(self.parsed["src/pay.py"]), {2, 3, 4, 22})
+
+    def test_stats_and_filter(self):
+        self.assertEqual(diff.stats(self.parsed), {"files": 3, "additions": 7, "deletions": 2})
+        kept = diff.filter_patch(helpers.PATCH, lambda p: p != "package-lock.json")
+        self.assertEqual(list(diff.parse(kept)), ["src/pay.py", "tests/test_pay.py"])
+
+    def test_detect_moves(self):
+        moved = """diff --git a/a.py b/a.py
+--- a/a.py
++++ b/a.py
+@@ -1,5 +1,1 @@
+ x = 1
+-def helper():
+-    one()
+-    two()
+-    three()
+diff --git a/b.py b/b.py
+--- a/b.py
++++ b/b.py
+@@ -1,1 +1,5 @@
+ y = 2
++    def helper():
++        one()
++        two()
++        three()
+"""
+        self.assertEqual(diff.detect_moves(diff.parse(moved)), [{"from": "a.py:2", "to": "b.py:2", "lines": 4}])
+
+
+class PlanTests(unittest.TestCase):
+    def setUp(self):
+        self.available = checks.builtin()
+        self.changed = ["src/pay.py", "tests/test_pay.py", "db/migrations/002.sql"]
+
+    def test_builtin_checks_parse(self):
+        self.assertGreaterEqual(len(self.available), 20)
+        for name, check in self.available.items():
+            self.assertTrue(check["description"], name)
+            self.assertIn(check["severity"], config.SEVERITY_ORDER, name)
+
+    def test_defaults_and_paths(self):
+        cfg = config.resolve()
+        run, skipped = checks.plan(self.available, cfg, {}, self.changed)
+        names = [c["name"] for c in run]
+        self.assertEqual(names[:4], ["bugs", "security", "tests", "performance"])
+        self.assertIn("migrations", names)
+        self.assertNotIn("style", names)              # off by default
+        self.assertNotIn("infra", names)              # no matching files
+        self.assertIn({"name": "task-fit", "reason": "no linked task found"}, skipped)
+        migrations = next(c for c in run if c["name"] == "migrations")
+        self.assertEqual(migrations["files"], ["db/migrations/002.sql"])
+
+    def test_only_skip_and_muted(self):
+        cfg = config.resolve()
+        run, _ = checks.plan(self.available, cfg, {"only": ["style", "bugs"]}, self.changed, muted=["bugs"])
+        self.assertEqual([c["name"] for c in run], ["bugs", "style"])  # --only beats off and muted
+        run, skipped = checks.plan(self.available, cfg, {"skip": ["bugs"]}, self.changed, muted=["tests"])
+        names = [c["name"] for c in run]
+        self.assertNotIn("bugs", names)
+        self.assertNotIn("tests", names)
+        self.assertTrue(any(s["name"] == "tests" and s["reason"].startswith("muted") for s in skipped))
+
+    def test_grouping(self):
+        run = [{"name": n, "files": []} for n in "abcdefg"]
+        self.assertEqual(checks.group(run, "single"), [list("abcdefg")])
+        self.assertEqual(checks.group(run, "per-check"), [[n] for n in "abcdefg"])
+        self.assertEqual(checks.group(run, "grouped"), [list("abc"), list("def"), ["g"]])
+
+
+class RiskTests(unittest.TestCase):
+    def test_small_change_is_low(self):
+        result = risk.assess(["src/a.py", "tests/test_a.py"], 20, 5)
+        self.assertEqual(result["level"], "low")
+        self.assertEqual(result["effort_minutes"], 10)
+
+    def test_sensitive_large_untested_change_is_high(self):
+        result = risk.assess(["src/payments/charge.py", "db/migrations/1.sql"], 500, 100)
+        self.assertEqual(result["level"], "high")
+        self.assertTrue(result["large"])
+        self.assertTrue(any("sensitive" in r for r in result["reasons"]))
+        self.assertTrue(any("without any test" in r for r in result["reasons"]))
+
+    def test_ci_summary(self):
+        summary = risk.ci_summary([{"name": "lint", "conclusion": "SUCCESS"},
+                                   {"name": "test", "conclusion": "FAILURE"},
+                                   {"context": "deploy", "state": "PENDING"}])
+        self.assertEqual(summary, {"failing": ["test"], "pending": 1, "passing": 1, "state": "failing"})
+
+    def test_detect_task(self):
+        self.assertEqual(risk.detect_task("CU-[a-z0-9]+", "feature/CU-86ab12-refunds", "title"), "CU-86ab12")
+        self.assertEqual(risk.detect_task("[A-Z][A-Z0-9]+-[0-9]+", "main", "PAY-142: refunds"), "PAY-142")
+        self.assertIsNone(risk.detect_task("", "CU-1"))
+        self.assertIsNone(risk.detect_task("([", "x"))
+
+
+if __name__ == "__main__":
+    unittest.main()
