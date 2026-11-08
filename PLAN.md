@@ -151,7 +151,7 @@ Findings (3 of 3 shown · cap 5)
      payments/refund.ts:88 · confidence: high · check: bugs
   2. 🟠 Major     Migration locks the payments table while it runs
      db/migrations/0042_refunds.sql:12 · confidence: high · check: migrations
-  3. 🟡 Nit       Error message exposes the internal charge ID
+  3. 🟡 Minor     Error message exposes the internal charge ID
      api/routes.ts:41 · confidence: medium · check: security
 
 What's good
