@@ -1,13 +1,17 @@
 # Sukkal 𒈛
 
+[![CI](https://github.com/1Zain/sukkal/actions/workflows/ci.yml/badge.svg)](https://github.com/1Zain/sukkal/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+![Version](https://img.shields.io/badge/version-0.2.0--rc.1-orange.svg)
+
 > **The team lead's vizier.** It reads, checks and prepares; the lead decides.
 
 Sukkal is a code review assistant for **team leaders and reviewers**, built as a
 [Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
 what matters, and respond in minutes — and nothing is posted without your approval.
 
-> **Status:** 0.1.0 pre-release. Every phase in [PLAN.md](PLAN.md) is implemented; it has not yet been
-> tried on real teams. Expect rough edges and please report them.
+> **Status:** 0.2.0-rc.1 — release candidate. Tested end to end on 51 pull requests
+> ([results](tests/e2e/RESULTS.md)); now being tried on real teams. See the [changelog](CHANGELOG.md).
 
 ## The name
 
@@ -112,8 +116,10 @@ PLAN.md                           # research summary and roadmap
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and how releases are made in [RELEASING.md](RELEASING.md).
 
 ## License
 
-To be decided before the public release.
+[Apache License 2.0](LICENSE) © 2026 1Zain. See [NOTICE](NOTICE).
+
+Security issues: see [SECURITY.md](SECURITY.md). Community rules: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).

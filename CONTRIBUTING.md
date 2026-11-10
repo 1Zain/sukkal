@@ -18,6 +18,15 @@ Inside that session, `/reload-plugins` picks up your edits. Use `sukkal …` (or
 
 To keep your test reviews away from your real state, set `SUKKAL_HOME` to a scratch folder.
 
+## Branches and commits
+
+- Branch from `main`: `feat/…`, `fix/…`, `docs/…`, `test/…`.
+- Write commit messages that say what changed and why, in the imperative ("Fix wrong line numbers…").
+- One topic per pull request. Add a line under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
+- Releases follow [RELEASING.md](RELEASING.md).
+
+By contributing, you agree that your work is licensed under the [Apache License 2.0](LICENSE).
+
 ## Before you open a PR
 
 ```bash
