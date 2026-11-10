@@ -62,6 +62,62 @@ diff --git a/b.py b/b.py
 """
         self.assertEqual(diff.detect_moves(diff.parse(moved)), [{"from": "a.py:2", "to": "b.py:2", "lines": 4}])
 
+    def test_detect_moves_inside_a_bigger_new_file(self):
+        moved = """diff --git a/pricing.py b/pricing.py
+--- a/pricing.py
++++ b/pricing.py
+@@ -1,8 +1,2 @@
+ x = 1
+-
+-def total(order):
+-    subtotal = sum(order.items)
+-    discount = min(order.discount, subtotal)
+-    return subtotal - discount
+-
+ y = 2
+diff --git a/totals.py b/totals.py
+new file mode 100644
+--- /dev/null
++++ b/totals.py
+@@ -0,0 +1,8 @@
++\"\"\"Totals.\"\"\"
++from pricing import x
++
++
++def total(order):
++    subtotal = sum(order.items)
++    discount = min(order.discount, subtotal)
++    return subtotal - discount
+"""
+        self.assertEqual(diff.detect_moves(diff.parse(moved)), [{"from": "pricing.py:3", "to": "totals.py:5", "lines": 4}])
+
+    def test_annotate_prints_real_line_numbers(self):
+        text = diff.annotate(helpers.PATCH)
+        self.assertIn("### src/pay.py  (modified)", text)
+        self.assertIn('    3       + │         raise ValueError("negative")', text)
+        self.assertIn("   22       + │     log(user.email)", text)
+        self.assertIn("          2 - │     return amount", text)
+
+    def test_relocate_fixes_a_wrong_line_from_the_quoted_code(self):
+        parsed = diff.parse(helpers.PATCH)
+        wrong = {"path": "src/pay.py", "line": 2, "end_line": 3, "code": "log(user.email)"}
+        fixed, changed = diff.relocate(wrong, parsed)
+        self.assertTrue(changed)
+        self.assertEqual((fixed["line"], fixed["end_line"], fixed["line_reported"]), (22, 23, 2))
+        right = {"path": "src/pay.py", "line": 22, "code": "log(user.email)"}
+        self.assertEqual(diff.relocate(right, parsed), (right, False))
+        unknown = {"path": "src/pay.py", "line": 2, "code": "not in the diff at all"}
+        self.assertEqual(diff.relocate(unknown, parsed), (unknown, False))
+
+    def test_quoted_unicode_paths(self):
+        patch = ('diff --git "a/docs/gu\\303\\255a de estilo.md" "b/docs/gu\\303\\255a de estilo.md"\n'
+                 "new file mode 100644\n--- /dev/null\n"
+                 '+++ "b/docs/gu\\303\\255a de estilo.md"\n@@ -0,0 +1 @@\n+hola\n'
+                 "diff --git a/plain name.txt b/plain name.txt\n--- a/plain name.txt\n+++ b/plain name.txt\n"
+                 "@@ -1 +1 @@\n-a\n+b\n")
+        self.assertEqual(list(diff.parse(patch)), ["docs/guía de estilo.md", "plain name.txt"])
+        self.assertEqual(diff.unquote('"tab\\there \\"q\\""'), 'tab\there "q"')
+
 
 class PlanTests(unittest.TestCase):
     def setUp(self):

@@ -81,8 +81,10 @@ def cmd_save(args):
         else resolve_pr(args.pr, args.repo)
     raw = open(args.file, encoding="utf-8").read() if args.file else sys.stdin.read()
     run = state.save_run(repo, number, json.loads(raw))
-    out({"saved": len(run["findings"]), "repo": repo, "pr": number,
-         "findings": [{"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"]}
+    out({"saved": len(run["findings"]), "repo": repo, "pr": number, "lines_corrected": run["lines_corrected"],
+         "findings": [dict({"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"],
+                            "where": f"{f['path']}:{f.get('line')}"},
+                           **({"line_reported": f["line_reported"]} if "line_reported" in f else {}))
                       for f in run["findings"]]})
 
 
@@ -102,6 +104,11 @@ def cmd_post(args):
         sys.exit("sukkal: which findings? e.g. `sukkal post 123 1,3` or `sukkal post 123 all`")
     out(post.post(repo, number, args.selection, replace_pending=args.replace_pending,
                   event=args.event, intro=args.intro, dry_run=args.dry_run))
+
+
+def cmd_pass(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    out(post.post_pass(repo, number, lang=args.lang))
 
 
 def cmd_queue(args):
@@ -258,6 +265,12 @@ def build_parser():
     p.add_argument("--summary", help="post this file as one summary comment instead (automatic mode)")
     p.add_argument("--dry-run", action="store_true", help="print what would be sent")
     p.set_defaults(func=cmd_post)
+
+    p = sub.add_parser("pass", help="comment that the review passed (writes to GitHub; never approves or merges)")
+    p.add_argument("pr")
+    p.add_argument("--repo")
+    p.add_argument("--lang", help="comment language, e.g. en or ar (default: the review's comments language)")
+    p.set_defaults(func=cmd_pass)
 
     p = sub.add_parser("queue", help="PRs waiting on you, riskiest first (read-only)")
     p.add_argument("--repo")

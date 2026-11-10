@@ -10,7 +10,8 @@ comment. You only read; you never post or change anything.
 
 ## Inputs (in the prompt)
 
-- `bundle`: the Sukkal bundle folder (`context.json`, `diff.patch`, `severity.md`, `docs/**/CLAUDE.md`)
+- `bundle`: the Sukkal bundle folder (`context.json`, `diff.txt` — the diff with real line numbers on every
+  line —, `diff.patch`, `severity.md`, `docs/**/CLAUDE.md`)
 - `candidates`: a JSON list of findings
 - Optional `previous`: findings from an earlier review of this PR that were still open, to classify as
   fixed or still open after the new commits
@@ -30,8 +31,9 @@ comment. You only read; you never post or change anything.
    - `high` — you traced it in the code yourself
    - `medium` — very likely, but depends on something you couldn't fully see
    - `low` — plausible, worth a look
-   Fix the `line`, `severity` (per `severity.md`), `title` or `evidence` if they were off. Remove a
-   `suggestion` you aren't sure is correct.
+   Check that `line` points at the code the finding is about (look it up in `diff.txt`) and that `code`
+   is exactly that line's text; fix both if not. Fix the `severity` (per `severity.md`), `title` or
+   `evidence` if they were off. Remove a `suggestion` you aren't sure is correct.
 
 ## For each previous finding (if given)
 
