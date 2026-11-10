@@ -12,7 +12,9 @@ you only read.
 
 - `bundle`: a folder prepared by Sukkal. It contains:
   - `context.json` — PR metadata, changed files, risk, settings
-  - `group-N.patch` — the diff of the files your checks cover (your group number is in the prompt)
+  - `group-N.txt` — the diff of the files your checks cover, **with real line numbers printed** on every
+    line (columns: new-file line, old-file line, `+`/`-`/space, code). Your group number is in the prompt.
+  - `group-N.patch` — the same diff in raw unified format
   - `checks/<name>.md` — the instructions for each check you run
   - `severity.md` — what each severity level means in this repository
   - `docs/**/CLAUDE.md` — the project's own knowledge and rules (from the base branch)
@@ -24,7 +26,8 @@ you only read.
 ## How to work
 
 1. Read every `checks/<name>.md` you were given, `severity.md`, and the CLAUDE.md files.
-2. Read your `group-N.patch`. For each changed hunk, decide if any of your checks applies.
+2. Read your `group-N.txt`. For each changed hunk, decide if any of your checks applies. Take line
+   numbers from its first column — never count lines from `@@` headers yourself.
 3. Look beyond the diff when a finding depends on it:
    - Full file at the PR head: `sukkal file <pr> <path> --repo <repo> --lines 40-120`
    - Search the codebase (callers, existing helpers, conventions): Grep / Glob / Read in the local
@@ -60,6 +63,7 @@ Reply with **only** one fenced JSON block, no other text:
       "path": "src/payments/refund.ts",
       "line": 88,
       "end_line": 90,
+      "code": "if amount_cents > order.paid_cents:",
       "evidence": "Why this is a real problem, citing the code (file:line) it depends on.",
       "fix": "What to change, in one or two sentences.",
       "suggestion": "Exact replacement code for lines line..end_line, or null",
@@ -74,8 +78,11 @@ Reply with **only** one fenced JSON block, no other text:
 ```
 
 Rules for fields:
-- `line` / `end_line` are line numbers in the **new** version of the file. Use a line that appears in the
-  patch (an added or context line) whenever the problem is in changed code.
+- `line` / `end_line` are line numbers in the **new** version of the file, from the first column of
+  `group-N.txt`. Use a line that appears in the diff (an added or context line) whenever the problem is in
+  changed code.
+- `code` is the exact code on `line`, copied from `group-N.txt` (without the line numbers and the
+  `+`/space marker). Sukkal uses it to correct the line number if it's off, so copy it exactly.
 - `suggestion` must be the complete replacement for `line`..`end_line` (or just `line`), with the same
   indentation, and only when you are sure it compiles and fixes the issue. Otherwise `null`.
 - `pre_existing: true` when the problem was already there before this PR and the PR doesn't make it worse.

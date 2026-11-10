@@ -36,6 +36,8 @@ language:
   report: en                   # language of the private briefing
   comments: en                 # language of comments posted on the PR
 
+on_pass: comment               # no problems found: comment | ask | off (never approves or merges)
+
 max_comments: 5                # main findings shown (others appear as one-liners)
 confidence: medium             # lowest confidence shown: low | medium | high
 runners: grouped               # single | grouped | per-check

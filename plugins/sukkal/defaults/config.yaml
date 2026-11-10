@@ -12,6 +12,11 @@ language:
   report: en                   # language of the private report for the lead
   comments: en                 # language of comments posted on the PR
 
+on_pass: comment               # when a review finds no problems (Nits don't count):
+                               # comment = post "✅ Code review passed; the merge is the lead's decision"
+                               # ask     = ask the lead first · off = post nothing
+                               # Sukkal never approves or merges.
+
 checks:                        # leave a check out to use its own default (see `sukkal checks`)
   bugs: on
   security: on

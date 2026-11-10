@@ -9,6 +9,19 @@ from . import context, diff, gh, state
 ICONS = {"critical": "🔴 Critical", "major": "🟠 Major", "minor": "🟡 Minor", "nit": "⚪ Nit"}
 EVENTS = {"COMMENT", "REQUEST_CHANGES", "APPROVE"}
 SUMMARY_MARKER = "<!-- sukkal:summary -->"
+PASS_MARKER = "<!-- sukkal:pass -->"
+PASS_TEXT = {
+    "en": "✅ **Code review passed.** Sukkal checked this PR ({checks}) and found no problems at commit `{sha}`.\n\n"
+          "The merge decision is left to the team lead.",
+    "ar": "✅ **اجتاز طلب الدمج المراجعة.** فحص Sukkal هذا الطلب ({checks}) ولم يجد أي مشاكل في الإصدار `{sha}`.\n\n"
+          "قرار الدمج متروك لقائد الفريق.",
+}
+PASS_SUPERSEDED = {
+    "en": "⚠️ **The earlier review pass no longer applies.** A later Sukkal review of commit `{sha}` found problems; "
+          "see the latest review.",
+    "ar": "⚠️ **لم تعد نتيجة النجاح السابقة سارية.** وجدت مراجعة لاحقة من Sukkal للإصدار `{sha}` مشاكل؛ "
+          "راجع آخر مراجعة.",
+}
 
 
 class PostError(RuntimeError):
@@ -132,6 +145,9 @@ def post(repo, number, selection, replace_pending=False, event=None, intro=None,
                             "or run again with --replace-pending to discard it and create a new one")
         gh.api(f"repos/{repo}/pulls/{number}/reviews/{existing['id']}", method="DELETE")
     review = gh.api(f"repos/{repo}/pulls/{number}/reviews", method="POST", body=payload)
+    lang = run.get("language") or "en"
+    update_marked(repo, number, PASS_MARKER,
+                  PASS_SUPERSEDED.get(lang, PASS_SUPERSEDED["en"]).format(sha=head[:7]), create=False)
     state.mark_posted(repo, number, ids, {"id": review.get("id"), "url": review.get("html_url"),
                                          "state": review.get("state")})
     state.record(repo, number, picked, "posted")
@@ -142,12 +158,46 @@ def post(repo, number, selection, replace_pending=False, event=None, intro=None,
             "in_body": [f["id"] for f in outside], "posted_ids": ids}
 
 
-def upsert_summary(repo, number, text):
-    """Create or update one Sukkal summary comment on the PR (used by automatic mode)."""
-    body = text.rstrip() + "\n\n" + SUMMARY_MARKER
+def update_marked(repo, number, marker, text, create=True):
+    """Create or update the one PR comment carrying `marker`. With create=False, only update."""
+    body = text.rstrip() + "\n\n" + marker
     for comment in gh.api(f"repos/{repo}/issues/{number}/comments?per_page=100") or []:
-        if SUMMARY_MARKER in (comment.get("body") or ""):
+        if marker in (comment.get("body") or ""):
             updated = gh.api(f"repos/{repo}/issues/comments/{comment['id']}", method="PATCH", body={"body": body})
             return {"comment_url": updated.get("html_url"), "updated": True}
+    if not create:
+        return None
     created = gh.api(f"repos/{repo}/issues/{number}/comments", method="POST", body={"body": body})
     return {"comment_url": created.get("html_url"), "updated": False}
+
+
+def upsert_summary(repo, number, text):
+    """Create or update one Sukkal summary comment on the PR (used by automatic mode)."""
+    return update_marked(repo, number, SUMMARY_MARKER, text)
+
+
+def blocking_findings(findings):
+    """Findings that stop a pass: anything above Nit that this PR introduced."""
+    return [f for f in findings if f["severity"] != "nit" and not f.get("pre_existing")]
+
+
+def pass_text(lang, checks, sha):
+    template = PASS_TEXT.get(lang, PASS_TEXT["en"])
+    return template.format(checks=", ".join(checks) if checks else "all enabled checks", sha=sha[:7])
+
+
+def post_pass(repo, number, lang=None):
+    """Write the 'code review passed' comment. Never approves or merges: that stays with the lead."""
+    run = state.latest_run(repo, number)
+    if not run:
+        raise PostError(f"no saved review for {repo}#{number}; run /sukkal:review {number} first")
+    blocking = blocking_findings(run["findings"])
+    if blocking:
+        raise PostError(f"the last review has {len(blocking)} finding(s) above Nit; it didn't pass")
+    head = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid"])["headRefOid"]
+    if run.get("head_sha") and head != run["head_sha"]:
+        raise PostError(f"the PR has new commits since this review ({run['head_sha'][:7]} → {head[:7]}); "
+                        "review it again first")
+    lang = lang or run.get("language") or "en"
+    result = update_marked(repo, number, PASS_MARKER, pass_text(lang, run.get("checks") or [], head))
+    return dict(result, passed=True, nits=len(run["findings"]))

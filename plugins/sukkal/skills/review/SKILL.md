@@ -2,7 +2,7 @@
 name: review
 description: Review a GitHub pull request for a team lead — a briefing first (what, risk, where to start), then a few verified findings with file:line evidence. Nothing is posted until the lead picks findings. Use when asked to review a PR.
 argument-hint: "<PR number or URL> [--quick|--deep] [--only a,b] [--skip a,b] [--task ID] [--lang xx] [--full] [--auto]"
-allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob
+allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob
 ---
 
 # Sukkal review
@@ -35,6 +35,7 @@ Save the ranked findings **in the same order as their numbers**, so number 1 is 
 ```bash
 sukkal save <pr> --repo <repo> <<'EOF'
 {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>",
+ "checks": [<checks_to_run>], "language": "<language.comments>",
  "findings": [ {…finding 1…}, {…finding 2…} ],
  "carried": [ {"fp": "<old fp>", "status": "fixed|open|dismissed"} ]}
 EOF
@@ -46,7 +47,9 @@ the code still has the problem. Sukkal learns from these: fixed findings count a
 as not useful.
 
 Each finding keeps the fields from the pipeline (`check`, `severity`, `title`, `path`, `line`,
-`end_line`, `evidence`, `fix`, `suggestion`, `confidence`, `pre_existing`). If `language.comments`
+`end_line`, `code`, `evidence`, `fix`, `suggestion`, `confidence`, `pre_existing`). `sukkal save`
+corrects a line number when `code` sits on a different line of the diff; if the output shows
+`line_reported`, use the corrected `where` location in the briefing. If `language.comments`
 differs from `language.report`, also add `"comment"`: the full PR comment text in
 `language.comments` — a bold first line with severity and check, the evidence, then `**Fix:** …`, and
 the suggestion block if there is one.
@@ -59,7 +62,21 @@ Show the briefing from the pipeline. If there are findings, end with exactly one
 
 > Which findings should I post as a draft review on GitHub? Reply with numbers (e.g. `1,3`), `all`, or `none`.
 
-If there are no findings, end with "Nothing to post." instead of the question.
+### When the review passes
+
+The review **passes** when there is no finding above Nit that this PR introduced. Then, following
+`on_pass` from the context summary:
+
+- `comment` (default): run `sukkal pass <pr> --repo <repo>`. It writes one comment on the PR —
+  "✅ Code review passed … The merge decision is left to the team lead." — in `language.comments`.
+  End the briefing with: "✅ Passed — I left a comment on the PR. Merging is your call."
+- `ask`: end with "No problems found. Should I comment on the PR that the review passed?" and run
+  `sukkal pass` only after a yes.
+- `off`: end with "Nothing to post."
+
+Never approve the PR and never merge it, whatever the result. If Nits were found, list them and say
+the review passed with optional suggestions. If a later review of the same PR finds problems,
+`sukkal post` updates the pass comment to say it no longer applies.
 
 ## 5. When the lead answers
 

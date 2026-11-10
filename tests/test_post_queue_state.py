@@ -151,3 +151,30 @@ class WaitingSinceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PassAndRedactTests(unittest.TestCase):
+    def test_redact_masks_secret_values(self):
+        self.assertEqual(state.redact('API_KEY = "sk_live_51Hx9QeTinyShopRealKey7Zp2"'), 'API_KEY = "•••"')
+        self.assertEqual(state.redact('db_password = "Sup3rSecretPassw0rd!"'), 'db_password = "•••"')
+        self.assertEqual(state.redact("token ghp_9xQ2LmTinyShopStatusToken4kV7Rz here"), "token ghp_••• here")
+        self.assertEqual(state.redact("page_size = 20"), "page_size = 20")
+        saved = state.normalize_findings([finding(code='KEY = "sk_live_abcdefgh12345678"')])
+        self.assertNotIn("abcdefgh", saved[0]["code"])
+
+    def test_pass_rules(self):
+        items = [finding(severity="nit"), finding(severity="major", pre_existing=True)]
+        self.assertEqual(post.blocking_findings(items), [])
+        self.assertEqual(len(post.blocking_findings([finding(severity="minor")])), 1)
+        text = post.pass_text("en", ["bugs", "security"], "abcdef123456")
+        self.assertIn("Code review passed", text)
+        self.assertIn("(bugs, security)", text)
+        self.assertIn("`abcdef1`", text)
+        self.assertIn("left to the team lead", text)
+        self.assertIn("قائد الفريق", post.pass_text("ar", [], "abcdef1"))
+
+
+class SettleCarriedTests(unittest.TestCase):
+    def test_resolved_but_open_becomes_dismissed(self):
+        carried = [{"fp": "a", "status": "open"}, {"fp": "b", "status": "open"}, {"fp": "c", "status": "fixed"}]
+        self.assertEqual([c["status"] for c in state.settle_carried(carried, {"a", "c"})], ["dismissed", "open", "fixed"])

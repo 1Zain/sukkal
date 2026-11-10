@@ -7,3 +7,4 @@ node_modules/
 .claude/settings.local.json
 __pycache__/
 *.pyc
+tests/e2e/results/

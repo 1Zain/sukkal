@@ -186,7 +186,8 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
         return full
 
     ctx["bundle"] = root
-    ctx["files_in_bundle"] = {"diff": write("diff.patch", patch), "severity": write("severity.md", severity_text)}
+    ctx["files_in_bundle"] = {"diff": write("diff.patch", patch), "numbered_diff": write("diff.txt", diff.annotate(patch)),
+                              "severity": write("severity.md", severity_text)}
     ctx["files_in_bundle"]["docs"] = [write(os.path.join("docs", p), t) for p, t in sorted(repo_files.items())
                                       if p.endswith("CLAUDE.md")]
     for name, check in check_defs.items():
@@ -196,6 +197,7 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
             write(os.path.join("checks", f"{name}.md"), repo_files.get(check["path"], check["body"]))
     for index, text in enumerate(groups_patch, 1):
         write(f"group-{index}.patch", text)
+        write(f"group-{index}.txt", diff.annotate(text))
     if previous:
         write("previous.json", json.dumps(previous, indent=2, ensure_ascii=False))
     write("context.json", json.dumps(ctx, indent=2, ensure_ascii=False))
@@ -246,7 +248,7 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     ctx.update({
         "repo": repo, "pr": number, "profile": cfg["profile"],
         "config": {k: cfg.get(k) for k in ("profile", "language", "max_comments", "confidence",
-                                            "runners", "task_tracker", "checks", "learning")},
+                                            "runners", "task_tracker", "checks", "learning", "on_pass")},
         "stats": st, "risk": assessment, "files": files, "skipped_files": skipped_files,
         "moved_code": diff.detect_moves(parsed),
         "checks": {"run": to_run, "skipped": skipped_checks, "groups": groups, "muted": muted},
@@ -256,6 +258,16 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     root = write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
                         severity_text(repo_files), previous)
     return ctx, root
+
+
+def no_task_warning(tracker, task):
+    """`if_no_task: warn` — say so when a tracker is set up but the PR links no task."""
+    tool = tracker.get("tool") or "none"
+    if task or tool == "none" or str(tracker.get("if_no_task", "skip")).lower() != "warn":
+        return []
+    pattern = tracker.get("id_pattern") or "(no id_pattern set)"
+    return [f"no linked {tool} task found (looked for {pattern} in the branch, title and description); "
+            "pass --task <ID> to check task fit"]
 
 
 def build(flags):
@@ -283,6 +295,7 @@ def build(flags):
     task = {"tool": tracker.get("tool", "none"), "id": task_id} if task_id else None
     if task and task["tool"] in (None, "none"):
         warnings.append("a task ID was found but task_tracker.tool is 'none'; set it to read the task")
+    warnings += no_task_warning(tracker, task)
 
     previous, patch, mode = None, full_patch, "full"
     run = state.latest_run(repo, number)
@@ -355,6 +368,7 @@ def build_local(flags):
         "local_root": root,
     }
     warnings = ["untracked files are not included; run `git add -N <file>` to include one"]
+    warnings += no_task_warning(tracker, meta["task"])
     return plan_and_bundle(repo, "local-" + branch.replace("/", "_"), flags, cfg, patch, repo_files, meta,
                            warnings=warnings)
 
@@ -375,5 +389,6 @@ def summary(ctx):
         "previous_findings": len((ctx.get("previous") or {}).get("findings", [])),
         "language": ctx["config"]["language"], "max_comments": ctx["config"]["max_comments"],
         "min_confidence": ctx["config"]["confidence"],
+        "on_pass": ctx["config"].get("on_pass") or "comment",
         "warnings": ctx["warnings"],
     }

@@ -52,6 +52,18 @@ def fingerprint(finding):
 
 
 REQUIRED = ("check", "severity", "title", "path")
+SECRET_ASSIGN = re.compile(
+    r"""((?:key|token|secret|passw(?:or)?d|pwd|credential|auth)\w*["']?\s*[:=]\s*f?["'])([^"'\s]{6,})(["'])""", re.I)
+SECRET_TOKENS = re.compile(r"\b(?:sk_(?:live|test)_\w{8,}|gh[pousr]_\w{16,}|AKIA[0-9A-Z]{16}|xox[abpr]-[\w-]{10,}|"
+                           r"AIza[\w-]{30,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})")
+
+
+def redact(text):
+    """Mask secret values so findings say where a secret is, never what it is."""
+    if not isinstance(text, str):
+        return text
+    text = SECRET_ASSIGN.sub(lambda m: m.group(1) + "•••" + m.group(3), text)
+    return SECRET_TOKENS.sub(lambda m: m.group(0)[:4] + "•••", text)
 
 
 def normalize_findings(findings):
@@ -63,7 +75,7 @@ def normalize_findings(findings):
         severity = str(raw["severity"]).lower()
         if severity not in config.SEVERITY_ORDER:
             raise ValueError(f"finding {index}: severity must be one of {', '.join(config.SEVERITY_ORDER)}")
-        item = dict(raw)
+        item = {k: redact(v) for k, v in raw.items()}
         item["severity"] = severity
         item["id"] = index
         item["fp"] = item.get("fp") or fingerprint(item)
@@ -75,15 +87,73 @@ def load_pr(repo, pr):
     return _read(pr_file(repo, pr), {"repo": repo, "pr": pr, "runs": []})
 
 
+def latest_bundle_patch(repo, pr):
+    """The diff from the newest review bundle for this PR, or None."""
+    parent = paths.runs_dir(repo, pr)
+    if not os.path.isdir(parent):
+        return None
+    for name in sorted(os.listdir(parent), reverse=True):
+        path = os.path.join(parent, name, "diff.patch")
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as f:
+                return f.read()
+    return None
+
+
+def fix_lines(repo, pr, findings):
+    """Correct line numbers from the code each finding quotes. Returns (findings, how many moved)."""
+    from . import diff  # local import: diff has no dependency on state
+
+    patch = latest_bundle_patch(repo, pr)
+    if not patch:
+        return findings, 0
+    parsed = diff.parse(patch)
+    out, moved = [], 0
+    for finding in findings:
+        fixed, changed = diff.relocate(finding, parsed)
+        out.append(fixed)
+        moved += changed
+    return out, moved
+
+
+def resolved_threads(repo, pr):
+    """Fingerprints whose review thread was resolved, from the newest bundle's previous.json."""
+    parent = paths.runs_dir(repo, pr)
+    if not os.path.isdir(parent):
+        return set()
+    for name in sorted(os.listdir(parent), reverse=True):
+        path = os.path.join(parent, name, "previous.json")
+        if os.path.isfile(path):
+            previous = _read(path, {})
+            return {f["fp"] for f in previous.get("findings", []) if f.get("thread_resolved")}
+    return set()
+
+
+def settle_carried(carried, resolved):
+    """A finding still in the code but whose thread was resolved was dismissed, not left open."""
+    out = []
+    for item in carried or []:
+        item = dict(item)
+        if item.get("status") == "open" and item.get("fp") in resolved:
+            item["status"] = "dismissed"
+        out.append(item)
+    return out
+
+
 def save_run(repo, pr, run):
     """Store one review run. `run` has head_sha, profile, findings and optional notes."""
     data = load_pr(repo, pr)
+    run = dict(run, carried=settle_carried(run.get("carried"), resolved_threads(repo, pr)))
+    findings, moved = fix_lines(repo, pr, run.get("findings") or [])
     entry = {
         "at": now(),
         "head_sha": run.get("head_sha"),
         "profile": run.get("profile"),
         "mode": run.get("mode", "full"),
-        "findings": normalize_findings(run.get("findings") or []),
+        "lines_corrected": moved,
+        "checks": run.get("checks") or [],
+        "language": run.get("language"),
+        "findings": normalize_findings(findings),
         "carried": run.get("carried") or [],
         "posted": [],
     }
