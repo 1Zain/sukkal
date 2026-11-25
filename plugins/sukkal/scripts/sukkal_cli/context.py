@@ -41,13 +41,27 @@ def git(*args, cwd=None):
 
 # ---------------------------------------------------------------- repo files
 
-def remote_repo_files(repo, ref, changed):
-    """Fetch CLAUDE.md files on the path to each changed file, plus .sukkal/ files, at `ref`."""
-    wanted_docs = {"CLAUDE.md"}
+# Files where teams write rules for AI tools: Claude Code's CLAUDE.md and the shared AGENTS.md.
+RULE_FILES = ("CLAUDE.md", "AGENTS.md")
+
+
+def is_rule_doc(path):
+    return path.rsplit("/", 1)[-1] in RULE_FILES
+
+
+def rule_doc_paths(changed):
+    """Rule files that apply to the changed files: at the root and in every parent folder."""
+    wanted = set(RULE_FILES)
     for path in changed:
         parts = path.split("/")[:-1]
         for depth in range(1, len(parts) + 1):
-            wanted_docs.add("/".join(parts[:depth]) + "/CLAUDE.md")
+            wanted |= {"/".join(parts[:depth]) + "/" + name for name in RULE_FILES}
+    return wanted
+
+
+def remote_repo_files(repo, ref, changed):
+    """Fetch the rule files on the path to each changed file, plus .sukkal/ files, at `ref`."""
+    wanted_docs = rule_doc_paths(changed)
     try:
         tree = gh.api(f"repos/{repo}/git/trees/{ref}?recursive=1")
         existing = {item["path"] for item in tree.get("tree", []) if item.get("type") == "blob"}
@@ -55,7 +69,7 @@ def remote_repo_files(repo, ref, changed):
     except gh.GhError:
         existing, truncated = set(), True
     if truncated:
-        candidates = {"CLAUDE.md", ".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
+        candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
     else:
         candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/")}
     files = {}
@@ -70,11 +84,7 @@ def remote_repo_files(repo, ref, changed):
 
 def local_repo_files(root, changed):
     files = {}
-    candidates = {"CLAUDE.md", ".sukkal/config.yaml", ".sukkal/severity.md"}
-    for path in changed:
-        parts = path.split("/")[:-1]
-        for depth in range(1, len(parts) + 1):
-            candidates.add("/".join(parts[:depth]) + "/CLAUDE.md")
+    candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | rule_doc_paths(changed)
     checks_dir = os.path.join(root, ".sukkal", "checks")
     if os.path.isdir(checks_dir):
         candidates |= {f".sukkal/checks/{n}" for n in os.listdir(checks_dir) if n.endswith(".md")}
@@ -189,7 +199,7 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
     ctx["files_in_bundle"] = {"diff": write("diff.patch", patch), "numbered_diff": write("diff.txt", diff.annotate(patch)),
                               "severity": write("severity.md", severity_text)}
     ctx["files_in_bundle"]["docs"] = [write(os.path.join("docs", p), t) for p, t in sorted(repo_files.items())
-                                      if p.endswith("CLAUDE.md")]
+                                      if is_rule_doc(p)]
     for name, check in check_defs.items():
         if check["source"] == "built-in":
             shutil.copyfile(check["path"], os.path.join(root, "checks", f"{name}.md"))
@@ -230,8 +240,9 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     available = checks.builtin()
     available.update(custom)
     muted = [] if flags.get("only") else state.muted_checks(repo, cfg)
-    to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed,
-                                         has_task=bool(meta.get("task")), muted=muted)
+    has_rules = any(is_rule_doc(p) for p in repo_files)
+    to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed, has_task=bool(meta.get("task")),
+                                         muted=muted, has_rules=has_rules)
     groups = checks.group(to_run, cfg.get("runners", "grouped"))
     files_for = {c["name"]: c["files"] for c in to_run}
     groups_patch = []

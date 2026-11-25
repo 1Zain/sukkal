@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 
 import helpers
+from unittest import mock
 from sukkal_cli import config, post, queue, state
 
 
@@ -178,3 +179,15 @@ class SettleCarriedTests(unittest.TestCase):
     def test_resolved_but_open_becomes_dismissed(self):
         carried = [{"fp": "a", "status": "open"}, {"fp": "b", "status": "open"}, {"fp": "c", "status": "fixed"}]
         self.assertEqual([c["status"] for c in state.settle_carried(carried, {"a", "c"})], ["dismissed", "open", "fixed"])
+
+
+class InitTests(unittest.TestCase):
+    def test_init_keeps_agents_md_instead_of_adding_claude_md(self):
+        from sukkal_cli import setup
+        with tempfile.TemporaryDirectory() as root:
+            open(os.path.join(root, "AGENTS.md"), "w").write("# Rules\n")
+            with mock.patch.object(setup, "repo_root", return_value=root):
+                result = setup.init()
+            self.assertFalse(os.path.exists(os.path.join(root, "CLAUDE.md")))
+            self.assertIn(".sukkal/config.yaml", result["created"])
+            self.assertTrue(any(k.startswith("AGENTS.md") for k in result["kept"]))

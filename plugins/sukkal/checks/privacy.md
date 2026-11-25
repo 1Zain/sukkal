@@ -15,5 +15,5 @@ Look for:
 - Exports, CSVs or debug endpoints that include personal data
 
 Don't report:
-- IDs that aren't personal on their own (internal numeric IDs) unless CLAUDE.md says otherwise
+- IDs that aren't personal on their own (internal numeric IDs) unless CLAUDE.md / AGENTS.md says otherwise
 - Test fixtures with obviously fake data

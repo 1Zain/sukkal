@@ -4,8 +4,8 @@ description: Readability, naming and consistency with the project's conventions
 severity: minor
 default: off
 ---
-Find code that will slow down the next person who reads it. Follow the project's CLAUDE.md
-conventions first; only fall back to general practice where it says nothing.
+Find code that will slow down the next person who reads it. Follow the project's CLAUDE.md /
+AGENTS.md conventions first; only fall back to general practice where it says nothing.
 
 Look for:
 - Names that don't say what a thing is or does, or that mislead
@@ -18,4 +18,4 @@ Use the "Nit:" severity for anything that is preference rather than a real reada
 
 Don't report:
 - Anything a formatter or linter in CI already enforces
-- Personal taste that isn't written in CLAUDE.md
+- Personal taste that isn't written in CLAUDE.md / AGENTS.md

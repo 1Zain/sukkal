@@ -29,6 +29,9 @@ def init(force=False):
         if os.path.exists(dest) and not force:
             kept.append(target)
             continue
+        if target == "CLAUDE.md" and os.path.isfile(os.path.join(root, "AGENTS.md")):
+            kept.append("AGENTS.md (used for the project's rules; no CLAUDE.md needed)")
+            continue
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         shutil.copyfile(os.path.join(paths.TEMPLATES, template), dest)
         created.append(target)
@@ -68,8 +71,8 @@ def doctor():
                     add(True, f"settings file is valid: {target}")
                 except yamlish.YamlError as err:
                     add(False, f"settings file has an error: {target}: {err}")
-        if not os.path.isfile(os.path.join(root, "CLAUDE.md")):
-            add(False, "no CLAUDE.md: run `sukkal init` and describe your project, so reviews know it")
+        if not any(os.path.isfile(os.path.join(root, name)) for name in ("CLAUDE.md", "AGENTS.md")):
+            add(False, "no CLAUDE.md or AGENTS.md: run `sukkal init` and describe your project, so reviews know it")
         try:
             add(True, f"GitHub repo: {gh.current_repo()}")
         except gh.GhError as err:

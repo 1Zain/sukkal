@@ -31,8 +31,9 @@ Otherwise (if `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukk
 5. **Task tracker connection**: if a tracker was picked, read
    `${CLAUDE_PLUGIN_ROOT}/reference/task-trackers.md` and show the lead the MCP setup command for it, to
    run themselves, then `/mcp` to sign in. Don't run it for them.
-6. **Draft CLAUDE.md** — offer it: "Want me to draft CLAUDE.md from the code?" If yes, explore the repo
-   (structure, main modules, how tests and lint run, error and logging patterns, risky areas) and fill
+6. **Draft CLAUDE.md** — if the repo already keeps its rules in `AGENTS.md`, `sukkal init` leaves
+   CLAUDE.md out and Sukkal reads `AGENTS.md`; offer to improve that file instead. Otherwise offer it:
+   "Want me to draft CLAUDE.md from the code?" If yes, explore the repo (structure, main modules, how tests and lint run, error and logging patterns, risky areas) and fill
    the template's sections with what you can see, marking guesses with `<!-- check: … -->`. Never
    invent incidents or rules.
 7. **Finish**: list the files changed and remind the lead to commit them and merge into the default

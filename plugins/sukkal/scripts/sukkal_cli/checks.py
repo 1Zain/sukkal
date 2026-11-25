@@ -59,7 +59,13 @@ def order_key(name):
     return (CORE_ORDER.index(name) if name in CORE_ORDER else len(CORE_ORDER), name)
 
 
-def plan(available, cfg, flags, changed_paths, has_task=False, muted=()):
+NEEDS = {
+    "task": ("has_task", "no linked task found"),
+    "rules": ("has_rules", "no CLAUDE.md or AGENTS.md in this repo"),
+}
+
+
+def plan(available, cfg, flags, changed_paths, has_task=False, muted=(), has_rules=False):
     """Choose checks and the files each one looks at.
 
     Returns (to_run, skipped): to_run is [{'name', 'files'}], skipped is [{'name', 'reason'}].
@@ -83,8 +89,9 @@ def plan(available, cfg, flags, changed_paths, has_task=False, muted=()):
         if name in skip:
             skipped.append({"name": name, "reason": "skipped with --skip"})
             continue
-        if check.get("needs") == "task" and not has_task:
-            skipped.append({"name": name, "reason": "no linked task found"})
+        need = NEEDS.get(check.get("needs"))
+        if need and not {"has_task": has_task, "has_rules": has_rules}[need[0]]:
+            skipped.append({"name": name, "reason": need[1]})
             continue
         files = [p for p in changed_paths if not check["applies_to"] or paths.matches_any(p, check["applies_to"])]
         if not files:

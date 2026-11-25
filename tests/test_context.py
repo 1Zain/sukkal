@@ -35,3 +35,27 @@ class NoTaskWarningTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RuleFileTests(unittest.TestCase):
+    def test_rule_doc_paths_cover_root_and_parent_folders(self):
+        wanted = context.rule_doc_paths(["services/payments/refund.py"])
+        for path in ("CLAUDE.md", "AGENTS.md", "services/CLAUDE.md", "services/AGENTS.md",
+                     "services/payments/CLAUDE.md", "services/payments/AGENTS.md"):
+            self.assertIn(path, wanted)
+        self.assertTrue(context.is_rule_doc("web/AGENTS.md"))
+        self.assertFalse(context.is_rule_doc("docs/AGENTS.md.bak"))
+
+    def test_remote_files_include_agents_md_from_the_base_branch(self):
+        tree = {"tree": [{"path": p, "type": "blob"} for p in
+                         ("AGENTS.md", "api/CLAUDE.md", "web/AGENTS.md", "README.md", ".sukkal/config.yaml")]}
+        fetched = []
+
+        def raw(path, ref=None):
+            fetched.append((path.split("/contents/", 1)[1], ref))
+            return "text"
+
+        with mock.patch.object(gh, "api", return_value=tree), mock.patch.object(gh, "api_raw", side_effect=raw):
+            files = context.remote_repo_files("o/r", "base-sha", ["api/orders.py"])
+        self.assertEqual(sorted(files), [".sukkal/config.yaml", "AGENTS.md", "api/CLAUDE.md"])
+        self.assertTrue(all(ref == "base-sha" for _, ref in fetched))

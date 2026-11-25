@@ -17,7 +17,8 @@ you only read.
   - `group-N.patch` — the same diff in raw unified format
   - `checks/<name>.md` — the instructions for each check you run
   - `severity.md` — what each severity level means in this repository
-  - `docs/**/CLAUDE.md` — the project's own knowledge and rules (from the base branch)
+  - `docs/**/CLAUDE.md` and `docs/**/AGENTS.md` — the project's own knowledge and rules (from the base
+    branch). A file in a folder applies to changes under that folder.
 - `checks`: the check names to run
 - `mode`: `full`, `incremental` (the diff only has changes since the last review) or `local`
 - Optional: `task` (linked task text, for `task-fit`), `already_reported` (findings from earlier reviews:
@@ -25,7 +26,7 @@ you only read.
 
 ## How to work
 
-1. Read every `checks/<name>.md` you were given, `severity.md`, and the CLAUDE.md files.
+1. Read every `checks/<name>.md` you were given, `severity.md`, and the CLAUDE.md / AGENTS.md files.
 2. Read your `group-N.txt`. For each changed hunk, decide if any of your checks applies. Take line
    numbers from its first column — never count lines from `@@` headers yourself.
 3. Look beyond the diff when a finding depends on it:
