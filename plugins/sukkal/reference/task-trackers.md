@@ -28,6 +28,12 @@ You can always pass the task by hand: `/sukkal:review 123 --task PAY-142`.
 
 ## 2. Connect the tracker's MCP server
 
+**Already connected it in your Claude account?** Trackers added as connectors on claude.ai (Settings →
+Connectors) are also available in Claude Code: run `claude mcp list` — if you see e.g.
+`claude.ai ClickUp … ✔ Connected`, there's nothing to add.
+
+Otherwise:
+
 Run one of these in your terminal, then start Claude Code, run `/mcp`, and sign in when the browser
 opens. Add `--scope project` to share the server with your team through `.mcp.json`.
 

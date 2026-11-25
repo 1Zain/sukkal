@@ -18,11 +18,12 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.1.0 (2026-11-08)
+## Status — 0.2.0 release candidates (2026-11-25)
 
-Phases 0–5 are implemented (see `CHANGELOG.md`). Not yet tried on real teams; the Phase 0 baseline on
-test repos and every phase's exit criteria still need real use. Still open for Phase 5: the license
-choice, the trademark check, branding, the public launch itself, GitLab support and the optional web UI.
+Phases 0–5 are implemented and released as `v0.2.0-rc.1` (see `CHANGELOG.md`). Tested end to end on a
+51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
+Phase 6 below is in progress for `rc.2`. Still open from Phase 5: the trademark check, branding, the
+public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
 Differences from the original design below:
 - Two subagents (`check-runner`, `verifier`) instead of four: gathering is done by the `sukkal` command
@@ -347,6 +348,36 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 - **Optional web UI** for the queue, insights and settings — it must edit the same files (via PR), never keep its own copy.
 
 **Exit:** public release published · first outside contributors · stable install and update flow.
+
+---
+
+## 7b. Roadmap after 0.2 (added 2026-11-25, from real use)
+
+Every item comes from a real test or a real gap. Real users decide the order of Phases 7–8.
+
+### Phase 6 — Polish (`rc.2`)
+- **project-rules check**: rules in CLAUDE.md / AGENTS.md become findings, not questions (Bridgr #38).
+- **AGENTS.md** read like CLAUDE.md.
+- **One-time setup tip** in repos that aren't set up.
+- **Real ClickUp task-fit test** (read-only), and the fixes it found: permission-friendly saving,
+  strictly read-only reviews, on-demand tracker tools.
+
+**Exit:** all of the above verified on real repos; no new noise on clean PRs; `rc.2` published.
+
+### Phase 7 — Power
+- **Cheaper and faster**: depth chosen by risk (small, safe PRs get `quick`), a lighter model for simple
+  checks. Real PRs cost $2.30–3.60 today.
+- **Deeper understanding**: callers of changed code and what else could break.
+- **"Fix it for me"**: a fix commit for the findings the lead picks.
+- **Public benchmark**: run on an open review benchmark for a comparable number.
+
+**Exit:** median cost per review down by a third with the same recall on the sandbox suite.
+
+### Phase 8 — Reach
+- GitLab; Windows (Python setup help); automatic mode tested in CI; optional dashboard.
+
+### Phase 9 — Launch (1.0)
+- Trademark check and branding; public repo; submission to Anthropic's plugin directory; website.
 
 ---
 

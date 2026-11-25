@@ -16,6 +16,12 @@ the same way it is when you ask Claude Code about your code. Sukkal has no serve
 The only other network calls are to GitHub, to your task tracker's MCP server if you connect one, and to
 a webhook if you ask for the digest to be sent.
 
+## Reviews only read
+
+A review never runs the pull request's code — no tests, builds or scripts — because a PR can hide
+harmful code in them. It never changes your local checkout (no stash, checkout or worktree), and it
+uses only read tools in your task tracker: it never creates, edits or comments on tasks.
+
 ## Untrusted text
 
 PR titles and descriptions, commit messages, code comments, file contents and task descriptions are
@@ -24,7 +30,7 @@ and warn you when text in a PR tries to steer the review.
 
 ## Rules can't be changed by the PR under review
 
-Sukkal reads `CLAUDE.md`, `.sukkal/config.yaml`, `.sukkal/severity.md` and `.sukkal/checks/` from the
+Sukkal reads `CLAUDE.md`, `AGENTS.md`, `.sukkal/config.yaml`, `.sukkal/severity.md` and `.sukkal/checks/` from the
 PR's **base branch**. A PR that edits them doesn't change its own review.
 
 ## Secrets
