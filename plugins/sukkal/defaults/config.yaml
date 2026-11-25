@@ -17,6 +17,8 @@ on_pass: comment               # when a review finds no problems (Nits don't cou
                                # ask     = ask the lead first · off = post nothing
                                # Sukkal never approves or merges.
 
+tips: on                       # one-time hints, e.g. how to set Sukkal up in a new repo
+
 checks:                        # leave a check out to use its own default (see `sukkal checks`)
   bugs: on
   security: on

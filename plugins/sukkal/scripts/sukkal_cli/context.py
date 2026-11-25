@@ -271,6 +271,19 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     return ctx, root
 
 
+SETUP_TIP = ("💡 Tip: this repo has no Sukkal settings and no CLAUDE.md or AGENTS.md. Run `/sukkal:config` "
+             "(about 2 minutes) so reviews follow your team's rules and can check linked tasks.")
+
+
+def setup_tip(repo, repo_files, cfg):
+    """The one-time hint to run /sukkal:config, for repos with no rules or Sukkal settings yet."""
+    if any(is_rule_doc(p) for p in repo_files) or ".sukkal/config.yaml" in repo_files:
+        return None
+    if not config.enabled(cfg.get("tips", True)):
+        return None
+    return SETUP_TIP if state.first_time(repo, "setup") else None
+
+
 def no_task_warning(tracker, task):
     """`if_no_task: warn` — say so when a tracker is set up but the PR links no task."""
     tool = tracker.get("tool") or "none"
@@ -330,6 +343,7 @@ def build(flags):
     meta = {
         "mode": mode,
         "local_checkout": local_checkout,
+        "setup_tip": setup_tip(repo, repo_files, cfg),
         "title": pr["title"],
         "url": pr["url"],
         "author": (pr.get("author") or {}).get("login"),
@@ -401,5 +415,6 @@ def summary(ctx):
         "language": ctx["config"]["language"], "max_comments": ctx["config"]["max_comments"],
         "min_confidence": ctx["config"]["confidence"],
         "on_pass": ctx["config"].get("on_pass") or "comment",
+        "setup_tip": ctx.get("setup_tip"),
         "warnings": ctx["warnings"],
     }

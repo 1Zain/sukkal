@@ -124,7 +124,11 @@ Too big to review well                     (only when risk.large is true)
 Suggested verdict: Approve | Comment | Request changes   (the lead decides)
 Skipped checks: <name — reason>, …
 ⚠️ <warnings>
+💡 <setup_tip>                              (only when the summary has one)
 ```
+
+`setup_tip` appears once per repo, the first time it's reviewed without any Sukkal settings or rule
+files. Show it exactly, as the last line of the briefing (translated if `language.report` isn't English).
 
 Severity icons: 🔴 Critical · 🟠 Major · 🟡 Minor · ⚪ Nit. Suggested verdict: Request changes if any
 Critical or Major new finding; Comment if only Minor/Nit; Approve if none.

@@ -59,3 +59,31 @@ class RuleFileTests(unittest.TestCase):
             files = context.remote_repo_files("o/r", "base-sha", ["api/orders.py"])
         self.assertEqual(sorted(files), [".sukkal/config.yaml", "AGENTS.md", "api/CLAUDE.md"])
         self.assertTrue(all(ref == "base-sha" for _, ref in fetched))
+
+
+class SetupTipTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, {"SUKKAL_HOME": self.tmp.name})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_shown_once_for_a_repo_without_rules_or_settings(self):
+        from sukkal_cli import config
+        cfg = config.resolve()
+        self.assertIn("/sukkal:config", context.setup_tip("o/r", {}, cfg))
+        self.assertIsNone(context.setup_tip("o/r", {}, cfg))      # second review: no tip
+        self.assertIsNotNone(context.setup_tip("o/other", {}, cfg))  # other repos still get it once
+
+    def test_not_shown_when_the_repo_is_set_up_or_tips_are_off(self):
+        from sukkal_cli import config
+        cfg = config.resolve()
+        self.assertIsNone(context.setup_tip("o/a", {"AGENTS.md": "rules"}, cfg))
+        self.assertIsNone(context.setup_tip("o/b", {"api/CLAUDE.md": "rules"}, cfg))
+        self.assertIsNone(context.setup_tip("o/c", {".sukkal/config.yaml": "profile: quick"}, cfg))
+        self.assertIsNone(context.setup_tip("o/d", {}, config.resolve(personal={"tips": False})))

@@ -245,6 +245,17 @@ def reset_check(repo, check):
     return before - len(data["events"])
 
 
+def first_time(repo, name):
+    """True the first time `name` is asked about for this repo, then False forever (one-time hints)."""
+    path = os.path.join(paths.repo_state_dir(repo), "tips.json")
+    seen = _read(path, {})
+    if name in seen:
+        return False
+    seen[name] = now()
+    _write(path, seen)
+    return True
+
+
 def all_prs(repo):
     directory = paths.repo_state_dir(repo)
     if not os.path.isdir(directory):
