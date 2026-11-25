@@ -370,6 +370,8 @@ Every item comes from a real test or a real gap. Real users decide the order of 
 - **Deeper understanding**: callers of changed code and what else could break.
 - **"Fix it for me"**: a fix commit for the findings the lead picks.
 - **Public benchmark**: run on an open review benchmark for a comparable number.
+- **Fewer false alarms**: count `setup.py` as a dependency manifest only when it is a packaging file.
+  Sukkal's review of its own PR (#8) counted the `sukkal_cli/setup.py` module and raised the risk level.
 
 **Exit:** median cost per review down by a third with the same recall on the sandbox suite.
 
