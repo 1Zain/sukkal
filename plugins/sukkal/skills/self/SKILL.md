@@ -9,8 +9,8 @@ allowed-tools: Bash(sukkal context *) Bash(sukkal show *) Bash(git log *) Bash(g
 
 Arguments: `$ARGUMENTS`
 
-1. Run `sukkal context --local $ARGUMENTS` (if `sukkal` isn't found:
-   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context --local $ARGUMENTS`). It compares your branch,
+1. Run `sukkal context --local $ARGUMENTS` on its own (no `2>&1`, `||` or pipes). Only if it reports
+   that `sukkal` isn't found, run `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context --local $ARGUMENTS`. It compares your branch,
    including uncommitted changes, with the base branch and uses this repo's local Sukkal settings.
 2. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–6. You're talking to the
    **author**, so:

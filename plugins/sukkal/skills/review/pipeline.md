@@ -15,8 +15,13 @@ Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (local changes). `
 - **No secrets.** Never print secret values; say where they are. When you show the code of a line that
   holds a secret (in the briefing, a finding's `code`, evidence or suggestion), replace the value with `•••`.
 - **Reading bundle files**: use the Read tool, not `cat` or `cd`.
-- **Run each `sukkal` command on its own** — no `||`, `&&`, pipes or `2>&1`. Use the
+- **Run each `sukkal` command on its own** — no `||`, `&&`, pipes, heredocs or `2>&1`. Use the
   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` form only if `sukkal` was reported as not found.
+- **Never run the project's code** — no tests, builds or scripts from the PR; it may contain harmful
+  code. Review by reading.
+- **Never change the local checkout** — no `git stash`, `checkout`, `switch`, `worktree`, `reset` or
+  `pull`. The lead may have work in progress there. To see code at the PR's head, use
+  `sukkal file <pr> <path> --repo <repo>`.
 
 ## 1. Read the context
 
@@ -28,10 +33,15 @@ If `checks_to_run` is empty, skip to step 5 and say which checks were skipped an
 ## 2. Get the linked task (only if `task` is set)
 
 `task.tool` names the tracker (clickup, jira, linear, asana, monday, azure-devops, github).
-- Look for a connected MCP tool for that tracker (tool names usually contain the tracker's name, e.g.
-  `clickup`, `atlassian`/`jira`, `linear`, `asana`, `monday`, `azure`/`ado`, `github`).
-- Fetch the task by its ID: title, description, acceptance criteria, status. For `github`, use
-  `gh issue view <number> --repo <repo> --json title,body,state` (the number without `#`).
+- Find a connected MCP tool for that tracker. MCP tools are often loaded on demand, so if none is in
+  your tool list, use ToolSearch with a name query: `+clickup task`, `+jira issue` (or `+atlassian`),
+  `+linear issue`, `+asana task`, `+monday item`, `+azure work item`. Only conclude the tracker isn't
+  connected after that search finds nothing.
+- Fetch the task by its ID — title, description, acceptance criteria, status — using **read tools
+  only** (get / search / comments). Never create, update, comment on or move anything in the tracker.
+  - ClickUp: pass the ID without the `CU-` prefix (`CU-86a1b2c3d` → `86a1b2c3d`); a custom ID such as
+    `DEV-42` is passed as it is.
+  - GitHub: `gh issue view <number> --repo <repo> --json title,body,state` (the number without `#`).
 - If no tool can read it, don't guess: drop `task-fit` from the groups and tell the lead
   "Task fit skipped: connect the <tool> MCP server", with the one setup command for that tracker from
   `${CLAUDE_PLUGIN_ROOT}/reference/task-trackers.md`.
