@@ -4,7 +4,7 @@ import os
 
 from . import config, paths, yamlish
 
-CORE_ORDER = ["bugs", "security", "tests", "performance", "style"]
+CORE_ORDER = ["bugs", "security", "tests", "project-rules", "performance", "style"]
 
 
 def parse_check(text, source, path, fallback_name):

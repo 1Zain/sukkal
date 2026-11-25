@@ -125,7 +125,7 @@ class PlanTests(unittest.TestCase):
         self.changed = ["src/pay.py", "tests/test_pay.py", "db/migrations/002.sql"]
 
     def test_builtin_checks_parse(self):
-        self.assertGreaterEqual(len(self.available), 20)
+        self.assertGreaterEqual(len(self.available), 21)
         for name, check in self.available.items():
             self.assertTrue(check["description"], name)
             self.assertIn(check["severity"], config.SEVERITY_ORDER, name)
@@ -139,8 +139,18 @@ class PlanTests(unittest.TestCase):
         self.assertNotIn("style", names)              # off by default
         self.assertNotIn("infra", names)              # no matching files
         self.assertIn({"name": "task-fit", "reason": "no linked task found"}, skipped)
+        self.assertIn({"name": "project-rules", "reason": "no CLAUDE.md or AGENTS.md in this repo"}, skipped)
         migrations = next(c for c in run if c["name"] == "migrations")
         self.assertEqual(migrations["files"], ["db/migrations/002.sql"])
+
+    def test_project_rules_runs_when_the_repo_has_rule_files(self):
+        cfg = config.resolve()
+        run, skipped = checks.plan(self.available, cfg, {}, self.changed, has_rules=True)
+        names = [c["name"] for c in run]
+        self.assertEqual(names[:4], ["bugs", "security", "tests", "project-rules"])
+        self.assertFalse(any(s["name"] == "project-rules" for s in skipped))
+        rules = next(c for c in run if c["name"] == "project-rules")
+        self.assertEqual(rules["files"], self.changed)  # applies to every changed file
 
     def test_only_skip_and_muted(self):
         cfg = config.resolve()
