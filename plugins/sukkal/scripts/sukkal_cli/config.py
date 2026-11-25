@@ -57,7 +57,22 @@ def resolve(org=None, repo=None, personal=None, flags=None):
         raise FlagError(f"unknown profile {profile!r}; use quick, standard or deep")
     cfg = deep_merge(deep_merge(base, PROFILES[profile]), user)
     cfg["profile"] = profile
+    cfg["on_pass"] = pass_mode(cfg.get("on_pass"))
     return cfg
+
+
+PASS_MODES = ("comment", "ask", "off")
+
+
+def pass_mode(value):
+    """`on_pass` as comment, ask or off. YAML reads a bare `off`/`no` as False and `on`/`yes` as True;
+    any other value asks first, so a typo never posts a comment."""
+    if value is None or value is True:
+        return "comment"
+    if value is False:
+        return "off"
+    value = str(value).strip().lower()
+    return value if value in PASS_MODES else "ask"
 
 
 PR_URL = re.compile(r"github\.com/([^/\s]+/[^/\s]+)/pull/(\d+)")

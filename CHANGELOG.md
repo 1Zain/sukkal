@@ -14,16 +14,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `sukkal init` doesn't add a CLAUDE.md when an AGENTS.md already exists.
 - **One-time setup tip**: the first review of a repo with no Sukkal settings and no rule files ends with
   a hint to run `/sukkal:config` (`tips: off` to turn it off).
-- `tests/e2e/review_any.py` to review any `owner/repo#PR` headlessly for real-repo tests.
+- `tests/e2e/review_any.py` to review any `owner/repo#PR` headlessly for real-repo tests. It never
+  posts: posting commands are denied and `on_pass` is off.
 
 ### Fixed
+- `on_pass: off` (or `no`) was read as a yes/no switch and fell back to `comment`, so teams that turned
+  pass comments off still got them. It now posts nothing, and an unknown value asks the lead first.
 - Saving findings failed on the first try in every review, because a heredoc never matches the
   `sukkal save *` permission rule. Findings are now written with the Write tool and saved with `--file`.
 - Reviews could try to run the PR's tests or stash local work to check out the PR. Reviews are now
   strictly read-only: they never run project code and never change the local checkout.
 - MCP tracker tools load on demand, so task fit could be skipped although the tracker was connected.
   The pipeline now searches for them by name, strips ClickUp's `CU-` prefix and uses read tools only.
-- Agents chained shell commands (`2>&1 || …`) and used `cat`/`ls`, which permission rules block.
+- Agents chained shell commands (`2>&1 || …`) and used `cat`/`ls`, which permission rules block. They
+  now get the exact path of every bundle file and open it with the Read tool.
 
 ### Verified
 - Task fit with a real ClickUp workspace (read-only): Sukkal read the linked task and flagged a PR

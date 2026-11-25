@@ -420,7 +420,7 @@ def summary(ctx):
         "previous_findings": len((ctx.get("previous") or {}).get("findings", [])),
         "language": ctx["config"]["language"], "max_comments": ctx["config"]["max_comments"],
         "min_confidence": ctx["config"]["confidence"],
-        "on_pass": ctx["config"].get("on_pass") or "comment",
+        "on_pass": config.pass_mode(ctx["config"].get("on_pass")),
         "setup_tip": ctx.get("setup_tip"),
         "warnings": ctx["warnings"],
     }
