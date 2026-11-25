@@ -200,16 +200,21 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
                               "severity": write("severity.md", severity_text)}
     ctx["files_in_bundle"]["docs"] = [write(os.path.join("docs", p), t) for p, t in sorted(repo_files.items())
                                       if is_rule_doc(p)]
+    ctx["files_in_bundle"]["checks"] = {}
     for name, check in check_defs.items():
+        target = os.path.join(root, "checks", f"{name}.md")
         if check["source"] == "built-in":
-            shutil.copyfile(check["path"], os.path.join(root, "checks", f"{name}.md"))
+            shutil.copyfile(check["path"], target)
         else:
             write(os.path.join("checks", f"{name}.md"), repo_files.get(check["path"], check["body"]))
+        ctx["files_in_bundle"]["checks"][name] = target
+    ctx["files_in_bundle"]["groups"] = []
     for index, text in enumerate(groups_patch, 1):
         write(f"group-{index}.patch", text)
-        write(f"group-{index}.txt", diff.annotate(text))
+        ctx["files_in_bundle"]["groups"].append(write(f"group-{index}.txt", diff.annotate(text)))
     if previous:
-        write("previous.json", json.dumps(previous, indent=2, ensure_ascii=False))
+        ctx["files_in_bundle"]["previous"] = write("previous.json", json.dumps(previous, indent=2, ensure_ascii=False))
+    ctx["files_in_bundle"]["context"] = os.path.join(root, "context.json")
     write("context.json", json.dumps(ctx, indent=2, ensure_ascii=False))
     # Keep the five newest bundles per PR.
     parent = paths.runs_dir(repo, number)
@@ -402,6 +407,7 @@ def summary(ctx):
     """The short JSON printed to the terminal; the full context stays in the bundle."""
     return {
         "bundle": ctx["bundle"],
+        "files": ctx["files_in_bundle"],
         "repo": ctx["repo"], "pr": ctx["pr"], "title": ctx["title"], "url": ctx["url"],
         "mode": ctx["mode"], "profile": ctx["profile"], "head_sha": ctx["head_sha"],
         "local_checkout": ctx.get("local_checkout", False),

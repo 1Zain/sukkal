@@ -10,7 +10,10 @@ you only read.
 
 ## Inputs (in the prompt)
 
-- `bundle`: a folder prepared by Sukkal. It contains:
+The prompt lists the exact path of every file you need. Open each one directly with the Read tool;
+don't list, search or guess paths in the review folder.
+
+- `files`: the review bundle prepared by Sukkal:
   - `context.json` — PR metadata, changed files, risk, settings
   - `group-N.txt` — the diff of the files your checks cover, **with real line numbers printed** on every
     line (columns: new-file line, old-file line, `+`/`-`/space, code). Your group number is in the prompt.
@@ -26,8 +29,8 @@ you only read.
 
 ## How to work
 
-1. With the Read tool, read every `checks/<name>.md` you were given, `severity.md`, and the CLAUDE.md / AGENTS.md files.
-2. Read your `group-N.txt`. For each changed hunk, decide if any of your checks applies. Take line
+1. With the Read tool, open the check files, the severity file and the rule files listed in your prompt.
+2. Read your group's diff (the `diff` path in your prompt). For each changed hunk, decide if any of your checks applies. Take line
    numbers from its first column — never count lines from `@@` headers yourself.
 3. Look beyond the diff when a finding depends on it:
    - Full file at the PR head: `sukkal file <pr> <path> --repo <repo> --lines 40-120`

@@ -41,7 +41,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–6 ex
 
 Save the ranked findings **in the same order as their numbers**, so number 1 is saved first.
 
-1. With the **Write** tool, write this JSON to `<bundle>/findings.json` (the bundle folder from step 1):
+1. With the **Write** tool, write this JSON to `<bundle>/findings.json` (`bundle` from step 1's summary):
 
    ```json
    {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>",

@@ -25,8 +25,13 @@ Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (local changes). `
 
 ## 1. Read the context
 
-`S context …` printed a JSON summary with a `bundle` folder. Read `<bundle>/context.json` for the full
-context: files, risk, CI status, checks plan, settings, previous review. Note every entry in `warnings`.
+`S context …` printed a JSON summary. Its `files` field lists **every file in the review bundle by full
+path**: `context`, `numbered_diff`, `severity`, `docs` (rule files), `checks` (one per check), `groups`
+(one numbered diff per group) and `previous` (re-reviews). Open them with the Read tool straight from
+those paths — there's nothing else to find, so never list or search the bundle folder.
+
+Read `files.context` for the full context: files, risk, CI status, checks plan, settings, previous
+review. Note every entry in `warnings`.
 
 If `checks_to_run` is empty, skip to step 5 and say which checks were skipped and why.
 
@@ -55,8 +60,13 @@ Launch all groups in the same message so they run in parallel. Give each one thi
 values):
 
 ```
-bundle: <bundle>
-group: <N>  (read <bundle>/group-<N>.txt — the diff with real line numbers)
+files (open each with Read; don't list folders):
+  diff:     <files.groups[N-1]>  — this group's diff with real line numbers
+  checks:   <files.checks[name] for each check in this group>
+  severity: <files.severity>
+  rules:    <files.docs, or "none">
+  context:  <files.context>
+group: <N>
 checks: <names in this group>
 repo: <repo>   pr: <pr>   head_sha: <head_sha>   mode: <mode>   local_checkout: <true|false>
 language: write title, evidence and fix in <language.report>
@@ -72,7 +82,11 @@ Collect every runner's `findings`. Remove obvious duplicates (same file, overlap
 problem): keep the higher severity. Then launch **`sukkal:verifier`** with:
 
 ```
-bundle: <bundle>
+files (open each with Read; don't list folders):
+  diff:     <files.numbered_diff>  — the whole diff with real line numbers
+  severity: <files.severity>
+  rules:    <files.docs, or "none">
+  context:  <files.context>
 repo: <repo>   pr: <pr>   mode: <mode>   local_checkout: <true|false>
 candidates: <JSON list>
 previous: <context.previous findings that were posted or still open, in incremental mode; else none>

@@ -87,3 +87,22 @@ class SetupTipTests(unittest.TestCase):
         self.assertIsNone(context.setup_tip("o/b", {"api/CLAUDE.md": "rules"}, cfg))
         self.assertIsNone(context.setup_tip("o/c", {".sukkal/config.yaml": "profile: quick"}, cfg))
         self.assertIsNone(context.setup_tip("o/d", {}, config.resolve(personal={"tips": False})))
+
+
+class BundleFilesTests(unittest.TestCase):
+    def test_bundle_lists_every_file_by_path(self):
+        import os
+        import tempfile
+        from sukkal_cli import checks
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"SUKKAL_HOME": home}):
+            ctx = {"warnings": []}
+            check_defs = {"bugs": checks.builtin()["bugs"]}
+            context.write_bundle("o/r", 5, ctx, "diff text", ["group one", "group two"], {"AGENTS.md": "rules"},
+                                 check_defs, "severity", {"findings": []})
+            files = ctx["files_in_bundle"]
+            for key in ("context", "numbered_diff", "severity", "previous"):
+                self.assertTrue(os.path.isfile(files[key]), key)
+            self.assertEqual(len(files["groups"]), 2)
+            self.assertTrue(all(os.path.isfile(p) and p.endswith(".txt") for p in files["groups"]))
+            self.assertTrue(os.path.isfile(files["checks"]["bugs"]))
+            self.assertTrue(files["docs"][0].endswith("docs/AGENTS.md"))

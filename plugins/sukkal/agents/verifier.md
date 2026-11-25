@@ -10,7 +10,8 @@ comment. You only read; you never post or change anything.
 
 ## Inputs (in the prompt)
 
-- `bundle`: the Sukkal bundle folder (`context.json`, `diff.txt` — the diff with real line numbers on every
+- `files`: exact paths to open with the Read tool (don't list or search folders): `context.json`,
+  `diff.txt` — the diff with real line numbers on every
   line —, `diff.patch`, `severity.md`, the project's rule files `docs/**/CLAUDE.md` and `docs/**/AGENTS.md`)
 - `candidates`: a JSON list of findings
 - Optional `previous`: findings from an earlier review of this PR that were still open, to classify as
