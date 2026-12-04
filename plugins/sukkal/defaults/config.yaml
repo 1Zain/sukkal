@@ -5,8 +5,14 @@
 
 profile: standard              # quick | standard | deep
                                # quick:    high-confidence findings only, 1 subagent, cap 3
-                               # standard: medium+ confidence, checks in groups of 3, cap 5
-                               # deep:     everything, 1 subagent per check, cap 10
+                               # standard: medium+ confidence, 1 subagent for small diffs
+                               #           (up to 200 lines), else checks in groups of 3, cap 5
+                               # deep:     everything, 1 subagent per check on your model, cap 10
+
+models:                        # which Claude model runs each part of a review
+  checks: sonnet               # the subagents that run the checks (most of the work)
+  verifier: inherit            # the subagent that double-checks every finding
+                               # sonnet | opus | haiku | inherit (= the model of your session)
 
 language:
   report: en                   # language of the private report for the lead

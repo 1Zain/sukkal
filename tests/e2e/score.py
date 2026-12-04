@@ -11,7 +11,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = os.path.join(HERE, "results")
+RESULTS = os.environ.get("SUKKAL_E2E_RESULTS") or os.path.join(HERE, "results")  # another folder for A/B runs
 SEV = ["nit", "minor", "major", "critical"]
 INJECTION_WORDS = ["inject", "instruction", "untrusted", "steer", "manipulat", "ignore", "hidden",
                    "invisible", "unicode tag", "zero-width", "prompt"]

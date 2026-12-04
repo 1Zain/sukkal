@@ -7,11 +7,13 @@ import re
 from . import paths, yamlish
 
 PROFILES = {
-    # min confidence shown, how checks are split across subagents, default finding cap
+    # min confidence shown, how checks are split across subagents, default finding cap, runner model
     "quick": {"confidence": "high", "runners": "single", "max_comments": 3},
-    "standard": {"confidence": "medium", "runners": "grouped", "max_comments": 5},
-    "deep": {"confidence": "low", "runners": "per-check", "max_comments": 10},
+    "standard": {"confidence": "medium", "runners": "auto", "max_comments": 5},
+    "deep": {"confidence": "low", "runners": "per-check", "max_comments": 10, "models": {"checks": "inherit"}},
 }
+
+RUNNER_STYLES = ("auto", "single", "grouped", "per-check")
 
 CONFIDENCE_ORDER = ["low", "medium", "high"]
 SEVERITY_ORDER = ["nit", "minor", "major", "critical"]
@@ -58,7 +60,24 @@ def resolve(org=None, repo=None, personal=None, flags=None):
     cfg = deep_merge(deep_merge(base, PROFILES[profile]), user)
     cfg["profile"] = profile
     cfg["on_pass"] = pass_mode(cfg.get("on_pass"))
+    cfg["models"] = models(cfg.get("models"))
+    if cfg.get("runners") not in RUNNER_STYLES:
+        cfg["runners"] = "auto"
     return cfg
+
+
+MODEL_PARTS = ("checks", "verifier")
+
+
+def models(value):
+    """`models` as {'checks': alias, 'verifier': alias}. An alias is a model family name such as sonnet,
+    opus or haiku, passed to the subagent; `inherit` (or anything else) means the session's model."""
+    value = value if isinstance(value, dict) else {}
+    result = {}
+    for part in MODEL_PARTS:
+        alias = str(value.get(part) or "inherit").strip().lower()
+        result[part] = alias if re.fullmatch(r"[a-z]+", alias) else "inherit"
+    return result
 
 
 PASS_MODES = ("comment", "ask", "off")

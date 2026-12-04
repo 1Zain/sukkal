@@ -102,11 +102,23 @@ def plan(available, cfg, flags, changed_paths, has_task=False, muted=(), has_rul
     return to_run, skipped
 
 
-def group(to_run, runners):
-    """Split the checks to run into subagent groups for the profile's runner style."""
+SINGLE_RUNNER_LINES = 200  # `runners: auto` gives diffs up to this many changed lines one subagent
+
+
+def runner_style(runners, lines):
+    """`auto` means one subagent for a small diff, groups of three checks for a bigger one."""
+    if runners == "auto":
+        return "single" if lines <= SINGLE_RUNNER_LINES else "grouped"
+    return runners
+
+
+def group(to_run, runners, lines=0):
+    """Split the checks to run into subagent groups for the profile's runner style. Each subagent
+    starts fresh and loads its own instructions, so fewer subagents cost less."""
     names = [c["name"] for c in to_run]
     if not names:
         return []
+    runners = runner_style(runners, lines)
     if runners == "single":
         return [names]
     if runners == "per-check":

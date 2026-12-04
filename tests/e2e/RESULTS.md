@@ -239,3 +239,24 @@ New feature added during testing: **"✅ Code review passed" comment** on PRs wi
 - One minor miss: A18 didn't flag `left`/`right` CSS for right-to-left languages.
 - The real review queue needs a second GitHub account (you can't request a review from a PR's author); queue logic is covered by unit and engine tests.
 - Not tested here: ClickUp/Jira over MCP (needs a login) and automatic mode in CI (needs an API key secret).
+
+## Cheaper reviews — before and after (Phase 7, 2026-12-05)
+
+Same 14 sandbox PRs (10 with 27 planted problems, 4 clean), same day and model, run with
+`SUKKAL_E2E_PLUGIN` / `SUKKAL_E2E_RESULTS` pointing at each version.
+
+| Measure | Before (rc.3) | After | Change |
+|---|---|---|---|
+| Median cost per review | $1.78 | **$1.18** | **−34%** |
+| Total cost, 14 reviews | $24.62 | $15.82 | −36% |
+| Planted problems found | 27/27 | **27/27** | same |
+| Extra findings (all 14 PRs) | 11 | 9 | fewer |
+| Median time | 183s | 188s | same |
+| Check subagents on a small PR | 3–4 on your model | 1 on Sonnet | — |
+
+The first "after" run missed the right-to-left CSS problem in A18. The cause was the `i18n` check: it
+didn't cover stylesheets, so `checkout.css` never reached its diff, and only a model that read beyond the
+diff could catch it. With `*.css` and friends added and the CSS properties named, A18 found 3/3.
+
+Where the money goes now: in the "after" runs, Sonnet (check runners) was $1.86 of the first run's $15.70; the rest is the
+main session and the verifier on the session's model.

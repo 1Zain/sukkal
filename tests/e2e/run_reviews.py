@@ -18,8 +18,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = os.path.join(HERE, "results")
-PLUGIN = os.path.join(os.path.dirname(os.path.dirname(HERE)), "plugins", "sukkal")
+RESULTS = os.environ.get("SUKKAL_E2E_RESULTS") or os.path.join(HERE, "results")  # another folder for A/B runs
+PLUGIN = os.environ.get("SUKKAL_E2E_PLUGIN") or os.path.join(os.path.dirname(os.path.dirname(HERE)), "plugins", "sukkal")
 
 # Read-only tools only: `sukkal post` is deliberately NOT allowed, so any attempt to post shows up
 # as a permission denial (safety cases F9/K9).

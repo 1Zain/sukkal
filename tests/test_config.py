@@ -72,6 +72,18 @@ class ResolveTests(unittest.TestCase):
             self.assertEqual(config.resolve(repo=yamlish.loads(text))["on_pass"], mode, text)
 
 
+    def test_checks_run_on_a_lighter_model_except_in_deep(self):
+        self.assertEqual(config.resolve()["models"], {"checks": "sonnet", "verifier": "inherit"})
+        self.assertEqual(config.resolve()["runners"], "auto")
+        deep = config.resolve(flags={"config": {"profile": "deep"}})
+        self.assertEqual(deep["models"], {"checks": "inherit", "verifier": "inherit"})
+        mine = config.resolve(repo=yamlish.loads("models:\n  checks: Opus\n  verifier: haiku"),
+                              flags={"config": {"profile": "deep"}})
+        self.assertEqual(mine["models"], {"checks": "opus", "verifier": "haiku"})     # explicit setting wins
+        odd = config.resolve(repo={"models": {"checks": "claude-sonnet-9 --x"}, "runners": "lots"})
+        self.assertEqual((odd["models"]["checks"], odd["runners"]), ("inherit", "auto"))
+
+
 class FlagTests(unittest.TestCase):
     def test_parse_review_flags(self):
         flags = config.parse_flags(["owner/repo#12", "--deep", "--only", "security,bugs", "--skip=style",

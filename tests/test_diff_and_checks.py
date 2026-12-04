@@ -183,6 +183,11 @@ class PlanTests(unittest.TestCase):
         rules = next(c for c in run if c["name"] == "project-rules")
         self.assertEqual(rules["files"], self.changed)  # applies to every changed file
 
+    def test_i18n_covers_stylesheets(self):
+        cfg = config.resolve()
+        run, _ = checks.plan(self.available, cfg, {"only": ["i18n"]}, ["web/checkout.css", "api/x.py"])
+        self.assertEqual(run, [{"name": "i18n", "files": ["web/checkout.css"]}])
+
     def test_only_skip_and_muted(self):
         cfg = config.resolve()
         run, _ = checks.plan(self.available, cfg, {"only": ["style", "bugs"]}, self.changed, muted=["bugs"])
@@ -198,6 +203,13 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(checks.group(run, "single"), [list("abcdefg")])
         self.assertEqual(checks.group(run, "per-check"), [[n] for n in "abcdefg"])
         self.assertEqual(checks.group(run, "grouped"), [list("abc"), list("def"), ["g"]])
+
+    def test_auto_runners_use_one_subagent_for_small_diffs(self):
+        run = [{"name": n, "files": []} for n in "abcdefg"]
+        self.assertEqual(checks.group(run, "auto", 120), [list("abcdefg")])
+        self.assertEqual(checks.group(run, "auto", checks.SINGLE_RUNNER_LINES + 1),
+                         [list("abc"), list("def"), ["g"]])
+        self.assertEqual(checks.group([], "auto", 10), [])
 
 
 class RiskTests(unittest.TestCase):

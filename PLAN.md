@@ -366,13 +366,14 @@ Every item comes from a real test or a real gap. Real users decide the order of 
 `rc.3` (2026-12-05) fixes the bugs found by a full check of the tool before Phase 7.
 
 ### Phase 7 — Power
-- **Cheaper and faster**: depth chosen by risk (small, safe PRs get `quick`), a lighter model for simple
-  checks. Real PRs cost $2.30–3.60 today.
+- **Cheaper** ✅ (2026-12-05): one check subagent for small diffs, checks on Sonnet, verifier on the
+  session's model, no verifier when there's nothing to verify. Median cost $1.78 → $1.18 (−34%) on 14
+  sandbox PRs with the same recall, 27/27 (`tests/e2e/RESULTS.md`).
+- **Faster**: review time didn't change (~3 minutes); most of it is the main session and the verifier.
 - **Deeper understanding**: callers of changed code and what else could break.
 - **"Fix it for me"**: a fix commit for the findings the lead picks.
 - **Public benchmark**: run on an open review benchmark for a comparable number.
-- **Fewer false alarms**: count `setup.py` as a dependency manifest only when it is a packaging file.
-  Sukkal's review of its own PR (#8) counted the `sukkal_cli/setup.py` module and raised the risk level.
+- **Fewer false alarms** ✅ (rc.3): only a root `setup.py` counts as a dependency manifest.
 
 **Exit:** median cost per review down by a third with the same recall on the sandbox suite.
 
