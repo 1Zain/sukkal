@@ -64,6 +64,13 @@ class ResolveTests(unittest.TestCase):
         with self.assertRaises(config.FlagError):
             config.resolve(repo={"profile": "turbo"})
 
+    def test_on_pass_off_is_not_read_as_a_switch(self):
+        self.assertEqual(config.resolve()["on_pass"], "comment")
+        for text, mode in (("on_pass: off", "off"), ("on_pass: no", "off"), ("on_pass: false", "off"),
+                           ("on_pass: ask", "ask"), ("on_pass: Comment", "comment"), ("on_pass: on", "comment"),
+                           ("on_pass: comments", "ask")):                     # a typo asks, never posts
+            self.assertEqual(config.resolve(repo=yamlish.loads(text))["on_pass"], mode, text)
+
 
 class FlagTests(unittest.TestCase):
     def test_parse_review_flags(self):

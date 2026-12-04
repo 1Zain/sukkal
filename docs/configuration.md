@@ -37,6 +37,7 @@ language:
   comments: en                 # language of comments posted on the PR
 
 on_pass: comment               # no problems found: comment | ask | off (never approves or merges)
+tips: on                       # one-time hints, e.g. the setup tip in a repo that isn't set up yet
 
 max_comments: 5                # main findings shown (others appear as one-liners)
 confidence: medium             # lowest confidence shown: low | medium | high
@@ -79,7 +80,7 @@ The files use a simple subset of YAML: nested keys, lists (`- item` or `[a, b]`)
 
 | File | Purpose |
 |---|---|
-| `CLAUDE.md` (root and any folder) | Project knowledge and rules. Folder files apply to changes under that folder. |
+| `CLAUDE.md` and `AGENTS.md` (root and any folder) | Project knowledge and rules. Folder files apply to changes under that folder. The `project-rules` check turns every rule about the code into a finding. |
 | `.sukkal/severity.md` | What Critical, Major, Minor and Nit mean in your repo |
 | `.sukkal/checks/*.md` | Your own checks — see [writing checks](writing-checks.md) |
 

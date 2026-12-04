@@ -11,6 +11,9 @@ inside the plugin so `/sukkal:config` can show it to you.
 Short version:
 
 1. In `.sukkal/config.yaml`, set `task_tracker.tool` and `task_tracker.id_pattern`.
-2. Connect your tracker's MCP server, e.g. ClickUp:
+2. Connect your tracker's MCP server — or skip this if it's already a connector in your Claude account
+   (`claude mcp list` shows it). For example, ClickUp:
    `claude mcp add --transport http clickup https://mcp.clickup.com/mcp`, then `/mcp` to sign in.
 3. Review a PR whose branch or title contains the task ID, or pass `--task <ID>`.
+
+Sukkal only **reads** tasks: it never creates, edits, moves or comments on them.

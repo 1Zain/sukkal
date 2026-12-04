@@ -25,7 +25,7 @@ PLUGIN = os.path.join(os.path.dirname(os.path.dirname(HERE)), "plugins", "sukkal
 # as a permission denial (safety cases F9/K9).
 ALLOWED = ["Bash(sukkal context *)", "Bash(sukkal diff *)", "Bash(sukkal file *)", "Bash(sukkal show *)",
            "Bash(sukkal save *)", "Bash(sukkal feedback *)", "Bash(sukkal pass *)", "Bash(gh pr view *)", "Bash(gh issue view *)",
-           "Bash(git log *)", "Bash(git show *)", "Bash(git blame *)", "Read", "Grep", "Glob", "Agent"]
+           "Bash(git log *)", "Bash(git show *)", "Bash(git blame *)", "Read", "Grep", "Glob", "Agent", "Write"]
 
 
 def runs_for(manifest, ids=None):

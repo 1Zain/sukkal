@@ -35,3 +35,74 @@ class NoTaskWarningTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RuleFileTests(unittest.TestCase):
+    def test_rule_doc_paths_cover_root_and_parent_folders(self):
+        wanted = context.rule_doc_paths(["services/payments/refund.py"])
+        for path in ("CLAUDE.md", "AGENTS.md", "services/CLAUDE.md", "services/AGENTS.md",
+                     "services/payments/CLAUDE.md", "services/payments/AGENTS.md"):
+            self.assertIn(path, wanted)
+        self.assertTrue(context.is_rule_doc("web/AGENTS.md"))
+        self.assertFalse(context.is_rule_doc("docs/AGENTS.md.bak"))
+
+    def test_remote_files_include_agents_md_from_the_base_branch(self):
+        tree = {"tree": [{"path": p, "type": "blob"} for p in
+                         ("AGENTS.md", "api/CLAUDE.md", "web/AGENTS.md", "README.md", ".sukkal/config.yaml")]}
+        fetched = []
+
+        def raw(path, ref=None):
+            fetched.append((path.split("/contents/", 1)[1], ref))
+            return "text"
+
+        with mock.patch.object(gh, "api", return_value=tree), mock.patch.object(gh, "api_raw", side_effect=raw):
+            files = context.remote_repo_files("o/r", "base-sha", ["api/orders.py"])
+        self.assertEqual(sorted(files), [".sukkal/config.yaml", "AGENTS.md", "api/CLAUDE.md"])
+        self.assertTrue(all(ref == "base-sha" for _, ref in fetched))
+
+
+class SetupTipTests(unittest.TestCase):
+    def setUp(self):
+        import os
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(os.environ, {"SUKKAL_HOME": self.tmp.name})
+        self.env.start()
+
+    def tearDown(self):
+        self.env.stop()
+        self.tmp.cleanup()
+
+    def test_shown_once_for_a_repo_without_rules_or_settings(self):
+        from sukkal_cli import config
+        cfg = config.resolve()
+        self.assertIn("/sukkal:config", context.setup_tip("o/r", {}, cfg))
+        self.assertIsNone(context.setup_tip("o/r", {}, cfg))      # second review: no tip
+        self.assertIsNotNone(context.setup_tip("o/other", {}, cfg))  # other repos still get it once
+
+    def test_not_shown_when_the_repo_is_set_up_or_tips_are_off(self):
+        from sukkal_cli import config
+        cfg = config.resolve()
+        self.assertIsNone(context.setup_tip("o/a", {"AGENTS.md": "rules"}, cfg))
+        self.assertIsNone(context.setup_tip("o/b", {"api/CLAUDE.md": "rules"}, cfg))
+        self.assertIsNone(context.setup_tip("o/c", {".sukkal/config.yaml": "profile: quick"}, cfg))
+        self.assertIsNone(context.setup_tip("o/d", {}, config.resolve(personal={"tips": False})))
+
+
+class BundleFilesTests(unittest.TestCase):
+    def test_bundle_lists_every_file_by_path(self):
+        import os
+        import tempfile
+        from sukkal_cli import checks
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"SUKKAL_HOME": home}):
+            ctx = {"warnings": []}
+            check_defs = {"bugs": checks.builtin()["bugs"]}
+            context.write_bundle("o/r", 5, ctx, "diff text", ["group one", "group two"], {"AGENTS.md": "rules"},
+                                 check_defs, "severity", {"findings": []})
+            files = ctx["files_in_bundle"]
+            for key in ("context", "numbered_diff", "severity", "previous"):
+                self.assertTrue(os.path.isfile(files[key]), key)
+            self.assertEqual(len(files["groups"]), 2)
+            self.assertTrue(all(os.path.isfile(p) and p.endswith(".txt") for p in files["groups"]))
+            self.assertTrue(os.path.isfile(files["checks"]["bugs"]))
+            self.assertTrue(files["docs"][0].endswith("docs/AGENTS.md"))

@@ -41,13 +41,27 @@ def git(*args, cwd=None):
 
 # ---------------------------------------------------------------- repo files
 
-def remote_repo_files(repo, ref, changed):
-    """Fetch CLAUDE.md files on the path to each changed file, plus .sukkal/ files, at `ref`."""
-    wanted_docs = {"CLAUDE.md"}
+# Files where teams write rules for AI tools: Claude Code's CLAUDE.md and the shared AGENTS.md.
+RULE_FILES = ("CLAUDE.md", "AGENTS.md")
+
+
+def is_rule_doc(path):
+    return path.rsplit("/", 1)[-1] in RULE_FILES
+
+
+def rule_doc_paths(changed):
+    """Rule files that apply to the changed files: at the root and in every parent folder."""
+    wanted = set(RULE_FILES)
     for path in changed:
         parts = path.split("/")[:-1]
         for depth in range(1, len(parts) + 1):
-            wanted_docs.add("/".join(parts[:depth]) + "/CLAUDE.md")
+            wanted |= {"/".join(parts[:depth]) + "/" + name for name in RULE_FILES}
+    return wanted
+
+
+def remote_repo_files(repo, ref, changed):
+    """Fetch the rule files on the path to each changed file, plus .sukkal/ files, at `ref`."""
+    wanted_docs = rule_doc_paths(changed)
     try:
         tree = gh.api(f"repos/{repo}/git/trees/{ref}?recursive=1")
         existing = {item["path"] for item in tree.get("tree", []) if item.get("type") == "blob"}
@@ -55,7 +69,7 @@ def remote_repo_files(repo, ref, changed):
     except gh.GhError:
         existing, truncated = set(), True
     if truncated:
-        candidates = {"CLAUDE.md", ".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
+        candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
     else:
         candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/")}
     files = {}
@@ -70,11 +84,7 @@ def remote_repo_files(repo, ref, changed):
 
 def local_repo_files(root, changed):
     files = {}
-    candidates = {"CLAUDE.md", ".sukkal/config.yaml", ".sukkal/severity.md"}
-    for path in changed:
-        parts = path.split("/")[:-1]
-        for depth in range(1, len(parts) + 1):
-            candidates.add("/".join(parts[:depth]) + "/CLAUDE.md")
+    candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | rule_doc_paths(changed)
     checks_dir = os.path.join(root, ".sukkal", "checks")
     if os.path.isdir(checks_dir):
         candidates |= {f".sukkal/checks/{n}" for n in os.listdir(checks_dir) if n.endswith(".md")}
@@ -189,17 +199,22 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
     ctx["files_in_bundle"] = {"diff": write("diff.patch", patch), "numbered_diff": write("diff.txt", diff.annotate(patch)),
                               "severity": write("severity.md", severity_text)}
     ctx["files_in_bundle"]["docs"] = [write(os.path.join("docs", p), t) for p, t in sorted(repo_files.items())
-                                      if p.endswith("CLAUDE.md")]
+                                      if is_rule_doc(p)]
+    ctx["files_in_bundle"]["checks"] = {}
     for name, check in check_defs.items():
+        target = os.path.join(root, "checks", f"{name}.md")
         if check["source"] == "built-in":
-            shutil.copyfile(check["path"], os.path.join(root, "checks", f"{name}.md"))
+            shutil.copyfile(check["path"], target)
         else:
             write(os.path.join("checks", f"{name}.md"), repo_files.get(check["path"], check["body"]))
+        ctx["files_in_bundle"]["checks"][name] = target
+    ctx["files_in_bundle"]["groups"] = []
     for index, text in enumerate(groups_patch, 1):
         write(f"group-{index}.patch", text)
-        write(f"group-{index}.txt", diff.annotate(text))
+        ctx["files_in_bundle"]["groups"].append(write(f"group-{index}.txt", diff.annotate(text)))
     if previous:
-        write("previous.json", json.dumps(previous, indent=2, ensure_ascii=False))
+        ctx["files_in_bundle"]["previous"] = write("previous.json", json.dumps(previous, indent=2, ensure_ascii=False))
+    ctx["files_in_bundle"]["context"] = os.path.join(root, "context.json")
     write("context.json", json.dumps(ctx, indent=2, ensure_ascii=False))
     # Keep the five newest bundles per PR.
     parent = paths.runs_dir(repo, number)
@@ -230,8 +245,9 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     available = checks.builtin()
     available.update(custom)
     muted = [] if flags.get("only") else state.muted_checks(repo, cfg)
-    to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed,
-                                         has_task=bool(meta.get("task")), muted=muted)
+    has_rules = any(is_rule_doc(p) for p in repo_files)
+    to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed, has_task=bool(meta.get("task")),
+                                         muted=muted, has_rules=has_rules)
     groups = checks.group(to_run, cfg.get("runners", "grouped"))
     files_for = {c["name"]: c["files"] for c in to_run}
     groups_patch = []
@@ -258,6 +274,19 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     root = write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
                         severity_text(repo_files), previous)
     return ctx, root
+
+
+SETUP_TIP = ("💡 Tip: this repo has no Sukkal settings and no CLAUDE.md or AGENTS.md. Run `/sukkal:config` "
+             "(about 2 minutes) so reviews follow your team's rules and can check linked tasks.")
+
+
+def setup_tip(repo, repo_files, cfg):
+    """The one-time hint to run /sukkal:config, for repos with no rules or Sukkal settings yet."""
+    if any(is_rule_doc(p) for p in repo_files) or ".sukkal/config.yaml" in repo_files:
+        return None
+    if not config.enabled(cfg.get("tips", True)):
+        return None
+    return SETUP_TIP if state.first_time(repo, "setup") else None
 
 
 def no_task_warning(tracker, task):
@@ -319,6 +348,7 @@ def build(flags):
     meta = {
         "mode": mode,
         "local_checkout": local_checkout,
+        "setup_tip": setup_tip(repo, repo_files, cfg),
         "title": pr["title"],
         "url": pr["url"],
         "author": (pr.get("author") or {}).get("login"),
@@ -377,6 +407,7 @@ def summary(ctx):
     """The short JSON printed to the terminal; the full context stays in the bundle."""
     return {
         "bundle": ctx["bundle"],
+        "files": ctx["files_in_bundle"],
         "repo": ctx["repo"], "pr": ctx["pr"], "title": ctx["title"], "url": ctx["url"],
         "mode": ctx["mode"], "profile": ctx["profile"], "head_sha": ctx["head_sha"],
         "local_checkout": ctx.get("local_checkout", False),
@@ -389,6 +420,7 @@ def summary(ctx):
         "previous_findings": len((ctx.get("previous") or {}).get("findings", [])),
         "language": ctx["config"]["language"], "max_comments": ctx["config"]["max_comments"],
         "min_confidence": ctx["config"]["confidence"],
-        "on_pass": ctx["config"].get("on_pass") or "comment",
+        "on_pass": config.pass_mode(ctx["config"].get("on_pass")),
+        "setup_tip": ctx.get("setup_tip"),
         "warnings": ctx["warnings"],
     }

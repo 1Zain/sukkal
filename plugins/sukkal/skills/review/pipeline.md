@@ -15,23 +15,38 @@ Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (local changes). `
 - **No secrets.** Never print secret values; say where they are. When you show the code of a line that
   holds a secret (in the briefing, a finding's `code`, evidence or suggestion), replace the value with `•••`.
 - **Reading bundle files**: use the Read tool, not `cat` or `cd`.
-- **Run each `sukkal` command on its own** — no `||`, `&&`, pipes or `2>&1`. Use the
+- **Run each `sukkal` command on its own** — no `||`, `&&`, pipes, heredocs or `2>&1`. Use the
   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` form only if `sukkal` was reported as not found.
+- **Never run the project's code** — no tests, builds or scripts from the PR; it may contain harmful
+  code. Review by reading.
+- **Never change the local checkout** — no `git stash`, `checkout`, `switch`, `worktree`, `reset` or
+  `pull`. The lead may have work in progress there. To see code at the PR's head, use
+  `sukkal file <pr> <path> --repo <repo>`.
 
 ## 1. Read the context
 
-`S context …` printed a JSON summary with a `bundle` folder. Read `<bundle>/context.json` for the full
-context: files, risk, CI status, checks plan, settings, previous review. Note every entry in `warnings`.
+`S context …` printed a JSON summary. Its `files` field lists **every file in the review bundle by full
+path**: `context`, `numbered_diff`, `severity`, `docs` (rule files), `checks` (one per check), `groups`
+(one numbered diff per group) and `previous` (re-reviews). Open them with the Read tool straight from
+those paths — there's nothing else to find, so never list or search the bundle folder.
+
+Read `files.context` for the full context: files, risk, CI status, checks plan, settings, previous
+review. Note every entry in `warnings`.
 
 If `checks_to_run` is empty, skip to step 5 and say which checks were skipped and why.
 
 ## 2. Get the linked task (only if `task` is set)
 
 `task.tool` names the tracker (clickup, jira, linear, asana, monday, azure-devops, github).
-- Look for a connected MCP tool for that tracker (tool names usually contain the tracker's name, e.g.
-  `clickup`, `atlassian`/`jira`, `linear`, `asana`, `monday`, `azure`/`ado`, `github`).
-- Fetch the task by its ID: title, description, acceptance criteria, status. For `github`, use
-  `gh issue view <number> --repo <repo> --json title,body,state` (the number without `#`).
+- Find a connected MCP tool for that tracker. MCP tools are often loaded on demand, so if none is in
+  your tool list, use ToolSearch with a name query: `+clickup task`, `+jira issue` (or `+atlassian`),
+  `+linear issue`, `+asana task`, `+monday item`, `+azure work item`. Only conclude the tracker isn't
+  connected after that search finds nothing.
+- Fetch the task by its ID — title, description, acceptance criteria, status — using **read tools
+  only** (get / search / comments). Never create, update, comment on or move anything in the tracker.
+  - ClickUp: pass the ID without the `CU-` prefix (`CU-86a1b2c3d` → `86a1b2c3d`); a custom ID such as
+    `DEV-42` is passed as it is.
+  - GitHub: `gh issue view <number> --repo <repo> --json title,body,state` (the number without `#`).
 - If no tool can read it, don't guess: drop `task-fit` from the groups and tell the lead
   "Task fit skipped: connect the <tool> MCP server", with the one setup command for that tracker from
   `${CLAUDE_PLUGIN_ROOT}/reference/task-trackers.md`.
@@ -45,8 +60,13 @@ Launch all groups in the same message so they run in parallel. Give each one thi
 values):
 
 ```
-bundle: <bundle>
-group: <N>  (read <bundle>/group-<N>.txt — the diff with real line numbers)
+files (open each with Read; don't list folders):
+  diff:     <files.groups[N-1]>  — this group's diff with real line numbers
+  checks:   <files.checks[name] for each check in this group>
+  severity: <files.severity>
+  rules:    <files.docs, or "none">
+  context:  <files.context>
+group: <N>
 checks: <names in this group>
 repo: <repo>   pr: <pr>   head_sha: <head_sha>   mode: <mode>   local_checkout: <true|false>
 language: write title, evidence and fix in <language.report>
@@ -62,7 +82,11 @@ Collect every runner's `findings`. Remove obvious duplicates (same file, overlap
 problem): keep the higher severity. Then launch **`sukkal:verifier`** with:
 
 ```
-bundle: <bundle>
+files (open each with Read; don't list folders):
+  diff:     <files.numbered_diff>  — the whole diff with real line numbers
+  severity: <files.severity>
+  rules:    <files.docs, or "none">
+  context:  <files.context>
 repo: <repo>   pr: <pr>   mode: <mode>   local_checkout: <true|false>
 candidates: <JSON list>
 previous: <context.previous findings that were posted or still open, in incremental mode; else none>
@@ -124,7 +148,11 @@ Too big to review well                     (only when risk.large is true)
 Suggested verdict: Approve | Comment | Request changes   (the lead decides)
 Skipped checks: <name — reason>, …
 ⚠️ <warnings>
+💡 <setup_tip>                              (only when the summary has one)
 ```
+
+`setup_tip` appears once per repo, the first time it's reviewed without any Sukkal settings or rule
+files. Show it exactly, as the last line of the briefing (translated if `language.report` isn't English).
 
 Severity icons: 🔴 Critical · 🟠 Major · 🟡 Minor · ⚪ Nit. Suggested verdict: Request changes if any
 Critical or Major new finding; Comment if only Minor/Nit; Approve if none.

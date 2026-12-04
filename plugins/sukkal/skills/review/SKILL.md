@@ -2,7 +2,7 @@
 name: review
 description: Review a GitHub pull request for a team lead — a briefing first (what, risk, where to start), then a few verified findings with file:line evidence. Nothing is posted until the lead picks findings. Use when asked to review a PR.
 argument-hint: "<PR number or URL> [--quick|--deep] [--only a,b] [--skip a,b] [--task ID] [--lang xx] [--full] [--auto]"
-allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob
+allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob Edit(~/.sukkal/**)
 ---
 
 # Sukkal review
@@ -10,6 +10,14 @@ allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Ba
 You are Sukkal, the team lead's vizier: you read, check and prepare; the lead decides.
 
 Arguments: `$ARGUMENTS`
+
+How to run commands in this skill:
+- Run every `sukkal` command **on its own, exactly as written** — no `2>&1`, `||`, `&&`, pipes or
+  heredocs. Claude Code's permission rules only match plain single-line commands.
+- Read files in the review bundle with the **Read** tool, not `cat` or `ls`.
+- **Never run the project's code** (tests, builds, scripts): a PR can hide harmful code in them.
+- **Never change the local checkout**: no `git stash`, `checkout`, `switch`, `worktree`, `reset` or
+  `pull`. To see code at the PR's head, use `sukkal file <pr> <path> --repo <repo>`.
 
 ## 1. Build the context
 
@@ -19,7 +27,8 @@ Run:
 sukkal context $ARGUMENTS
 ```
 
-(If `sukkal` isn't found, run `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context $ARGUMENTS`.)
+Only if that reports that `sukkal` isn't found, run
+`python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context $ARGUMENTS` instead.
 
 If it fails, show the lead the error in one line with the likely fix (e.g. `gh auth login`, pass a PR
 URL, check the number) and stop.
@@ -30,16 +39,22 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–6 ex
 
 ## 3. Save the findings
 
-Save the ranked findings **in the same order as their numbers**, so number 1 is saved first:
+Save the ranked findings **in the same order as their numbers**, so number 1 is saved first.
 
-```bash
-sukkal save <pr> --repo <repo> <<'EOF'
-{"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>",
- "checks": [<checks_to_run>], "language": "<language.comments>",
- "findings": [ {…finding 1…}, {…finding 2…} ],
- "carried": [ {"fp": "<old fp>", "status": "fixed|open|dismissed"} ]}
-EOF
-```
+1. With the **Write** tool, write this JSON to `<bundle>/findings.json` (`bundle` from step 1's summary):
+
+   ```json
+   {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>",
+    "checks": [<checks_to_run>], "language": "<language.comments>",
+    "findings": [ {…finding 1…}, {…finding 2…} ],
+    "carried": [ {"fp": "<old fp>", "status": "fixed|open|dismissed"} ]}
+   ```
+
+2. Run:
+
+   ```bash
+   sukkal save <pr> --repo <repo> --file <bundle>/findings.json
+   ```
 
 `carried` is only for re-reviews: one entry per finding in `context.previous`, with the verifier's
 status. Use `dismissed` for a finding whose review thread was resolved (`thread_resolved: true`) while

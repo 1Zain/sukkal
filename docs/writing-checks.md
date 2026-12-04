@@ -21,7 +21,8 @@ Don't report:
 - Test fixtures
 ```
 
-Optional field: `needs: task` runs the check only when a linked task was found.
+Optional field: `needs: task` runs the check only when a linked task was found; `needs: rules` only
+when the repo has a `CLAUDE.md` or `AGENTS.md`.
 
 ## What makes a good check
 
@@ -38,6 +39,7 @@ Optional field: `needs: task` runs the check only when a linked task was found.
 | bugs, security, tests, performance | on | all files |
 | style | off | all files |
 | ai-code, privacy, pr-hygiene | on | all files |
+| project-rules | on | all files, when the repo has a CLAUDE.md or AGENTS.md |
 | task-fit | on | when a task is linked |
 | migrations, api-breaking, dependencies, ci-weakening, infra | on | matching files only |
 | error-handling, concurrency, docs, architecture | off | all files |

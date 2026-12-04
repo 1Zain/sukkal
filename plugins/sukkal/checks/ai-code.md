@@ -12,7 +12,7 @@ Look for:
 - Calls to functions, methods, options or packages that don't exist in this codebase or library version
 - Over-engineering: abstractions, factories, config options or layers with a single use
 - Dead code: new functions, branches or parameters nothing calls
-- Code that doesn't match the surrounding style or the patterns in CLAUDE.md
+- Code that doesn't match the surrounding style or the patterns in CLAUDE.md / AGENTS.md
 - A bug fix with no test that fails before the fix (ask for one)
 - Comments that narrate the change ("// updated to use new logic") instead of explaining why
 
