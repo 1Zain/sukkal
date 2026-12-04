@@ -7,7 +7,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-RESULTS = os.path.join(HERE, "results")
+RESULTS = os.environ.get("SUKKAL_E2E_RESULTS") or os.path.join(HERE, "results")  # another folder for A/B runs
 sys.path.insert(0, HERE)
 from score import load_findings, score_run  # noqa: E402
 
