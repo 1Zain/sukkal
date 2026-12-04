@@ -230,6 +230,30 @@ class PassAndRedactTests(unittest.TestCase):
         self.assertIn("قائد الفريق", post.pass_text("ar", [], "abcdef1"))
 
 
+class UpdateMarkedTests(unittest.TestCase):
+    def comments(self):
+        return [{"id": 1, "user": {"login": "someone", "type": "User"}, "body": "quoting <!-- sukkal:pass -->"},
+                {"id": 2, "user": {"login": "lead", "type": "User"}, "body": "old pass\n\n<!-- sukkal:pass -->"},
+                {"id": 3, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": "x <!-- sukkal:pass -->"}]
+
+    def calls(self, me):
+        api = mock.Mock(side_effect=lambda path, **kw: self.comments() if kw.get("method", "GET") == "GET"
+                        else {"html_url": path})
+        viewer = mock.Mock(return_value=me) if me else mock.Mock(side_effect=post.gh.GhError("no /user"))
+        with mock.patch.object(post.gh, "api", api), mock.patch.object(post.gh, "viewer", viewer):
+            result = post.update_marked("acme/api", 5, post.PASS_MARKER, "passed")
+        return result, api
+
+    def test_updates_only_its_own_comment_and_reads_every_page(self):
+        result, api = self.calls("lead")
+        self.assertTrue(api.call_args_list[0].kwargs.get("paginate"))
+        self.assertEqual(result, {"comment_url": "repos/acme/api/issues/comments/2", "updated": True})
+
+    def test_a_token_that_cant_read_user_matches_bot_comments(self):
+        result, _ = self.calls(None)
+        self.assertEqual(result["comment_url"], "repos/acme/api/issues/comments/3")
+
+
 class SettleCarriedTests(unittest.TestCase):
     def test_resolved_but_open_becomes_dismissed(self):
         carried = [{"fp": "a", "status": "open"}, {"fp": "b", "status": "open"}, {"fp": "c", "status": "fixed"}]

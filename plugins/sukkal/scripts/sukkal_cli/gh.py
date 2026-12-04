@@ -25,15 +25,19 @@ def run_json(args, input_text=None):
 
 
 def api(path, method="GET", body=None, headers=None, paginate=False):
+    """Call the REST API. With paginate=True, fetch every page of a list and return one list."""
     args = ["api", path, "-X", method]
     for name, value in (headers or {}).items():
         args += ["-H", f"{name}: {value}"]
     if paginate:
-        args.append("--paginate")
+        args += ["--paginate", "--slurp"]
     if body is not None:
         args += ["--input", "-"]
         return run_json(args, json.dumps(body))
-    return run_json(args)
+    data = run_json(args)
+    if paginate and isinstance(data, list):
+        return [item for page in data for item in (page if isinstance(page, list) else [page])]
+    return data
 
 
 def api_raw(path, ref=None):

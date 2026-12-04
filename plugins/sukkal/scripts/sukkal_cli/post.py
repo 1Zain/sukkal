@@ -110,7 +110,7 @@ def build_payload(findings, patch, head_sha, intro=None):
 
 def pending_review(repo, number):
     me = gh.viewer()
-    for review in gh.api(f"repos/{repo}/pulls/{number}/reviews?per_page=100") or []:
+    for review in gh.api(f"repos/{repo}/pulls/{number}/reviews?per_page=100", paginate=True) or []:
         if review.get("state") == "PENDING" and (review.get("user") or {}).get("login") == me:
             return review
     return None
@@ -158,11 +158,22 @@ def post(repo, number, selection, replace_pending=False, event=None, intro=None,
             "in_body": [f["id"] for f in outside], "posted_ids": ids}
 
 
+def is_mine(comment, me):
+    """Sukkal's own comment: written by this account, or by a bot when the token can't tell who it is
+    (a GitHub Actions token can't read /user)."""
+    user = comment.get("user") or {}
+    return user.get("login") == me if me else user.get("type") == "Bot"
+
+
 def update_marked(repo, number, marker, text, create=True):
     """Create or update the one PR comment carrying `marker`. With create=False, only update."""
     body = text.rstrip() + "\n\n" + marker
-    for comment in gh.api(f"repos/{repo}/issues/{number}/comments?per_page=100") or []:
-        if marker in (comment.get("body") or ""):
+    try:
+        me = gh.viewer()
+    except gh.GhError:
+        me = None
+    for comment in gh.api(f"repos/{repo}/issues/{number}/comments?per_page=100", paginate=True) or []:
+        if is_mine(comment, me) and marker in (comment.get("body") or ""):
             updated = gh.api(f"repos/{repo}/issues/comments/{comment['id']}", method="PATCH", body={"body": body})
             return {"comment_url": updated.get("html_url"), "updated": True}
     if not create:
