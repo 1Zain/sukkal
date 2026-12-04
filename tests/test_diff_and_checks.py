@@ -13,6 +13,9 @@ class GlobTests(unittest.TestCase):
         self.assertFalse(paths.matches("src/general.ts", "src/gen/**"))
         self.assertTrue(paths.matches(".github/workflows/ci.yml", ".github/workflows/**"))
         self.assertFalse(paths.matches("src/a.py", ""))
+        self.assertTrue(paths.matches("setup.py", "/setup.py"))                 # leading / = repo root only
+        self.assertFalse(paths.matches("plugins/cli/setup.py", "/setup.py"))
+        self.assertTrue(paths.matches("plugins/cli/setup.py", "setup.py"))
 
     def test_test_files(self):
         self.assertTrue(paths.is_test_file("tests/test_pay.py"))
@@ -202,6 +205,10 @@ class RiskTests(unittest.TestCase):
         result = risk.assess(["src/a.py", "tests/test_a.py"], 20, 5)
         self.assertEqual(result["level"], "low")
         self.assertEqual(result["effort_minutes"], 10)
+
+    def test_only_the_root_setup_py_is_a_dependency_manifest(self):
+        self.assertIn("changes dependencies", risk.assess(["setup.py"], 5, 1)["reasons"])
+        self.assertNotIn("changes dependencies", risk.assess(["plugins/cli/setup.py"], 5, 1)["reasons"])
 
     def test_sensitive_large_untested_change_is_high(self):
         result = risk.assess(["src/payments/charge.py", "db/migrations/1.sql"], 500, 100)

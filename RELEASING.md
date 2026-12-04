@@ -22,7 +22,7 @@ The version lives in `plugins/sukkal/.claude-plugin/plugin.json` (and `__version
 ## Cutting a release
 
 1. **Release branch.** `git switch -c release/vX.Y.Z-rc.N main`
-2. **Bump the version** in both places above.
+2. **Bump the version** in both places above, and in the README's version badge and status line.
 3. **Changelog.** Move the `Unreleased` entries in `CHANGELOG.md` under the new version with today's date.
 4. **Release notes.** Write `docs/releases/vX.Y.Z-rc.N.md` (what's new, fixes, upgrade notes, known issues).
 5. **Check.**

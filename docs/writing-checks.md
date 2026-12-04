@@ -29,7 +29,9 @@ when the repo has a `CLAUDE.md` or `AGENTS.md`.
 - **Specific rules** someone can verify by reading a diff. "Validate all input" is too vague;
   "every new route handler validates its body with `schemas/`" is checkable.
 - **A "Don't report" list.** It's what keeps reviews quiet and trusted.
-- **`applies_to`** so the check only runs where it matters — it also saves time and cost.
+- **`applies_to`** so the check only runs where it matters — it also saves time and cost. Patterns work
+  like `.gitignore`: `*.sql` matches the file name anywhere, `db/**` a folder, and a leading `/` means
+  the repo root (`/setup.py` is only the root one).
 - **One topic per check**, so the team can turn it off without losing other rules.
 
 ## Built-in checks

@@ -51,12 +51,13 @@ def glob_regex(pattern):
 
 
 def matches(path, pattern):
-    """Gitignore-like matching: a pattern without `/` matches the file name anywhere."""
+    """Gitignore-like matching: a pattern without `/` matches the file name anywhere; a leading `/`
+    anchors it to the repo root (`/setup.py` is only the root one)."""
     pattern = pattern.strip()
     if not pattern:
         return False
     if pattern.startswith("/"):
-        pattern = pattern[1:]
+        return bool(glob_regex(pattern[1:]).match(path))
     if "/" not in pattern:
         return bool(glob_regex(pattern).match(path.rsplit("/", 1)[-1]))
     return bool(glob_regex(pattern).match(path))

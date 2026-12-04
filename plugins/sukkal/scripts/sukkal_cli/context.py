@@ -68,8 +68,14 @@ def remote_repo_files(repo, ref, changed):
         truncated = tree.get("truncated", False)
     except gh.GhError:
         existing, truncated = set(), True
-    if truncated:
+    if truncated:  # a very big repo: ask for the files we need by name, and list the custom checks
         candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
+        try:
+            listing = gh.api(f"repos/{repo}/contents/.sukkal/checks?ref={ref}") or []
+            candidates |= {item["path"] for item in listing
+                           if isinstance(item, dict) and item.get("type") == "file" and item["path"].endswith(".md")}
+        except gh.GhError:
+            pass
     else:
         candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/")}
     files = {}

@@ -10,7 +10,7 @@ DEFAULT_SENSITIVE = [
 ]
 MIGRATIONS = ["**/migrations/**", "**/migrate/**", "**/alembic/**", "*.sql"]
 DEPENDENCY_MANIFESTS = [
-    "package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "setup.py", "go.mod",
+    "package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "/setup.py", "go.mod",
     "Cargo.toml", "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json",
     "*.csproj", "pubspec.yaml", "Podfile", "Package.swift",
 ]

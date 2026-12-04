@@ -63,7 +63,7 @@ def doctor():
     try:
         root = repo_root()
         add(True, f"git repository: {root}")
-        for target in (".sukkal/config.yaml", os.path.join(os.path.expanduser("~"), ".sukkal", "config.yaml")):
+        for target in (".sukkal/config.yaml", paths.personal_config_file()):
             full = target if os.path.isabs(target) else os.path.join(root, target)
             if os.path.isfile(full):
                 try:

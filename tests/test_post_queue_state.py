@@ -264,7 +264,8 @@ class InitTests(unittest.TestCase):
     def test_init_keeps_agents_md_instead_of_adding_claude_md(self):
         from sukkal_cli import setup
         with tempfile.TemporaryDirectory() as root:
-            open(os.path.join(root, "AGENTS.md"), "w").write("# Rules\n")
+            with open(os.path.join(root, "AGENTS.md"), "w") as f:
+                f.write("# Rules\n")
             with mock.patch.object(setup, "repo_root", return_value=root):
                 result = setup.init()
             self.assertFalse(os.path.exists(os.path.join(root, "CLAUDE.md")))

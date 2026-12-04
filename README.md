@@ -8,7 +8,7 @@
 
 Sukkal is a code review assistant for **team leaders and reviewers**, built as a
 [Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
-what matters, and respond in minutes — and nothing is posted without your approval.
+what matters, and respond in minutes — and you decide what gets posted.
 
 > **Status:** 0.2.0-rc.2 — release candidate. Tested end to end on 51 pull requests
 > ([results](tests/e2e/RESULTS.md)) and on real repositories. See the [changelog](CHANGELOG.md).
@@ -49,6 +49,8 @@ Suggested verdict: Request changes
 - **Few, verified findings** — each check runs in parallel; a second agent re-checks every finding
   against the code; each one has `file:line` evidence and a confidence level.
 - **You decide** — picked findings become a *pending* GitHub review under your name, to edit and submit.
+  When a PR has no problems, Sukkal leaves one "✅ Code review passed" comment (never an approval);
+  set `on_pass: ask` or `off` to change that.
 - **Fits your team** — every check is a markdown file; settings are layered (org → repo → you → flags)
   and read from the base branch.
 - **Checks the task** — reads the linked ClickUp / Jira / Linear / Asana / monday.com / Azure DevOps /
