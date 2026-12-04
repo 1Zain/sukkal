@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0-rc.2] - 2026-12-04
+
+Second release candidate, from using rc.1 on real repositories.
+
 ### Added
 - **project-rules check** (on by default): every rule about the code in the repo's `CLAUDE.md` /
   `AGENTS.md` — architecture, scope, conventions — becomes a finding that quotes the rule. Skipped
@@ -78,6 +82,7 @@ First functional pre-release: every phase in PLAN.md implemented.
 - `/sukkal:config`, `sukkal init`, `sukkal doctor`; the `sukkal` command line.
 - CI, contributing guide, issue and PR templates, user docs, optional automatic mode.
 
-[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.2.0-rc.1...HEAD
+[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.2.0-rc.2...HEAD
+[0.2.0-rc.2]: https://github.com/1Zain/sukkal/releases/tag/v0.2.0-rc.2
 [0.2.0-rc.1]: https://github.com/1Zain/sukkal/releases/tag/v0.2.0-rc.1
 [0.1.0]: https://github.com/1Zain/sukkal/commit/386bc60

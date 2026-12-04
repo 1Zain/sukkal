@@ -10,8 +10,8 @@ Sukkal is a code review assistant for **team leaders and reviewers**, built as a
 [Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
 what matters, and respond in minutes — and nothing is posted without your approval.
 
-> **Status:** 0.2.0-rc.1 — release candidate. Tested end to end on 51 pull requests
-> ([results](tests/e2e/RESULTS.md)); now being tried on real teams. See the [changelog](CHANGELOG.md).
+> **Status:** 0.2.0-rc.2 — release candidate. Tested end to end on 51 pull requests
+> ([results](tests/e2e/RESULTS.md)) and on real repositories. See the [changelog](CHANGELOG.md).
 
 ## The name
 

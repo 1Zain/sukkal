@@ -18,11 +18,11 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.2.0 release candidates (2026-11-25)
+## Status — 0.2.0 release candidates (2026-12-04)
 
-Phases 0–5 are implemented and released as `v0.2.0-rc.1` (see `CHANGELOG.md`). Tested end to end on a
+Phases 0–6 are implemented and released as `v0.2.0-rc.2` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phase 6 below is in progress for `rc.2`. Still open from Phase 5: the trademark check, branding, the
+Phase 7 below is next. Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -355,7 +355,7 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 
 Every item comes from a real test or a real gap. Real users decide the order of Phases 7–8.
 
-### Phase 6 — Polish (`rc.2`)
+### Phase 6 — Polish (`rc.2`) ✅ released 2026-12-04
 - **project-rules check**: rules in CLAUDE.md / AGENTS.md become findings, not questions (Bridgr #38).
 - **AGENTS.md** read like CLAUDE.md.
 - **One-time setup tip** in repos that aren't set up.
