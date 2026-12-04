@@ -35,6 +35,34 @@ class DiffTests(unittest.TestCase):
         self.assertNotEqual(lines[2], lines[22])  # different hunks
         self.assertEqual(diff.added_lines(self.parsed["src/pay.py"]), {2, 3, 4, 22})
 
+    def test_lines_starting_with_dashes_or_pluses_are_kept(self):
+        patch = """diff --git a/db/schema.sql b/db/schema.sql
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -1,4 +1,5 @@
+ CREATE TABLE users (
+--- old note about emails
++++ counter
++  email TEXT NOT NULL,
+ );
+diff --git a/notes.md b/notes.md
+--- a/notes.md
++++ b/notes.md
+@@ -1,2 +1,2 @@
+----
+++++
+ title
+"""
+        parsed = diff.parse(patch)
+        self.assertEqual(list(parsed), ["db/schema.sql", "notes.md"])
+        lines = parsed["db/schema.sql"]["hunks"][0]["lines"]
+        self.assertEqual(lines, [(" ", 1, 1, "CREATE TABLE users ("), ("-", 2, None, "-- old note about emails"),
+                                 ("+", None, 2, "++ counter"), ("+", None, 3, "  email TEXT NOT NULL,"),
+                                 (" ", 3, 4, ");")])
+        self.assertEqual(diff.stats(parsed), {"files": 2, "additions": 3, "deletions": 2})
+        self.assertEqual(parsed["notes.md"]["status"], "modified")
+        self.assertIn("    2       + │ ++ counter", diff.annotate(patch))
+
     def test_stats_and_filter(self):
         self.assertEqual(diff.stats(self.parsed), {"files": 3, "additions": 7, "deletions": 2})
         kept = diff.filter_patch(helpers.PATCH, lambda p: p != "package-lock.json")
