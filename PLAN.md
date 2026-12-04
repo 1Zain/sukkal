@@ -18,9 +18,9 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.2.0 release candidates (2026-12-04)
+## Status — 0.2.0 release candidates (2026-12-05)
 
-Phases 0–6 are implemented and released as `v0.2.0-rc.2` (see `CHANGELOG.md`). Tested end to end on a
+Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
 Phase 7 below is next. Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
@@ -363,6 +363,7 @@ Every item comes from a real test or a real gap. Real users decide the order of 
   strictly read-only reviews, on-demand tracker tools.
 
 **Exit:** all of the above verified on real repos; no new noise on clean PRs; `rc.2` published.
+`rc.3` (2026-12-05) fixes the bugs found by a full check of the tool before Phase 7.
 
 ### Phase 7 — Power
 - **Cheaper and faster**: depth chosen by risk (small, safe PRs get `quick`), a lighter model for simple

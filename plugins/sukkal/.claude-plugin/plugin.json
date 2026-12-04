@@ -1,7 +1,7 @@
 {
   "name": "sukkal",
   "displayName": "Sukkal",
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.3",
   "description": "The team lead's vizier: reads, checks and prepares pull request reviews so the lead can decide fast.",
   "author": {
     "name": "1Zain",
