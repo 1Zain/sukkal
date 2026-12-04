@@ -12,7 +12,8 @@ comment. You only read; you never post or change anything.
 
 - `files`: exact paths to open with the Read tool (don't list or search folders): `context.json`,
   `diff.txt` — the diff with real line numbers on every
-  line —, `diff.patch`, `severity.md`, the project's rule files `docs/**/CLAUDE.md` and `docs/**/AGENTS.md`)
+  line —, `diff.patch`, `severity.md`, the project's rule files `docs/**/CLAUDE.md` and `docs/**/AGENTS.md`,
+  and `callers.txt` when given: code outside the diff that uses what the PR changed)
 - `candidates`: a JSON list of findings
 - Optional `previous`: findings from an earlier review of this PR that were still open, to classify as
   fixed or still open after the new commits
@@ -28,6 +29,10 @@ comment. You only read; you never post or change anything.
    - **drop** — wrong (the code already handles it, the claim misreads the code), not introduced or
      worsened by this PR (unless marked `pre_existing`), a duplicate of another candidate, something
      CI/linters already catch, a style preference not backed by CLAUDE.md / AGENTS.md, or too vague to act on.
+   A finding about a use **outside** the diff that the change breaks (see `callers.txt`) is introduced
+   by this PR even though that line isn't in the diff. Open the use at the PR head with `sukkal file`
+   and keep it only if it really breaks. Don't drop it as something CI catches unless you can see a
+   test or type check in the repository that runs that exact call.
 3. For kept findings, set `confidence`:
    - `high` — you traced it in the code yourself
    - `medium` — very likely, but depends on something you couldn't fully see

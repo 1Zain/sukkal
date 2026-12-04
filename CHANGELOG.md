@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **What else could break.** Sukkal finds the functions, methods and types a PR removes, renames, moves
+  or changes, and searches the rest of the repository for their uses. The checks get the list (a new
+  `callers.txt` in the review bundle) and report callers the change breaks: old arguments, imports of a
+  removed name, code that relies on an old return value. The briefing lists them. Any language; local
+  `git grep` in a clone, else the base commit downloaded from GitHub and read in memory. `callers: off`
+  turns it off.
+- New settings: `callers`, `models` (`checks` and `verifier`, each `sonnet`, `opus`, `haiku` or `inherit`) and
+  `runners: auto` (now the `standard` default).
+
 ### Changed
 - **Cheaper reviews.** Each subagent loads its own instructions, so their number and model decide most
   of the cost. The `standard` profile now uses one subagent for a diff up to 200 changed lines
@@ -15,12 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   $1.18 (−34%) and all 27 planted problems were still found.
 
 ### Fixed
+- `docs/security.md` didn't mention the "Code review passed" comment.
 - The `i18n` check didn't look at stylesheets, so right-to-left problems such as `padding-left` were
   only caught by luck. It now covers CSS, SCSS, Sass, Less and Stylus and names the properties to check.
-
-### Added
-- `models` setting: `checks` and `verifier`, each `sonnet`, `opus`, `haiku` or `inherit`.
-- `runners: auto` (now the `standard` default).
 
 ## [0.2.0-rc.3] - 2026-12-05
 

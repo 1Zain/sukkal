@@ -3,9 +3,13 @@
 ## What Sukkal can do
 
 - **Read** pull requests, diffs, files, CI status and review threads through your GitHub CLI login.
+  To find code elsewhere in the repo that uses what a PR changed, it runs `git grep` in your local clone,
+  or downloads the base commit from GitHub and reads it in memory: nothing is written to disk, and only
+  the matching lines go into the review.
 - **Write to GitHub only when you choose**: `sukkal post` creates a *pending* review (visible only to you
-  until you submit it on GitHub) or, in automatic mode, one summary comment. It never approves, requests
-  changes or submits unless you explicitly pass `--event`.
+  until you submit it on GitHub) or, in automatic mode, one summary comment. The one exception: when a
+  review finds no problems, Sukkal comments "✅ Code review passed" (`on_pass`; set it to `ask` or `off`).
+  It never approves, requests changes or submits unless you explicitly pass `--event`.
 - **Write locally**: review bundles and state in `~/.sukkal/` (or `$SUKKAL_HOME`), and template files
   when you run `sukkal init`.
 

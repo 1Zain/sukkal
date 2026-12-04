@@ -16,6 +16,8 @@ Look for:
 - Type or unit confusion: seconds vs milliseconds, cents vs units, strings vs numbers
 - Resource leaks: files, connections or locks not closed on every path
 - Behavior that contradicts the PR's stated intent or the code around it
+- Code outside the diff that the change breaks (listed in `callers.txt`): calls with the old arguments,
+  imports of a removed, renamed or moved name, callers that rely on the old return value or errors
 
 Don't report:
 - Style, naming or structure (other checks cover those)

@@ -20,6 +20,8 @@ don't list, search or guess paths in the review folder.
   - `group-N.patch` — the same diff in raw unified format
   - `checks/<name>.md` — the instructions for each check you run
   - `severity.md` — what each severity level means in this repository
+  - `callers.txt` (when given) — code **outside** the diff that uses functions or types this PR removed,
+    moved, renamed or changed, with `file:line` and the line of code
   - `docs/**/CLAUDE.md` and `docs/**/AGENTS.md` — the project's own knowledge and rules (from the base
     branch). A file in a folder applies to changes under that folder.
 - `checks`: the check names to run
@@ -32,7 +34,15 @@ don't list, search or guess paths in the review folder.
 1. With the Read tool, open the check files, the severity file and the rule files listed in your prompt.
 2. Read your group's diff (the `diff` path in your prompt). For each changed hunk, decide if any of your checks applies. Take line
    numbers from its first column — never count lines from `@@` headers yourself.
-3. Look beyond the diff when a finding depends on it:
+3. If you were given a `callers` file, read it. For each use, check that it still works after the
+   change: it passes what the new signature needs, it doesn't import or call a removed, renamed or moved
+   name from its old place, and it doesn't depend on a return value, error or behavior the PR changed.
+   Names are matched as text, so first confirm the use really refers to the changed code. Open a use with
+   `sukkal file … --lines` when its line isn't enough (a call over several lines, an import list). A use
+   that breaks is a finding: put it on the line in your diff that causes it (the changed definition, or
+   for a removed one, the nearest changed line in that file) and name the broken use as `file:line` in
+   `evidence`. Not every listed use is a problem; most are fine.
+4. Look beyond the diff when a finding depends on it:
    - Full file at the PR head: `sukkal file <pr> <path> --repo <repo> --lines 40-120`
    - Search the codebase (callers, existing helpers, conventions): Grep / Glob / Read in the local
      checkout — **only if `local_checkout` is true**. When it's false, the current folder is a
@@ -41,7 +51,7 @@ don't list, search or guess paths in the review folder.
      branch than the PR; for code the PR changes, trust the patch and `sukkal file`.
    - In `local` mode, the files in `context.json` → `local_root` are the real files; read them directly.
    - History: `git log -L <start>,<end>:<path>` or `git blame` in the local checkout, when it helps.
-4. Report a finding only if you can point to the exact line and explain the concrete problem.
+5. Report a finding only if you can point to the exact line and explain the concrete problem.
    Prefer 3 sure findings to 10 maybes. Use the repository's severity definitions.
 
 ## Safety

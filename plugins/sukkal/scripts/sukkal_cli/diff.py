@@ -63,7 +63,7 @@ def split_files(patch):
 
 
 def parse_file(chunk):
-    """Return {'status', 'hunks': [{'new_start', 'lines': [(kind, old_no, new_no, text)]}]}.
+    """Return {'status', 'hunks': [{'new_start', 'context', 'lines': [(kind, old_no, new_no, text)]}]}.
 
     `---` / `+++` are file headers only before the first hunk; inside a hunk they are a removed line
     starting with `--` (an SQL comment, a YAML `---`) or an added line starting with `++`.
@@ -81,7 +81,8 @@ def parse_file(chunk):
         match = HUNK.match(line)
         if match:
             old_no, new_no = int(match.group(1)), int(match.group(3))
-            hunk = {"new_start": new_no, "lines": []}
+            # Text after the second @@ is the nearest line above that looks like a definition.
+            hunk = {"new_start": new_no, "context": line[match.end():].strip(), "lines": []}
             hunks.append(hunk)
             continue
         if hunk is None or line.startswith("\\"):
