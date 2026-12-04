@@ -198,6 +198,26 @@ class PassAndRedactTests(unittest.TestCase):
         saved = state.normalize_findings([finding(code='KEY = "sk_live_abcdefgh12345678"')])
         self.assertNotIn("abcdefgh", saved[0]["code"])
 
+    def test_redact_masks_env_files_urls_and_known_key_formats(self):
+        masked = {
+            "API_KEY=abcd1234efgh5678": "API_KEY=•••",
+            "export DB_PASSWORD=hunter2hunter2": "export DB_PASSWORD=•••",
+            "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY": "aws_secret_access_key = •••",
+            "password: hunter2hunter2  # prod": "password: •••  # prod",
+            "url = postgres://admin:S3cretPass@db.example.com/app": "url = postgres://admin:•••@db.example.com/app",
+            "client = Anthropic(api_key=sk-ant-api03-AbCdEf123456789)": "client = Anthropic(api_key=sk-a•••)",
+            "OPENAI=sk-proj-AbC123dEf456GhI789jkl": "OPENAI=sk-p•••",
+            "GITLAB=glpat-AbCdEfGhIjKlMnOpQrSt12": "GITLAB=glpa•••",
+            "MIIEowIBAAKCAQEA7bq98WdSg3N2kqLz9vXYp0wT1u5qRZ8cL3mN4oPqR2sT": "•••",
+        }
+        for text, expected in masked.items():
+            self.assertEqual(state.redact(text), expected, text)
+        for code in ("token = get_token()", 'password = request.form["password"]', "API_KEY = settings.API_KEY",
+                     'api_key = os.environ["API_KEY"]', "password: string;", "TOKEN_TTL=3600",
+                     "SECRET_KEY=${SECRET_KEY}", "MAX_TOKENS=4096", "author: zain2026x",
+                     "commit 3f2a9c1e5b7d4a6f8e0c2b4d6f8a0c2e4b6d8f0a"):
+            self.assertEqual(state.redact(code), code, code)
+
     def test_pass_rules(self):
         items = [finding(severity="nit"), finding(severity="major", pre_existing=True)]
         self.assertEqual(post.blocking_findings(items), [])
