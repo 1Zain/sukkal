@@ -52,10 +52,30 @@ def fingerprint(finding):
 
 
 REQUIRED = ("check", "severity", "title", "path")
+SECRET_NAME = r"(?:key|token|secret|passw(?:or)?d|pwd|credential|auth(?!or))"  # not author
+# `password = "hunter2"`, `"api_key": 'abc…'` — a quoted value after a secret-looking name.
 SECRET_ASSIGN = re.compile(
-    r"""((?:key|token|secret|passw(?:or)?d|pwd|credential|auth)\w*["']?\s*[:=]\s*f?["'])([^"'\s]{6,})(["'])""", re.I)
-SECRET_TOKENS = re.compile(r"\b(?:sk_(?:live|test)_\w{8,}|gh[pousr]_\w{16,}|AKIA[0-9A-Z]{16}|xox[abpr]-[\w-]{10,}|"
-                           r"AIza[\w-]{30,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})")
+    r"""(""" + SECRET_NAME + r"""\w*["']?\s*[:=]\s*f?["'])([^"'\s]{6,})(["'])""", re.I)
+# `API_KEY=abc123…`, `password: hunter2…` (.env, YAML, INI) — an unquoted value right after the name.
+SECRET_BARE = re.compile(
+    r"""(\b\w*""" + SECRET_NAME + r"""\w*\s*[:=]\s*)([^\s"'`#,;(){}\[\]<>]{8,})(?=$|[\s#,;])""", re.I | re.M)
+# `postgres://user:password@host`
+URL_PASSWORD = re.compile(r"(\b[a-z][a-z0-9+.-]*://[^/\s:@]+:)([^@\s/]{3,})(@)", re.I)
+SECRET_TOKENS = re.compile(
+    r"\b(?:sk_(?:live|test)_\w{8,}|(?:rk|pk)_live_\w{8,}|whsec_\w{16,}|gh[pousr]_\w{16,}|github_pat_\w{20,}|"
+    r"glpat-[\w-]{20,}|(?:AKIA|ASIA)[0-9A-Z]{16}|xox[abpr]-[\w-]{10,}|AIza[\w-]{30,}|sk-ant-[\w-]{10,}|"
+    r"sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{20,}|hf_[A-Za-z0-9]{30,}|npm_[A-Za-z0-9]{30,}|"
+    r"SG\.[\w-]{16,}\.[\w-]{16,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})")
+# Long base64 runs with upper case, lower case and digits, like the body of a private key.
+BASE64_BLOB = re.compile(r"(?<![\w+/])(?=[A-Za-z0-9+/]*[A-Z])(?=[A-Za-z0-9+/]*[a-z])(?=[A-Za-z0-9+/]*\d)"
+                         r"[A-Za-z0-9+/]{40,}={0,2}")
+DOTTED_NAME = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+$")
+
+
+def looks_random(value):
+    """A bare value that looks like a real secret, not code: letters and digits, not `settings.API_KEY`."""
+    return (any(c.isdigit() for c in value) and any(c.isalpha() for c in value)
+            and not DOTTED_NAME.match(value) and not value.startswith("$"))
 
 
 def redact(text):
@@ -63,7 +83,10 @@ def redact(text):
     if not isinstance(text, str):
         return text
     text = SECRET_ASSIGN.sub(lambda m: m.group(1) + "•••" + m.group(3), text)
-    return SECRET_TOKENS.sub(lambda m: m.group(0)[:4] + "•••", text)
+    text = SECRET_BARE.sub(lambda m: m.group(1) + "•••" if looks_random(m.group(2)) else m.group(0), text)
+    text = URL_PASSWORD.sub(lambda m: m.group(1) + "•••" + m.group(3), text)
+    text = SECRET_TOKENS.sub(lambda m: m.group(0)[:4] + "•••", text)
+    return BASE64_BLOB.sub("•••", text)
 
 
 def normalize_findings(findings):
@@ -185,6 +208,35 @@ def carried_signals(runs, carried):
 def latest_run(repo, pr):
     runs = load_pr(repo, pr)["runs"]
     return runs[-1] if runs else None
+
+
+OPEN = ("open", "unclear")
+
+
+def finding_status(runs):
+    """The latest known state of every finding reported on a PR: {fp: {finding, status, posted}}.
+
+    A finding is `open` when a review reports it; a later re-review's `carried` entry updates it
+    (fixed / open / dismissed / unclear). A full review starts over: what it doesn't report is gone.
+    """
+    known = {}
+    for run in runs:
+        if run.get("mode") != "incremental":
+            known = {}
+        for item in run.get("carried") or []:
+            if item.get("fp") in known:
+                known[item["fp"]]["status"] = item.get("status") or "open"
+        posted = set(run.get("posted") or [])
+        for finding in run.get("findings", []):
+            was_posted = known.get(finding["fp"], {}).get("posted", False)
+            known[finding["fp"]] = {"finding": finding, "status": "open",
+                                    "posted": was_posted or finding["id"] in posted}
+    return known
+
+
+def open_findings(runs):
+    """Findings still in the code as far as Sukkal knows, including ones from earlier reviews."""
+    return [entry for entry in finding_status(runs).values() if entry["status"] in OPEN]
 
 
 def mark_posted(repo, pr, ids, review):

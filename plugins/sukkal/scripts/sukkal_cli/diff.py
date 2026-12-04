@@ -42,15 +42,17 @@ def header_paths(line):
 
 def split_files(patch):
     """Split a multi-file patch into {path: chunk_text}, keyed by the new path."""
-    chunks, current_path, current = {}, None, []
+    chunks, current_path, current, in_hunks = {}, None, [], False
     for line in patch.splitlines(keepends=True):
         if line.startswith("diff --git "):
             if current_path is not None:
                 chunks[current_path] = "".join(current)
             current_path = header_paths(line)[1]
-            current = [line]
+            current, in_hunks = [line], False
         elif current_path is not None:
-            if line.startswith("+++ "):
+            if line.startswith("@@ "):
+                in_hunks = True
+            elif line.startswith("+++ ") and not in_hunks:  # inside a hunk it's an added line
                 target = unquote(line[4:].rstrip("\n"))
                 if target.startswith("b/"):
                     current_path = target[2:]
@@ -61,13 +63,18 @@ def split_files(patch):
 
 
 def parse_file(chunk):
-    """Return {'status', 'hunks': [{'new_start', 'lines': [(kind, old_no, new_no, text)]}]}."""
+    """Return {'status', 'hunks': [{'new_start', 'lines': [(kind, old_no, new_no, text)]}]}.
+
+    `---` / `+++` are file headers only before the first hunk; inside a hunk they are a removed line
+    starting with `--` (an SQL comment, a YAML `---`) or an added line starting with `++`.
+    """
+    header = chunk.split("\n@@ ", 1)[0].splitlines()
     status = "modified"
-    if "\nnew file mode" in chunk or "--- /dev/null" in chunk:
+    if any(l.startswith("new file mode") for l in header) or "--- /dev/null" in header:
         status = "added"
-    elif "\ndeleted file mode" in chunk or "+++ /dev/null" in chunk:
+    elif any(l.startswith("deleted file mode") for l in header) or "+++ /dev/null" in header:
         status = "deleted"
-    elif "\nrename from " in chunk:
+    elif any(l.startswith("rename from ") for l in header):
         status = "renamed"
     hunks, hunk, old_no, new_no = [], None, 0, 0
     for line in chunk.splitlines():
@@ -79,10 +86,10 @@ def parse_file(chunk):
             continue
         if hunk is None or line.startswith("\\"):
             continue
-        if line.startswith("+") and not line.startswith("+++"):
+        if line.startswith("+"):
             hunk["lines"].append(("+", None, new_no, line[1:]))
             new_no += 1
-        elif line.startswith("-") and not line.startswith("---"):
+        elif line.startswith("-"):
             hunk["lines"].append(("-", old_no, None, line[1:]))
             old_no += 1
         elif line.startswith(" ") or line == "":

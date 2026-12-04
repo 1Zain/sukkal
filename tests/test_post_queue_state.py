@@ -133,6 +133,41 @@ class StateTests(unittest.TestCase):
         stats = state.feedback_stats(repo, config.resolve())
         self.assertEqual((stats["bugs"]["fixed"], stats["bugs"]["dismissed"]), (1, 1))
 
+    def test_findings_still_open_from_earlier_reviews(self):
+        repo = "acme/api"
+        state.save_run(repo, 9, {"head_sha": "a1", "findings": [finding(title="A"), finding(title="B")]})
+        fp_a, fp_b = (f["fp"] for f in state.latest_run(repo, 9)["findings"])
+        # Re-review 1: A fixed, B still open, nothing new.
+        state.save_run(repo, 9, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                 "carried": [{"fp": fp_a, "status": "fixed"}, {"fp": fp_b, "status": "open"}]})
+        # Re-review 2 only saw the delta and carried nothing: B is still open as far as Sukkal knows.
+        state.save_run(repo, 9, {"head_sha": "c3", "mode": "incremental", "findings": [finding(title="C", severity="nit")]})
+        runs = state.load_pr(repo, 9)["runs"]
+        self.assertEqual(sorted(e["finding"]["title"] for e in state.open_findings(runs)), ["B", "C"])
+        self.assertEqual([f["title"] for f in post.still_blocking(repo, 9, runs)], ["B"])
+        # The lead says B was wrong: it no longer blocks a pass.
+        state.record(repo, 9, [runs[0]["findings"][1]], "down")
+        self.assertEqual(post.still_blocking(repo, 9, runs), [])
+        # A full review starts over.
+        state.save_run(repo, 9, {"head_sha": "d4", "mode": "full", "findings": []})
+        self.assertEqual(state.open_findings(state.load_pr(repo, 9)["runs"]), [])
+
+    def test_pass_is_refused_while_an_earlier_finding_is_open(self):
+        repo = "acme/api"
+        state.save_run(repo, 4, {"head_sha": "a1", "findings": [finding()]})
+        fp = state.latest_run(repo, 4)["findings"][0]["fp"]
+        state.save_run(repo, 4, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                 "carried": [{"fp": fp, "status": "open"}]})
+        with mock.patch.object(post.gh, "run_json", return_value={"headRefOid": "b2"}), \
+                mock.patch.object(post, "update_marked") as update:
+            with self.assertRaisesRegex(post.PostError, "still open"):
+                post.post_pass(repo, 4)
+            update.assert_not_called()
+            state.save_run(repo, 4, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                     "carried": [{"fp": fp, "status": "fixed"}]})
+            update.return_value = {"comment_url": "u", "updated": False}
+            self.assertTrue(post.post_pass(repo, 4)["passed"])
+
     def test_runs_are_capped(self):
         for i in range(25):
             state.save_run("o/r", 9, {"head_sha": str(i), "findings": []})
@@ -163,6 +198,26 @@ class PassAndRedactTests(unittest.TestCase):
         saved = state.normalize_findings([finding(code='KEY = "sk_live_abcdefgh12345678"')])
         self.assertNotIn("abcdefgh", saved[0]["code"])
 
+    def test_redact_masks_env_files_urls_and_known_key_formats(self):
+        masked = {
+            "API_KEY=abcd1234efgh5678": "API_KEY=•••",
+            "export DB_PASSWORD=hunter2hunter2": "export DB_PASSWORD=•••",
+            "aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY": "aws_secret_access_key = •••",
+            "password: hunter2hunter2  # prod": "password: •••  # prod",
+            "url = postgres://admin:S3cretPass@db.example.com/app": "url = postgres://admin:•••@db.example.com/app",
+            "client = Anthropic(api_key=sk-ant-api03-AbCdEf123456789)": "client = Anthropic(api_key=sk-a•••)",
+            "OPENAI=sk-proj-AbC123dEf456GhI789jkl": "OPENAI=sk-p•••",
+            "GITLAB=glpat-AbCdEfGhIjKlMnOpQrSt12": "GITLAB=glpa•••",
+            "MIIEowIBAAKCAQEA7bq98WdSg3N2kqLz9vXYp0wT1u5qRZ8cL3mN4oPqR2sT": "•••",
+        }
+        for text, expected in masked.items():
+            self.assertEqual(state.redact(text), expected, text)
+        for code in ("token = get_token()", 'password = request.form["password"]', "API_KEY = settings.API_KEY",
+                     'api_key = os.environ["API_KEY"]', "password: string;", "TOKEN_TTL=3600",
+                     "SECRET_KEY=${SECRET_KEY}", "MAX_TOKENS=4096", "author: zain2026x",
+                     "commit 3f2a9c1e5b7d4a6f8e0c2b4d6f8a0c2e4b6d8f0a"):
+            self.assertEqual(state.redact(code), code, code)
+
     def test_pass_rules(self):
         items = [finding(severity="nit"), finding(severity="major", pre_existing=True)]
         self.assertEqual(post.blocking_findings(items), [])
@@ -175,6 +230,30 @@ class PassAndRedactTests(unittest.TestCase):
         self.assertIn("قائد الفريق", post.pass_text("ar", [], "abcdef1"))
 
 
+class UpdateMarkedTests(unittest.TestCase):
+    def comments(self):
+        return [{"id": 1, "user": {"login": "someone", "type": "User"}, "body": "quoting <!-- sukkal:pass -->"},
+                {"id": 2, "user": {"login": "lead", "type": "User"}, "body": "old pass\n\n<!-- sukkal:pass -->"},
+                {"id": 3, "user": {"login": "github-actions[bot]", "type": "Bot"}, "body": "x <!-- sukkal:pass -->"}]
+
+    def calls(self, me):
+        api = mock.Mock(side_effect=lambda path, **kw: self.comments() if kw.get("method", "GET") == "GET"
+                        else {"html_url": path})
+        viewer = mock.Mock(return_value=me) if me else mock.Mock(side_effect=post.gh.GhError("no /user"))
+        with mock.patch.object(post.gh, "api", api), mock.patch.object(post.gh, "viewer", viewer):
+            result = post.update_marked("acme/api", 5, post.PASS_MARKER, "passed")
+        return result, api
+
+    def test_updates_only_its_own_comment_and_reads_every_page(self):
+        result, api = self.calls("lead")
+        self.assertTrue(api.call_args_list[0].kwargs.get("paginate"))
+        self.assertEqual(result, {"comment_url": "repos/acme/api/issues/comments/2", "updated": True})
+
+    def test_a_token_that_cant_read_user_matches_bot_comments(self):
+        result, _ = self.calls(None)
+        self.assertEqual(result["comment_url"], "repos/acme/api/issues/comments/3")
+
+
 class SettleCarriedTests(unittest.TestCase):
     def test_resolved_but_open_becomes_dismissed(self):
         carried = [{"fp": "a", "status": "open"}, {"fp": "b", "status": "open"}, {"fp": "c", "status": "fixed"}]
@@ -185,7 +264,8 @@ class InitTests(unittest.TestCase):
     def test_init_keeps_agents_md_instead_of_adding_claude_md(self):
         from sukkal_cli import setup
         with tempfile.TemporaryDirectory() as root:
-            open(os.path.join(root, "AGENTS.md"), "w").write("# Rules\n")
+            with open(os.path.join(root, "AGENTS.md"), "w") as f:
+                f.write("# Rules\n")
             with mock.patch.object(setup, "repo_root", return_value=root):
                 result = setup.init()
             self.assertFalse(os.path.exists(os.path.join(root, "CLAUDE.md")))

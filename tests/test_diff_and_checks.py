@@ -13,6 +13,9 @@ class GlobTests(unittest.TestCase):
         self.assertFalse(paths.matches("src/general.ts", "src/gen/**"))
         self.assertTrue(paths.matches(".github/workflows/ci.yml", ".github/workflows/**"))
         self.assertFalse(paths.matches("src/a.py", ""))
+        self.assertTrue(paths.matches("setup.py", "/setup.py"))                 # leading / = repo root only
+        self.assertFalse(paths.matches("plugins/cli/setup.py", "/setup.py"))
+        self.assertTrue(paths.matches("plugins/cli/setup.py", "setup.py"))
 
     def test_test_files(self):
         self.assertTrue(paths.is_test_file("tests/test_pay.py"))
@@ -34,6 +37,34 @@ class DiffTests(unittest.TestCase):
         self.assertEqual(sorted(lines), [1, 2, 3, 4, 5, 21, 22])
         self.assertNotEqual(lines[2], lines[22])  # different hunks
         self.assertEqual(diff.added_lines(self.parsed["src/pay.py"]), {2, 3, 4, 22})
+
+    def test_lines_starting_with_dashes_or_pluses_are_kept(self):
+        patch = """diff --git a/db/schema.sql b/db/schema.sql
+--- a/db/schema.sql
++++ b/db/schema.sql
+@@ -1,4 +1,5 @@
+ CREATE TABLE users (
+--- old note about emails
++++ counter
++  email TEXT NOT NULL,
+ );
+diff --git a/notes.md b/notes.md
+--- a/notes.md
++++ b/notes.md
+@@ -1,2 +1,2 @@
+----
+++++
+ title
+"""
+        parsed = diff.parse(patch)
+        self.assertEqual(list(parsed), ["db/schema.sql", "notes.md"])
+        lines = parsed["db/schema.sql"]["hunks"][0]["lines"]
+        self.assertEqual(lines, [(" ", 1, 1, "CREATE TABLE users ("), ("-", 2, None, "-- old note about emails"),
+                                 ("+", None, 2, "++ counter"), ("+", None, 3, "  email TEXT NOT NULL,"),
+                                 (" ", 3, 4, ");")])
+        self.assertEqual(diff.stats(parsed), {"files": 2, "additions": 3, "deletions": 2})
+        self.assertEqual(parsed["notes.md"]["status"], "modified")
+        self.assertIn("    2       + │ ++ counter", diff.annotate(patch))
 
     def test_stats_and_filter(self):
         self.assertEqual(diff.stats(self.parsed), {"files": 3, "additions": 7, "deletions": 2})
@@ -174,6 +205,10 @@ class RiskTests(unittest.TestCase):
         result = risk.assess(["src/a.py", "tests/test_a.py"], 20, 5)
         self.assertEqual(result["level"], "low")
         self.assertEqual(result["effort_minutes"], 10)
+
+    def test_only_the_root_setup_py_is_a_dependency_manifest(self):
+        self.assertIn("changes dependencies", risk.assess(["setup.py"], 5, 1)["reasons"])
+        self.assertNotIn("changes dependencies", risk.assess(["plugins/cli/setup.py"], 5, 1)["reasons"])
 
     def test_sensitive_large_untested_change_is_high(self):
         result = risk.assess(["src/payments/charge.py", "db/migrations/1.sql"], 500, 100)

@@ -110,7 +110,7 @@ def build_payload(findings, patch, head_sha, intro=None):
 
 def pending_review(repo, number):
     me = gh.viewer()
-    for review in gh.api(f"repos/{repo}/pulls/{number}/reviews?per_page=100") or []:
+    for review in gh.api(f"repos/{repo}/pulls/{number}/reviews?per_page=100", paginate=True) or []:
         if review.get("state") == "PENDING" and (review.get("user") or {}).get("login") == me:
             return review
     return None
@@ -158,11 +158,22 @@ def post(repo, number, selection, replace_pending=False, event=None, intro=None,
             "in_body": [f["id"] for f in outside], "posted_ids": ids}
 
 
+def is_mine(comment, me):
+    """Sukkal's own comment: written by this account, or by a bot when the token can't tell who it is
+    (a GitHub Actions token can't read /user)."""
+    user = comment.get("user") or {}
+    return user.get("login") == me if me else user.get("type") == "Bot"
+
+
 def update_marked(repo, number, marker, text, create=True):
     """Create or update the one PR comment carrying `marker`. With create=False, only update."""
     body = text.rstrip() + "\n\n" + marker
-    for comment in gh.api(f"repos/{repo}/issues/{number}/comments?per_page=100") or []:
-        if marker in (comment.get("body") or ""):
+    try:
+        me = gh.viewer()
+    except gh.GhError:
+        me = None
+    for comment in gh.api(f"repos/{repo}/issues/{number}/comments?per_page=100", paginate=True) or []:
+        if is_mine(comment, me) and marker in (comment.get("body") or ""):
             updated = gh.api(f"repos/{repo}/issues/comments/{comment['id']}", method="PATCH", body={"body": body})
             return {"comment_url": updated.get("html_url"), "updated": True}
     if not create:
@@ -186,14 +197,24 @@ def pass_text(lang, checks, sha):
     return template.format(checks=", ".join(checks) if checks else "all enabled checks", sha=sha[:7])
 
 
+def still_blocking(repo, number, runs):
+    """Findings above Nit that are still open on the PR, from this review or an earlier one, leaving
+    out those the lead marked as wrong or dismissed."""
+    dismissed = set(state.dismissed_fingerprints(repo, number))
+    return blocking_findings([entry["finding"] for entry in state.open_findings(runs)
+                              if entry["finding"]["fp"] not in dismissed])
+
+
 def post_pass(repo, number, lang=None):
     """Write the 'code review passed' comment. Never approves or merges: that stays with the lead."""
-    run = state.latest_run(repo, number)
-    if not run:
+    runs = state.load_pr(repo, number)["runs"]
+    if not runs:
         raise PostError(f"no saved review for {repo}#{number}; run /sukkal:review {number} first")
-    blocking = blocking_findings(run["findings"])
+    run = runs[-1]
+    blocking = still_blocking(repo, number, runs)
     if blocking:
-        raise PostError(f"the last review has {len(blocking)} finding(s) above Nit; it didn't pass")
+        raise PostError(f"{len(blocking)} finding(s) above Nit are still open on this PR (from this review "
+                        "or an earlier one); it didn't pass")
     head = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid"])["headRefOid"]
     if run.get("head_sha") and head != run["head_sha"]:
         raise PostError(f"the PR has new commits since this review ({run['head_sha'][:7]} → {head[:7]}); "

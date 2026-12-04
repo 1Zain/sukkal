@@ -89,6 +89,21 @@ class SetupTipTests(unittest.TestCase):
         self.assertIsNone(context.setup_tip("o/d", {}, config.resolve(personal={"tips": False})))
 
 
+class BigRepoTests(unittest.TestCase):
+    def test_custom_checks_load_when_the_tree_is_truncated(self):
+        def api(path, **kw):
+            if "git/trees" in path:
+                return {"tree": [], "truncated": True}
+            return [{"type": "file", "path": ".sukkal/checks/money.md"}, {"type": "dir", "path": ".sukkal/checks/x"}]
+
+        def raw(path, ref=None):
+            return "rule" if path.endswith("/.sukkal/checks/money.md") else None
+
+        with mock.patch.object(gh, "api", api), mock.patch.object(gh, "api_raw", raw):
+            files = context.remote_repo_files("a/b", "sha1", ["src/x.py"])
+        self.assertEqual(list(files), [".sukkal/checks/money.md"])
+
+
 class BundleFilesTests(unittest.TestCase):
     def test_bundle_lists_every_file_by_path(self):
         import os

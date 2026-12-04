@@ -1,7 +1,7 @@
 ---
 name: dependencies
 description: New or changed dependencies are needed, maintained, safe and licensed
-applies_to: ["package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "setup.py", "setup.cfg", "go.mod", "Cargo.toml", "Gemfile", "*.gemspec", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "*.csproj", "pubspec.yaml", "Podfile", "Package.swift"]
+applies_to: ["package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "/setup.py", "setup.cfg", "go.mod", "Cargo.toml", "Gemfile", "*.gemspec", "pom.xml", "build.gradle", "build.gradle.kts", "composer.json", "*.csproj", "pubspec.yaml", "Podfile", "Package.swift"]
 severity: major
 default: on
 ---

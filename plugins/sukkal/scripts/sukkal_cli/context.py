@@ -68,8 +68,14 @@ def remote_repo_files(repo, ref, changed):
         truncated = tree.get("truncated", False)
     except gh.GhError:
         existing, truncated = set(), True
-    if truncated:
+    if truncated:  # a very big repo: ask for the files we need by name, and list the custom checks
         candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
+        try:
+            listing = gh.api(f"repos/{repo}/contents/.sukkal/checks?ref={ref}") or []
+            candidates |= {item["path"] for item in listing
+                           if isinstance(item, dict) and item.get("type") == "file" and item["path"].endswith(".md")}
+        except gh.GhError:
+            pass
     else:
         candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/")}
     files = {}
@@ -131,19 +137,20 @@ def thread_status(repo, number):
     return status
 
 
-def previous_summary(repo, number, run, threads):
+def previous_summary(repo, number, runs, threads):
+    """Every finding still open on the PR — from the last review and from earlier ones it carried as open."""
     dismissed = set(state.dismissed_fingerprints(repo, number))
-    posted = set(run.get("posted") or [])
     items = []
-    for finding in run.get("findings", []):
+    for entry in state.open_findings(runs):
+        finding = entry["finding"]
         thread = threads.get(finding["fp"], {})
         items.append({
             "id": finding["id"], "fp": finding["fp"], "check": finding["check"],
             "severity": finding["severity"], "title": finding["title"], "path": finding["path"],
-            "line": finding.get("line"), "posted": finding["id"] in posted,
+            "line": finding.get("line"), "posted": entry["posted"],
             "dismissed": finding["fp"] in dismissed, "thread_resolved": thread.get("resolved"),
         })
-    return {"at": run["at"], "head_sha": run.get("head_sha"), "findings": items}
+    return {"at": runs[-1]["at"], "head_sha": runs[-1].get("head_sha"), "findings": items}
 
 
 def files_to_patch(items):
@@ -327,9 +334,11 @@ def build(flags):
     warnings += no_task_warning(tracker, task)
 
     previous, patch, mode = None, full_patch, "full"
-    run = state.latest_run(repo, number)
+    runs = state.load_pr(repo, number)["runs"]
+    run = runs[-1] if runs else None
     if run and not flags.get("full"):
-        previous = previous_summary(repo, number, run, thread_status(repo, number) if run.get("posted") else {})
+        posted = any(entry["posted"] for entry in state.open_findings(runs))
+        previous = previous_summary(repo, number, runs, thread_status(repo, number) if posted else {})
         since = flags.get("since") or (run.get("head_sha") if run.get("head_sha") != head else None)
         if since:
             try:

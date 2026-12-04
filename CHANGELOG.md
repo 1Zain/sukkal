@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Fixes from a full check of the tool (code read line by line, fresh install, end-to-end tests).
+
+### Fixed
+- **No false "Code review passed" on re-reviews.** If a problem from an earlier review was still in
+  the code and the new commits added nothing, Sukkal still said the PR passed. Re-reviews also forgot
+  a problem still open from two reviews back. Sukkal now tracks every finding until a review marks it
+  fixed or dismissed, and `sukkal pass` refuses while one above Nit is open.
+- **More secrets are masked**: unquoted `.env` lines (`API_KEY=…`, `DB_PASSWORD=…`), passwords in
+  database URLs, Anthropic, OpenAI, GitLab, Hugging Face, npm and SendGrid keys, AWS temporary keys
+  and private key bodies. Ordinary code stays readable.
+- **Diff lines starting with `--` or `++` are no longer dropped** (SQL comments, YAML and Markdown
+  `---`). They were invisible to reviewers and shifted the line numbers after them.
+- **The pass and summary comments are found on busy PRs** (all pages, not just the first 100
+  comments), and Sukkal only updates its own comment.
+- A file named `setup.py` counts as a dependency manifest only at the repo root.
+- Very big repos load their custom checks; `sukkal doctor` checks the settings in `SUKKAL_HOME`.
+
+### Changed
+- File patterns: a leading `/` anchors to the repo root, as in `.gitignore`.
+- The docs say plainly that the "Code review passed" comment is posted without a pick (`on_pass`).
+
 ## [0.2.0-rc.2] - 2026-12-04
 
 Second release candidate, from using rc.1 on real repositories.
