@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0-rc.3] - 2026-12-05
+
 Fixes from a full check of the tool (code read line by line, fresh install, end-to-end tests).
 
 ### Fixed
@@ -103,7 +105,8 @@ First functional pre-release: every phase in PLAN.md implemented.
 - `/sukkal:config`, `sukkal init`, `sukkal doctor`; the `sukkal` command line.
 - CI, contributing guide, issue and PR templates, user docs, optional automatic mode.
 
-[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.2.0-rc.2...HEAD
+[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.2.0-rc.3...HEAD
+[0.2.0-rc.3]: https://github.com/1Zain/sukkal/releases/tag/v0.2.0-rc.3
 [0.2.0-rc.2]: https://github.com/1Zain/sukkal/releases/tag/v0.2.0-rc.2
 [0.2.0-rc.1]: https://github.com/1Zain/sukkal/releases/tag/v0.2.0-rc.1
 [0.1.0]: https://github.com/1Zain/sukkal/commit/386bc60
