@@ -183,6 +183,11 @@ class PlanTests(unittest.TestCase):
         rules = next(c for c in run if c["name"] == "project-rules")
         self.assertEqual(rules["files"], self.changed)  # applies to every changed file
 
+    def test_i18n_covers_stylesheets(self):
+        cfg = config.resolve()
+        run, _ = checks.plan(self.available, cfg, {"only": ["i18n"]}, ["web/checkout.css", "api/x.py"])
+        self.assertEqual(run, [{"name": "i18n", "files": ["web/checkout.css"]}])
+
     def test_only_skip_and_muted(self):
         cfg = config.resolve()
         run, _ = checks.plan(self.available, cfg, {"only": ["style", "bugs"]}, self.changed, muted=["bugs"])
