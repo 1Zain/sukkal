@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+- **Cheaper reviews.** Each subagent loads its own instructions, so their number and model decide most
+  of the cost. The `standard` profile now uses one subagent for a diff up to 200 changed lines
+  (`runners: auto`), the checks run on Sonnet (new `models` setting), and the verifier, which decides
+  what you see, stays on your model. A review with nothing to verify skips the verifier. `--deep`
+  keeps one subagent per check on your model. On 14 sandbox PRs the median cost fell from $1.78 to
+  $1.18 (−34%) and all 27 planted problems were still found.
+
+### Fixed
+- The `i18n` check didn't look at stylesheets, so right-to-left problems such as `padding-left` were
+  only caught by luck. It now covers CSS, SCSS, Sass, Less and Stylus and names the properties to check.
+
+### Added
+- `models` setting: `checks` and `verifier`, each `sonnet`, `opus`, `haiku` or `inherit`.
+- `runners: auto` (now the `standard` default).
+
 ## [0.2.0-rc.3] - 2026-12-05
 
 Fixes from a full check of the tool (code read line by line, fresh install, end-to-end tests).
