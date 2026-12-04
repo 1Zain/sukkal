@@ -79,8 +79,9 @@ Show the briefing from the pipeline. If there are findings, end with exactly one
 
 ### When the review passes
 
-The review **passes** when there is no finding above Nit that this PR introduced. Then, following
-`on_pass` from the context summary:
+The review **passes** when no finding above Nit that this PR introduced is still open: none in this
+review, and — on a re-review — none from an earlier review that is still `open` (or `unclear`) in
+`carried`. `sukkal pass` refuses otherwise. Then, following `on_pass` from the context summary:
 
 - `comment` (default): run `sukkal pass <pr> --repo <repo>`. It writes one comment on the PR —
   "✅ Code review passed … The merge decision is left to the team lead." — in `language.comments`.

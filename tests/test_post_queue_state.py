@@ -133,6 +133,41 @@ class StateTests(unittest.TestCase):
         stats = state.feedback_stats(repo, config.resolve())
         self.assertEqual((stats["bugs"]["fixed"], stats["bugs"]["dismissed"]), (1, 1))
 
+    def test_findings_still_open_from_earlier_reviews(self):
+        repo = "acme/api"
+        state.save_run(repo, 9, {"head_sha": "a1", "findings": [finding(title="A"), finding(title="B")]})
+        fp_a, fp_b = (f["fp"] for f in state.latest_run(repo, 9)["findings"])
+        # Re-review 1: A fixed, B still open, nothing new.
+        state.save_run(repo, 9, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                 "carried": [{"fp": fp_a, "status": "fixed"}, {"fp": fp_b, "status": "open"}]})
+        # Re-review 2 only saw the delta and carried nothing: B is still open as far as Sukkal knows.
+        state.save_run(repo, 9, {"head_sha": "c3", "mode": "incremental", "findings": [finding(title="C", severity="nit")]})
+        runs = state.load_pr(repo, 9)["runs"]
+        self.assertEqual(sorted(e["finding"]["title"] for e in state.open_findings(runs)), ["B", "C"])
+        self.assertEqual([f["title"] for f in post.still_blocking(repo, 9, runs)], ["B"])
+        # The lead says B was wrong: it no longer blocks a pass.
+        state.record(repo, 9, [runs[0]["findings"][1]], "down")
+        self.assertEqual(post.still_blocking(repo, 9, runs), [])
+        # A full review starts over.
+        state.save_run(repo, 9, {"head_sha": "d4", "mode": "full", "findings": []})
+        self.assertEqual(state.open_findings(state.load_pr(repo, 9)["runs"]), [])
+
+    def test_pass_is_refused_while_an_earlier_finding_is_open(self):
+        repo = "acme/api"
+        state.save_run(repo, 4, {"head_sha": "a1", "findings": [finding()]})
+        fp = state.latest_run(repo, 4)["findings"][0]["fp"]
+        state.save_run(repo, 4, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                 "carried": [{"fp": fp, "status": "open"}]})
+        with mock.patch.object(post.gh, "run_json", return_value={"headRefOid": "b2"}), \
+                mock.patch.object(post, "update_marked") as update:
+            with self.assertRaisesRegex(post.PostError, "still open"):
+                post.post_pass(repo, 4)
+            update.assert_not_called()
+            state.save_run(repo, 4, {"head_sha": "b2", "mode": "incremental", "findings": [],
+                                     "carried": [{"fp": fp, "status": "fixed"}]})
+            update.return_value = {"comment_url": "u", "updated": False}
+            self.assertTrue(post.post_pass(repo, 4)["passed"])
+
     def test_runs_are_capped(self):
         for i in range(25):
             state.save_run("o/r", 9, {"head_sha": str(i), "findings": []})

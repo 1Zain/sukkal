@@ -187,6 +187,35 @@ def latest_run(repo, pr):
     return runs[-1] if runs else None
 
 
+OPEN = ("open", "unclear")
+
+
+def finding_status(runs):
+    """The latest known state of every finding reported on a PR: {fp: {finding, status, posted}}.
+
+    A finding is `open` when a review reports it; a later re-review's `carried` entry updates it
+    (fixed / open / dismissed / unclear). A full review starts over: what it doesn't report is gone.
+    """
+    known = {}
+    for run in runs:
+        if run.get("mode") != "incremental":
+            known = {}
+        for item in run.get("carried") or []:
+            if item.get("fp") in known:
+                known[item["fp"]]["status"] = item.get("status") or "open"
+        posted = set(run.get("posted") or [])
+        for finding in run.get("findings", []):
+            was_posted = known.get(finding["fp"], {}).get("posted", False)
+            known[finding["fp"]] = {"finding": finding, "status": "open",
+                                    "posted": was_posted or finding["id"] in posted}
+    return known
+
+
+def open_findings(runs):
+    """Findings still in the code as far as Sukkal knows, including ones from earlier reviews."""
+    return [entry for entry in finding_status(runs).values() if entry["status"] in OPEN]
+
+
 def mark_posted(repo, pr, ids, review):
     data = load_pr(repo, pr)
     if not data["runs"]:

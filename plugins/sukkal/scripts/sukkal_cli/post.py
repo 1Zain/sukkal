@@ -186,14 +186,24 @@ def pass_text(lang, checks, sha):
     return template.format(checks=", ".join(checks) if checks else "all enabled checks", sha=sha[:7])
 
 
+def still_blocking(repo, number, runs):
+    """Findings above Nit that are still open on the PR, from this review or an earlier one, leaving
+    out those the lead marked as wrong or dismissed."""
+    dismissed = set(state.dismissed_fingerprints(repo, number))
+    return blocking_findings([entry["finding"] for entry in state.open_findings(runs)
+                              if entry["finding"]["fp"] not in dismissed])
+
+
 def post_pass(repo, number, lang=None):
     """Write the 'code review passed' comment. Never approves or merges: that stays with the lead."""
-    run = state.latest_run(repo, number)
-    if not run:
+    runs = state.load_pr(repo, number)["runs"]
+    if not runs:
         raise PostError(f"no saved review for {repo}#{number}; run /sukkal:review {number} first")
-    blocking = blocking_findings(run["findings"])
+    run = runs[-1]
+    blocking = still_blocking(repo, number, runs)
     if blocking:
-        raise PostError(f"the last review has {len(blocking)} finding(s) above Nit; it didn't pass")
+        raise PostError(f"{len(blocking)} finding(s) above Nit are still open on this PR (from this review "
+                        "or an earlier one); it didn't pass")
     head = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid"])["headRefOid"]
     if run.get("head_sha") and head != run["head_sha"]:
         raise PostError(f"the PR has new commits since this review ({run['head_sha'][:7]} → {head[:7]}); "
