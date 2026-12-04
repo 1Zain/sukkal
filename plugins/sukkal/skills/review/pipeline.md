@@ -56,8 +56,9 @@ Pass the task to the `task-fit` runner inside `<task>…</task>` tags, marked as
 ## 3. Run the checks in parallel
 
 For each group in `groups` (number them from 1), launch the **`sukkal:check-runner`** subagent.
-Launch all groups in the same message so they run in parallel. Give each one this prompt (fill in the
-values):
+Launch all groups in the same message so they run in parallel. **Model:** if `models.checks` in the
+summary isn't `inherit`, pass it as the Agent tool's `model` (e.g. `sonnet`); if it is `inherit`, don't
+pass a model. Give each one this prompt (fill in the values):
 
 ```
 files (open each with Read; don't list folders):
@@ -79,7 +80,11 @@ Follow your instructions and reply with the JSON block only.
 ## 4. Verify
 
 Collect every runner's `findings`. Remove obvious duplicates (same file, overlapping lines, same
-problem): keep the higher severity. Then launch **`sukkal:verifier`** with:
+problem): keep the higher severity.
+
+If there are no candidates and no previous findings to classify, there's nothing to verify: skip the
+verifier and go to step 5. Otherwise launch **`sukkal:verifier`** (pass `models.verifier` as the
+Agent tool's `model` unless it is `inherit`) with:
 
 ```
 files (open each with Read; don't list folders):

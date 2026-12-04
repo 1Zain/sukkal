@@ -19,13 +19,21 @@ changes first; they apply to the next PRs.
 
 ## Profiles
 
-| Profile | Findings shown | Subagents | Main findings cap |
-|---|---|---|---|
-| `quick` | high confidence only | one for all checks | 3 |
-| `standard` | medium confidence and up | one per 3 checks | 5 |
-| `deep` | everything | one per check | 10 |
+| Profile | Findings shown | Subagents for the checks | Their model | Main findings cap |
+|---|---|---|---|---|
+| `quick` | high confidence only | one for all checks | Sonnet | 3 |
+| `standard` | medium confidence and up | one for a diff up to 200 lines, else one per 3 checks | Sonnet | 5 |
+| `deep` | everything | one per check | your session's model | 10 |
 
-Set `confidence`, `runners` or `max_comments` yourself to override a profile's value.
+Every finding is double-checked by the verifier, which runs on your session's model in all profiles.
+Set `confidence`, `runners`, `models` or `max_comments` yourself to override a profile's value.
+
+### What a review costs
+
+Each subagent starts fresh and loads its own instructions, so the number of subagents and their model
+decide most of the cost. That's why `standard` uses one subagent for small diffs and runs the checks on
+Sonnet, while the verifier, which decides what you see, stays on your model. For the most thorough
+review of a risky PR, use `--deep`. To run everything on your own model, set `models.checks: inherit`.
 
 ## All settings
 
@@ -41,7 +49,12 @@ tips: on                       # one-time hints, e.g. the setup tip in a repo th
 
 max_comments: 5                # main findings shown (others appear as one-liners)
 confidence: medium             # lowest confidence shown: low | medium | high
-runners: grouped               # single | grouped | per-check
+runners: auto                  # auto | single | grouped | per-check
+                               # auto: one subagent up to 200 changed lines, else groups of 3 checks
+
+models:                        # Claude model for each part of a review
+  checks: sonnet               # sonnet | opus | haiku | inherit (= your session's model)
+  verifier: inherit
 
 checks:                        # on/off per check; unlisted checks use their own default
   bugs: on

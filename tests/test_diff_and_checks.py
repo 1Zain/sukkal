@@ -199,6 +199,13 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(checks.group(run, "per-check"), [[n] for n in "abcdefg"])
         self.assertEqual(checks.group(run, "grouped"), [list("abc"), list("def"), ["g"]])
 
+    def test_auto_runners_use_one_subagent_for_small_diffs(self):
+        run = [{"name": n, "files": []} for n in "abcdefg"]
+        self.assertEqual(checks.group(run, "auto", 120), [list("abcdefg")])
+        self.assertEqual(checks.group(run, "auto", checks.SINGLE_RUNNER_LINES + 1),
+                         [list("abc"), list("def"), ["g"]])
+        self.assertEqual(checks.group([], "auto", 10), [])
+
 
 class RiskTests(unittest.TestCase):
     def test_small_change_is_low(self):

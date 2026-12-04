@@ -255,7 +255,7 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     has_rules = any(is_rule_doc(p) for p in repo_files)
     to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed, has_task=bool(meta.get("task")),
                                          muted=muted, has_rules=has_rules)
-    groups = checks.group(to_run, cfg.get("runners", "grouped"))
+    groups = checks.group(to_run, cfg.get("runners", "auto"), st["additions"] + st["deletions"])
     files_for = {c["name"]: c["files"] for c in to_run}
     groups_patch = []
     for names in groups:
@@ -271,7 +271,8 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     ctx.update({
         "repo": repo, "pr": number, "profile": cfg["profile"],
         "config": {k: cfg.get(k) for k in ("profile", "language", "max_comments", "confidence",
-                                            "runners", "task_tracker", "checks", "learning", "on_pass")},
+                                            "runners", "models", "task_tracker", "checks", "learning",
+                                            "on_pass")},
         "stats": st, "risk": assessment, "files": files, "skipped_files": skipped_files,
         "moved_code": diff.detect_moves(parsed),
         "checks": {"run": to_run, "skipped": skipped_checks, "groups": groups, "muted": muted},
@@ -425,6 +426,7 @@ def summary(ctx):
         "moved_code": ctx.get("moved_code", [])[:10],
         "checks_to_run": [c["name"] for c in ctx["checks"]["run"]],
         "groups": ctx["checks"]["groups"],
+        "models": ctx["config"].get("models") or config.models(None),
         "checks_skipped": ctx["checks"]["skipped"],
         "previous_findings": len((ctx.get("previous") or {}).get("findings", [])),
         "language": ctx["config"]["language"], "max_comments": ctx["config"]["max_comments"],
