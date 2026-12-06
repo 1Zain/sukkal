@@ -1,8 +1,10 @@
 """`sukkal` command line. The skills call it; people can run it too.
 
-Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor, scan.
+Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor, scan,
+fix-list.
 Commands that write to GitHub: post (pending review or summary comment), pass, setup-pr (a branch and a PR
-with the approved setup files). Local writes: save, feedback, init.
+with the approved setup files), reply ("Fixed in" on review threads), fix-pr (a branch and a PR into the
+author's branch). Local writes: save, feedback, init, suggest, fix-stage.
 """
 
 import argparse
@@ -10,7 +12,8 @@ import json
 import os
 import sys
 
-from . import __version__, checks, config, context, diff, gh, insights, paths, post, queue, scan, setup, state, yamlish
+from . import (__version__, checks, config, context, diff, fix, gh, insights, paths, post, queue, scan, setup,
+               state, yamlish)
 
 
 def out(data):
@@ -251,6 +254,48 @@ def cmd_setup_pr(args):
         sys.exit(f"sukkal: {err}")
 
 
+def cmd_fix_list(args):
+    repo, number = resolve_pr(args.pr or fix.current_pr(), args.repo)
+    out(fix.fix_list(repo, number))
+
+
+def cmd_reply(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    lang = args.lang or ((local_or_remote_config(repo).get("language") or {}).get("comments") or "en")
+    out(fix.reply(repo, number, args.selection, args.commit, lang=lang, dry_run=args.dry_run))
+
+
+def cmd_suggest(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    start = end = None
+    if args.lines:
+        low, _, high = args.lines.partition("-")
+        start, end = int(low), int(high or low)
+    text = None
+    if args.file:
+        with open(args.file, encoding="utf-8") as f:
+            text = f.read()
+    out(fix.suggest(repo, number, args.id, text, line=start, end_line=end, clear=args.clear))
+
+
+def cmd_fix_stage(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    out(fix.fix_stage(repo, number, args.paths))
+
+
+def cmd_fix_pr(args):
+    repo, number = resolve_pr(args.pr, args.repo)
+    result = fix.fix_pr(repo, number, findings=args.findings, branch=args.branch, title=args.title,
+                        note=args.note, dry_run=args.dry_run)
+    if result.get("dry_run"):
+        if result.get("warning"):
+            sys.stdout.write(f"Warning: {result['warning']}\n\n")
+        sys.stdout.write(f"Into {result['into']}: " + ", ".join(f["path"] for f in result["files"]) + "\n\n")
+        sys.stdout.write(result["diff"])
+        return
+    out(result)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="sukkal", description="Sukkal — the team lead's vizier.")
     parser.add_argument("--version", action="version", version=f"sukkal {__version__}")
@@ -354,6 +399,45 @@ def build_parser():
     p.add_argument("--dry-run", action="store_true", help="build the commit but don't push or open the PR")
     p.set_defaults(func=cmd_setup_pr)
 
+    p = sub.add_parser("fix-list", help="open review comments on your PR, numbered, to fix (read-only)")
+    p.add_argument("pr", nargs="?", help="default: the PR of the branch checked out here")
+    p.add_argument("--repo")
+    p.set_defaults(func=cmd_fix_list)
+
+    p = sub.add_parser("reply", help="reply 'Fixed in <commit>' on review threads (writes to GitHub)")
+    p.add_argument("pr")
+    p.add_argument("selection", help="numbers from fix-list, e.g. 1,3 or all")
+    p.add_argument("--commit", required=True, help="the pushed commit with the fix")
+    p.add_argument("--repo")
+    p.add_argument("--lang", help="reply language, e.g. en or ar (default: language.comments)")
+    p.add_argument("--dry-run", action="store_true", help="show what would be sent")
+    p.set_defaults(func=cmd_reply)
+
+    p = sub.add_parser("suggest", help="add a committable suggestion to a saved finding")
+    p.add_argument("pr")
+    p.add_argument("id", type=int, help="the finding's number")
+    p.add_argument("--file", help="file with the replacement code")
+    p.add_argument("--clear", action="store_true", help="remove the finding's suggestion")
+    p.add_argument("--lines", help="lines it replaces, e.g. 40-42 (default: the finding's)")
+    p.add_argument("--repo")
+    p.set_defaults(func=cmd_suggest)
+
+    p = sub.add_parser("fix-stage", help="copy files at the PR's head into SUKKAL_HOME to write a fix in")
+    p.add_argument("pr")
+    p.add_argument("paths", nargs="+")
+    p.add_argument("--repo")
+    p.set_defaults(func=cmd_fix_stage)
+
+    p = sub.add_parser("fix-pr", help="open a PR with the staged fix into the author's branch (writes to GitHub)")
+    p.add_argument("pr")
+    p.add_argument("--repo")
+    p.add_argument("--findings", help="the findings it fixes, e.g. 2,3 (listed in the PR)")
+    p.add_argument("--branch", help=f"branch name (default: {fix.FIX_BRANCH.format(pr='<pr>')})")
+    p.add_argument("--title")
+    p.add_argument("--note", help="one more line for the PR description")
+    p.add_argument("--dry-run", action="store_true", help="show the diff; push nothing")
+    p.set_defaults(func=cmd_fix_pr)
+
     p = sub.add_parser("init", help="add Sukkal's templates to this repo")
     p.add_argument("--force", action="store_true", help="overwrite existing files")
     p.set_defaults(func=cmd_init)
@@ -363,8 +447,8 @@ def build_parser():
     return parser
 
 
-KNOWN_ERRORS = (gh.GhError, config.FlagError, context.ContextError, post.PostError, yamlish.YamlError,
-                ValueError, RuntimeError, OSError)
+KNOWN_ERRORS = (gh.GhError, config.FlagError, context.ContextError, post.PostError, fix.FixError,
+                yamlish.YamlError, ValueError, RuntimeError, OSError)
 
 
 PASSTHROUGH = {"context": cmd_context, "config": cmd_config}

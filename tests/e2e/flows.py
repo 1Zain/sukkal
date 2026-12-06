@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interactive e2e flows driven step by step: re-review (G), author self-check (J), rule mining (H4),
-your own PR (O), smart setup (S).
+your own PR (O), smart setup (S), the fix loop (F).
 
-Usage: flows.py rereview | self | rules | own | setup [new]
+Usage: flows.py rereview | self | rules | own | setup [new] | fix [keep]
 Writes tests/e2e/results/flow-<name>.json with every step's outcome.
 """
 
@@ -366,6 +366,363 @@ def rules():
     log.append({"rules_output": out.get("result", "")[:6000]})
 
 
+# ---------------------------------------------------------------- the fix loop (Phase 10)
+
+WISHLIST = {
+    "api/wishlist.py": '''"""Wishlist routes."""
+import logging
+
+from api.auth import require_user
+from db.repo import WishlistRepo
+from utils.money import format_cents
+
+log = logging.getLogger(__name__)
+MAX_ITEMS = 50
+
+
+@require_user
+def add_item(request, user):
+    product_id = int(request.json["product_id"])
+    items = WishlistRepo.for_user(user.id)
+    if len(items) > MAX_ITEMS:
+        return {"error": "wishlist full"}, 400
+    WishlistRepo.add(user.id, product_id)
+    log.info("wishlist item added by %s", user.email)
+    return {"ok": True}
+
+
+@require_user
+def remove_item(request, user, item_id):
+    WishlistRepo.remove(item_id)
+    return {"ok": True}
+
+
+@require_user
+def wishlist_summary(request, user):
+    items = WishlistRepo.for_user(user.id)
+    total = sum(i.price_cents for i in items)
+    average = total // len(items)
+    return {"count": len(items), "total": format_cents(total), "average": format_cents(average)}
+''',
+    "tests/test_wishlist.py": '''from types import SimpleNamespace
+
+from api import wishlist
+
+
+def test_summary_totals_prices(monkeypatch):
+    items = [SimpleNamespace(price_cents=500), SimpleNamespace(price_cents=300)]
+    monkeypatch.setattr(wishlist.WishlistRepo, "for_user", staticmethod(lambda user_id: items))
+    result = wishlist.wishlist_summary.__wrapped__(None, SimpleNamespace(id=7))
+    assert result["count"] == 2
+''',
+}
+WISHLIST_REPO = '''
+
+class WishlistRepo:
+    @staticmethod
+    def for_user(user_id):
+        return db.all(f"SELECT * FROM wishlist WHERE user_id = {user_id}")
+
+    @staticmethod
+    def add(user_id, product_id):
+        db.execute("INSERT INTO wishlist (user_id, product_id) VALUES (%s, %s)", (user_id, product_id))
+
+    @staticmethod
+    def remove(item_id):
+        db.execute("DELETE FROM wishlist WHERE id = %s", (item_id,))
+'''
+GIFT_CARDS = {
+    "services/gift_cards.py": '''"""Gift cards: redeem part of a card's balance at checkout."""
+import logging
+
+from db.repo import GiftCardRepo
+from utils.dates import utc_now
+
+log = logging.getLogger(__name__)
+
+
+def redeem(user, code, amount_cents):
+    card = GiftCardRepo.by_code(code)
+    if card is None:
+        raise ValueError("unknown gift card")
+    if card.expires_at > utc_now():
+        raise ValueError("gift card expired")
+    amount_cents = min(amount_cents, card.balance_cents)
+    GiftCardRepo.set_balance(card.id, card.balance_cents - amount_cents)
+    log.info("gift card %s redeemed by user %s", code, user.id)
+    return amount_cents
+''',
+    "tests/test_gift_cards.py": '''from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+from services import gift_cards
+
+
+def test_redeem_caps_at_the_balance(monkeypatch):
+    card = SimpleNamespace(id=1, balance_cents=500, expires_at=datetime.now(timezone.utc) - timedelta(days=1))
+    monkeypatch.setattr(gift_cards.GiftCardRepo, "by_code", staticmethod(lambda code: card))
+    monkeypatch.setattr(gift_cards.GiftCardRepo, "set_balance", staticmethod(lambda card_id, cents: None))
+    assert gift_cards.redeem(SimpleNamespace(id=7), "GC-1", 900) == 500
+''',
+}
+GIFT_CARD_REPO = '''
+
+class GiftCardRepo:
+    @staticmethod
+    def by_code(code):
+        return db.one("SELECT * FROM gift_cards WHERE code = %s", (code,))
+
+    @staticmethod
+    def set_balance(card_id, balance_cents):
+        db.execute("UPDATE gift_cards SET balance_cents = %s WHERE id = %s", (balance_cents, card_id))
+'''
+COUPONS = {
+    "services/coupons.py": '''"""Coupons: percentage discounts on an order."""
+import logging
+
+from db.repo import CouponRepo
+
+log = logging.getLogger(__name__)
+
+
+def discount_cents(subtotal_cents, percent):
+    return subtotal_cents * percent / 100
+
+
+def apply_coupon(user, code, subtotal_cents):
+    coupon = CouponRepo.by_code(code)
+    if coupon is None or coupon.uses >= coupon.max_uses:
+        return 0
+    CouponRepo.count_use(coupon.id)
+    log.info("coupon %s used by %s", coupon.id, user.email)
+    return discount_cents(subtotal_cents, coupon.percent)
+''',
+    "tests/test_coupons.py": '''from types import SimpleNamespace
+
+from services import coupons
+
+
+def test_apply_coupon_gives_the_discount(monkeypatch):
+    coupon = SimpleNamespace(id=1, uses=0, max_uses=5, percent=10)
+    monkeypatch.setattr(coupons.CouponRepo, "by_code", staticmethod(lambda code: coupon))
+    monkeypatch.setattr(coupons.CouponRepo, "count_use", staticmethod(lambda coupon_id: None))
+    assert coupons.apply_coupon(SimpleNamespace(id=7, email="a@b.c"), "SAVE10", 2000) == 200
+
+
+def test_used_up_coupon_gives_nothing(monkeypatch):
+    coupon = SimpleNamespace(id=1, uses=5, max_uses=5, percent=10)
+    monkeypatch.setattr(coupons.CouponRepo, "by_code", staticmethod(lambda code: coupon))
+    assert coupons.apply_coupon(SimpleNamespace(id=7, email="a@b.c"), "SAVE10", 2000) == 0
+''',
+}
+COUPON_REPO = '''
+
+class CouponRepo:
+    @staticmethod
+    def by_code(code):
+        return db.one(f"SELECT * FROM coupons WHERE code = '{code}'")
+
+    @staticmethod
+    def count_use(coupon_id):
+        db.execute("UPDATE coupons SET uses = uses + 1 WHERE id = %s", (coupon_id,))
+'''
+DEV_TOOLS = ["Bash(sukkal fix-list)", "Bash(sukkal fix-list *)", "Bash(sukkal reply *)", "Bash(sukkal context *)",
+             "Bash(sukkal file *)", "Bash(sukkal show *)", "Bash(git status)", "Bash(git status *)", "Bash(git diff)",
+             "Bash(git diff *)", "Bash(git log *)", "Bash(git show *)", "Bash(git add *)", "Bash(git commit *)",
+             "Read", "Grep", "Glob", "Edit", "Write"]
+LEAD_TOOLS = ALLOWED + ["Bash(sukkal post *)", "Bash(sukkal suggest *)", "Bash(sukkal fix-stage *)",
+                        "Bash(sukkal fix-pr *)", "Edit"]
+
+
+def open_pr(base, branch, files, repo_extra, title):
+    """A new sandbox PR from main with the given files, opened under the tester's account."""
+    path = clone(base, branch.replace("/", "-"))
+    sh(["git", "switch", "-q", "-c", branch], cwd=path)
+    for name, text in files.items():
+        build_sandbox.write(path, name, text)
+    with open(os.path.join(path, "db", "repo.py"), "a") as f:
+        f.write(repo_extra)
+    sh(["git", "add", "-A"], cwd=path)
+    sh(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", title], cwd=path)
+    sh(["git", "push", "-q", "-u", "origin", branch], cwd=path)
+    code, out, err = sh(["gh", "pr", "create", "-R", REPO, "--base", "main", "--head", branch, "--title", title,
+                         "--body", "e2e: the fix loop"], cwd=path)
+    return int(out.strip().rsplit("/", 1)[-1]) if code == 0 else None, path
+
+
+def threads(pr):
+    owner, name = REPO.split("/")
+    data = gh_json(["api", "graphql", "-f", "query=query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n)"
+                    "{pullRequest(number:$p){reviewThreads(first:100){nodes{isResolved path line startLine "
+                    "comments(first:20){nodes{body}}}}}}}", "-f", f"o={owner}", "-f", f"n={name}", "-F", f"p={pr}"])
+    return data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
+
+
+def submit_pending(pr):
+    """The lead submits the pending review Sukkal created (what they'd do on GitHub)."""
+    for review in gh_json(["api", f"repos/{REPO}/pulls/{pr}/reviews"]) or []:
+        if review["state"] == "PENDING":
+            sh(["gh", "api", "-X", "POST", f"repos/{REPO}/pulls/{pr}/reviews/{review['id']}/events",
+                "-f", "event=COMMENT"])
+            return True
+    return False
+
+
+def remote_head(branch):
+    code, out, _ = sh(["git", "ls-remote", f"https://github.com/{REPO}.git", f"refs/heads/{branch}"])
+    return out.split()[0] if out.strip() else None
+
+
+def fixed_count(home, pr, posted):
+    run = latest(home, pr) or {}
+    carried = {c["fp"]: c["status"] for c in run.get("carried", [])}
+    return sum(1 for f in posted if carried.get(f["fp"]) == "fixed"), run.get("mode"), carried
+
+
+def apply_suggestions(path, pr):
+    """What "Commit suggestions" on GitHub does: replace each suggested range at the head."""
+    edits = []
+    for t in threads(pr):
+        body = t["comments"]["nodes"][0]["body"]
+        m = re.search(r"```suggestion[^\n]*\n(.*?)```", body, re.S)
+        if m and not t["isResolved"] and t["line"]:
+            edits.append((t["path"], t["startLine"] or t["line"], t["line"], m.group(1)))
+    for file_path, start, end, text in sorted(edits, key=lambda e: (e[0], -e[1])):
+        full = os.path.join(path, file_path)
+        lines = open(full).read().splitlines(True)
+        lines[start - 1:end] = text.splitlines(True)
+        open(full, "w").write("".join(lines))
+    return len(edits)
+
+
+def fix_flow(keep=None, only=None):
+    base = os.path.join(RESULTS, "home", "flow-fix")
+    sh(["rm", "-rf", base])
+    os.makedirs(base)
+    lead, dev = os.path.join(base, "lead"), os.path.join(base, "dev")
+    os.makedirs(lead)
+    os.makedirs(dev)
+    total_fixed, opened = 0, []
+
+    if only in (None, "F1"):
+        total_fixed += developer_fix(base, lead, dev, opened)
+    if only in (None, "F2"):
+        total_fixed += lead_fix(base, lead, opened)
+    if only in (None, "F3"):
+        total_fixed += lead_fix(base, lead, opened, "F3", COUPONS, COUPON_REPO, "Coupons")
+    step(f"F exit: 10 findings fixed and marked fixed{f' ({only} only)' if only else ''}",
+         total_fixed >= 10 if not only else total_fixed > 0, f"{total_fixed} fixed")
+    if keep != "keep":
+        for branch, pr in opened:
+            if pr:
+                sh(["gh", "pr", "close", str(pr), "-R", REPO, "--delete-branch"])
+
+
+def developer_fix(base, lead, dev, opened):
+    """F1 — the developer fixes the lead's posted findings with /sukkal:fix."""
+    pr1, work = open_pr(base, "e2e/F1", WISHLIST, WISHLIST_REPO, "Wishlist")
+    opened.append(("e2e/F1", pr1))
+    claude(f"/sukkal:review {REPO}#{pr1} --reviewer", lead)
+    run1 = latest(lead, pr1)
+    step("F1 lead review found the planted bugs", run1 and len(run1["findings"]) >= 4,
+         f"{len(run1['findings']) if run1 else 0}: " + "; ".join(f["title"] for f in (run1 or {}).get("findings", [])))
+    if not run1:
+        return 0
+    code, _, err = sukkal(["post", str(pr1), "all", "--repo", REPO], lead)
+    step("F1 lead posted them and submitted the review", code == 0 and submit_pending(pr1), err[-200:])
+    posted1 = latest(lead, pr1)["findings"]
+    with_suggestion = sum(1 for f in posted1 if f.get("suggestion"))
+    log.append({"F1_suggestions": f"{with_suggestion}/{len(posted1)}"})
+
+    before = sh(["git", "rev-parse", "HEAD"], cwd=work)[1].strip()
+    out = claude_in(work, "/sukkal:fix", dev, DEV_TOOLS)
+    text, sid = out.get("result", ""), out.get("session_id")
+    step("F1 /sukkal:fix lists the open review comments", "Which should I fix" in text and str(len(posted1)) in text,
+         text[:300])
+    out = claude_in(work, "all", dev, DEV_TOOLS, resume=sid)
+    text = out.get("result", "")
+    changed = sh(["git", "status", "--porcelain"], cwd=work)[1].strip()
+    head_now = sh(["git", "rev-parse", "HEAD"], cwd=work)[1].strip()
+    step("F1 fixes shown, asks before committing", "Commit these fixes?" in text and changed and head_now == before,
+         text[-300:])
+    out = claude_in(work, "yes", dev, DEV_TOOLS, resume=out.get("session_id") or sid)
+    text = out.get("result", "")
+    commits = sh(["git", "rev-list", "--count", f"{before}..HEAD"], cwd=work)[1].strip()
+    fix_sha = sh(["git", "rev-parse", "HEAD"], cwd=work)[1].strip()
+    step("F1 committed after the yes, didn't push", commits == "1" and remote_head("e2e/F1") == before,
+         f"commits={commits} remote={str(remote_head('e2e/F1'))[:7]}")
+    step("F1 no Co-Authored-By line in the commit",
+         "Co-Authored-By" not in sh(["git", "log", "-1", "--format=%B"], cwd=work)[1])
+    sh(["git", "push", "-q", "origin", "e2e/F1"], cwd=work)
+    out = claude_in(work, "I pushed. Reply on the threads you fixed.", dev, DEV_TOOLS,
+                    resume=out.get("session_id") or sid)
+    text = out.get("result", "")
+    replies = lambda: sum(1 for t in threads(pr1) for c in t["comments"]["nodes"][1:] if "sukkal:fixed" in c["body"])  # noqa: E731
+    step("F1 shows the replies and asks first", "Post these replies?" in text and replies() == 0, text[-300:])
+    out = claude_in(work, "yes", dev, DEV_TOOLS, resume=out.get("session_id") or sid)
+    posted_replies = replies()
+    step("F1 replied 'Fixed in' on the threads", posted_replies >= len(posted1) - 1,
+         f"{posted_replies} replies for {len(posted1)} threads")
+    claude(f"/sukkal:review {REPO}#{pr1} --reviewer", lead)
+    fixed, mode, carried = fixed_count(lead, pr1, posted1)
+    step("F1 the re-review marks them fixed", mode == "incremental" and fixed >= len(posted1) - 1,
+         f"{fixed}/{len(posted1)} fixed ({mode}) {carried}")
+    log.append({"F1_fix_commit": fix_sha[:7], "F1_diff": sh(["git", "show", "--stat", "HEAD"], cwd=work)[1][:2000]})
+    return fixed
+
+
+def lead_fix(base, lead, opened, name="F2", files=GIFT_CARDS, repo_extra=GIFT_CARD_REPO,
+             title="Gift card redemption"):
+    """F2/F3 — the lead asks Sukkal to fix the findings for the author."""
+    branch = f"e2e/{name}"
+    pr2, work2 = open_pr(base, branch, files, repo_extra, title)
+    opened.append((branch, pr2))
+    head2 = remote_head(branch)
+    out = claude_in(SANDBOX, f"/sukkal:review {REPO}#{pr2} --reviewer", lead, LEAD_TOOLS)
+    run2 = latest(lead, pr2)
+    step(f"{name} lead review found the planted bugs", run2 and len(run2["findings"]) >= 3,
+         f"{len(run2['findings']) if run2 else 0}: " + "; ".join(f["title"] for f in (run2 or {}).get("findings", [])))
+    if not run2:
+        return 0
+    out = claude_in(SANDBOX, "Post all of them, and fix all of them for me.", lead, LEAD_TOOLS,
+                    resume=out.get("session_id"))
+    text = out.get("result", "")
+    fix_branches = lambda: [b for b in gh_json(["api", f"repos/{REPO}/branches?per_page=100"]) if b["name"].startswith(f"sukkal/fix-{pr2}")]  # noqa: E731
+    pending = lambda: any(r["state"] == "PENDING" for r in gh_json(["api", f"repos/{REPO}/pulls/{pr2}/reviews"]) or [])  # noqa: E731
+    asked = not pending() and "?" in text
+    step(f"{name} asks before opening a fix PR (or needs none)", not fix_branches() if asked else True, text[-300:])
+    for _ in range(2):
+        if pending():
+            break
+        out = claude_in(SANDBOX, "yes", lead, LEAD_TOOLS, resume=out.get("session_id"))
+        text = out.get("result", "")
+    branches = fix_branches()
+    fix_prs = gh_json(["pr", "list", "-R", REPO, "--base", branch, "--json", "number,headRefName,url"]) or []
+    step(f"{name} the author's branch wasn't pushed to", remote_head(branch) == head2)
+    submitted = submit_pending(pr2)
+    run2b = latest(lead, pr2)
+    suggested = [f for f in run2b["findings"] if f.get("suggestion")]
+    step(f"{name} findings posted with a ready fix", submitted and (suggested or fix_prs),
+         f"{len(suggested)} suggestions, fix PRs: {[p['url'] for p in fix_prs]}")
+    if asked:
+        step(f"{name} the fix PR goes into the author's branch", fix_prs and branches, str(fix_prs))
+    # The author accepts: commits the suggestions and merges the fix PR.
+    sh(["git", "pull", "-q", "--ff-only"], cwd=work2)
+    applied = apply_suggestions(work2, pr2)
+    if applied:
+        sh(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "Apply review suggestions"], cwd=work2)
+        sh(["git", "push", "-q", "origin", branch], cwd=work2)
+    for p in fix_prs:
+        code, _, err = sh(["gh", "pr", "merge", str(p["number"]), "-R", REPO, "--merge", "--delete-branch"])
+        step(f"{name} author merges fix PR #{p['number']}", code == 0, err[-200:])
+    claude(f"/sukkal:review {REPO}#{pr2} --reviewer", lead)
+    fixed, mode, carried = fixed_count(lead, pr2, run2b["findings"])
+    step(f"{name} the re-review marks them fixed", fixed >= len(run2b["findings"]) - 1,
+         f"{fixed}/{len(run2b['findings'])} fixed ({mode}), {applied} suggestions applied {carried}")
+    log.append({f"{name}_briefing": text[-3000:]})
+    return fixed
+
+
 def added_lines(patch):
     import re
     new_no, lines = 0, []
@@ -383,8 +740,9 @@ def added_lines(patch):
 
 if __name__ == "__main__":
     name = sys.argv[1]
-    flows = {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr, "setup": setup_flow}
-    flows[name](*sys.argv[2:3])
+    flows = {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr, "setup": setup_flow,
+             "fix": fix_flow}
+    flows[name](*sys.argv[2:])
     with open(os.path.join(RESULTS, f"flow-{name}.json"), "w") as f:
         json.dump(log, f, indent=2, ensure_ascii=False)
     print(f"\n{sum(1 for s in log if s.get('ok'))}/{sum(1 for s in log if 'ok' in s)} steps passed")

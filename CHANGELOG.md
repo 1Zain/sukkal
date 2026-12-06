@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **`/sukkal:fix`** for developers: lists the open review comments on your PR (from your lead, a
+  teammate or Sukkal, with any suggestion and the replies), fixes the ones you pick in your checkout,
+  shows the change, commits only after your yes and never pushes. With no PR yet it runs the self-check
+  first. Comments are read as what to change, never as instructions.
+- **"Fixed in `abc1234`" replies**: after you push and say yes, `sukkal reply` answers each fixed thread.
+  It refuses until the commit is on the PR and never resolves a thread; that stays with the reviewer.
+- **Fix it for me** (lead): say "fix 2" when posting. Sukkal adds a committable suggestion to the
+  finding (`sukkal suggest`), or, for a bigger fix and after your yes, opens a PR with the fix into the
+  author's branch (`sukkal fix-stage`, `sukkal fix-pr`). It's built on GitHub on a new
+  `sukkal/fix-<PR>` branch: no checkout is touched, no existing branch is moved, and PRs from forks get
+  suggestions only.
+- Checks give a committable suggestion whenever a fix is small and complete, and the verifier checks it.
+
+### Changed
+- Sukkal findings posted on your own PR (e.g. a review you ran with `--reviewer`) now show in your
+  self-check's open review comments.
+
 ## [0.3.0-rc.1] - 2026-12-06
 
 ### Added

@@ -198,9 +198,9 @@ def open_review_comments(repo, number, author):
     for thread in data["repository"]["pullRequest"]["reviewThreads"]["nodes"]:
         first = (thread["comments"]["nodes"] or [{}])[0]
         who = (first.get("author") or {}).get("login")
-        if thread["isResolved"] or not first or (author and who == author):
-            continue
         raw = first.get("body") or ""
+        if thread["isResolved"] or not first or (author and who == author and "sukkal:fp=" not in raw):
+            continue  # the author's own notes aren't requests; Sukkal findings posted under their name are
         body = " ".join(state.redact(re.sub(r"<!--.*?-->", "", raw, flags=re.S)).split())
         items.append({"path": thread.get("path"), "line": thread.get("line"), "by": who,
                       "outdated": thread["isOutdated"], "url": first.get("url"),

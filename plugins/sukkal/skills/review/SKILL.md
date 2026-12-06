@@ -2,7 +2,7 @@
 name: review
 description: Review a GitHub pull request for a team lead — a briefing first (what, risk, where to start), then a few verified findings with file:line evidence. Nothing is posted until the lead picks findings. On a PR you wrote, it becomes a self-check that posts nothing. Use when asked to review a PR.
 argument-hint: "<PR number or URL> [--quick|--deep] [--only a,b] [--skip a,b] [--task ID] [--lang xx] [--full] [--auto] [--author|--reviewer]"
-allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob Edit(~/.sukkal/**)
+allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(sukkal suggest *) Bash(sukkal fix-stage *) Bash(sukkal fix-pr *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob Write(~/.sukkal/**) Edit(~/.sukkal/**)
 ---
 
 # Sukkal review
@@ -85,6 +85,7 @@ Check that the ids in the output match your numbering.
 Show the briefing from the pipeline. If there are findings, end with exactly one question:
 
 > Which findings should I post as a draft review on GitHub? Reply with numbers (e.g. `1,3`), `all`, or `none`.
+> Add "fix 3" to hand the author a ready fix for one.
 
 ### When the review passes
 
@@ -112,6 +113,9 @@ the review passed with optional suggestions. If a later review of the same PR fi
     with `--replace-pending`.
   - "new commits since this review": offer to review again (`/sukkal:review <pr>`).
   - Never add `--event` (submit / approve / request changes) unless the lead explicitly asks for it.
+- **"fix N for me"** (with or without numbers to post): read
+  `${CLAUDE_PLUGIN_ROOT}/skills/review/fix-for-me.md` and follow it. It adds a committable suggestion
+  to the finding or, after the lead's yes, opens a fix PR into the author's branch; then post as above.
 - **`none`**: fine — nothing is posted.
 - **"N was wrong / not useful"**: run `sukkal feedback <pr> --repo <repo> N:down` so Sukkal learns.
   "N was useful" → `N:up`.

@@ -28,7 +28,7 @@ class PostError(RuntimeError):
     pass
 
 
-def parse_selection(text, findings):
+def parse_selection(text, findings, what="finding"):
     ids = {f["id"] for f in findings}
     text = (text or "").strip().lower()
     if text in ("all", "*"):
@@ -46,7 +46,8 @@ def parse_selection(text, findings):
             chosen.add(int(part))
     missing = sorted(chosen - ids)
     if missing:
-        raise PostError(f"no finding numbered {', '.join(map(str, missing))} in the last review")
+        where = "in the last review" if what == "finding" else "in the list"
+        raise PostError(f"no {what} numbered {', '.join(map(str, missing))} {where}")
     return sorted(chosen)
 
 

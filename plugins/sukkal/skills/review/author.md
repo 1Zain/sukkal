@@ -60,6 +60,7 @@ Skipped checks: <name — reason>, …
     (`git diff --stat` and the key lines).
   - Then ask "Commit these fixes?" and commit only after a yes, with a short message saying what was
     fixed, following the repo's commit style. **Never push.**
+- If there are open review comments, add: "To fix the review comments too, run `/sukkal:fix`."
 - If `fix_here` is false (the PR's branch isn't checked out here), end with:
   "To fix these here, check out `<head>` and run `/sukkal:self`."
 - If everything is fixed or there was nothing: "✅ Ready for review." and nothing else.

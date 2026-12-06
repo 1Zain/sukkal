@@ -36,6 +36,9 @@ def _write(path, data):
     os.replace(tmp, path)
 
 
+read_json, write_json = _read, _write
+
+
 def pr_file(repo, pr):
     return os.path.join(paths.repo_state_dir(repo), f"pr-{pr}.json")
 
@@ -238,6 +241,19 @@ def finding_status(runs):
 def open_findings(runs):
     """Findings still in the code as far as Sukkal knows, including ones from earlier reviews."""
     return [entry for entry in finding_status(runs).values() if entry["status"] in OPEN]
+
+
+def update_finding(repo, pr, finding_id, changes):
+    """Change fields of a finding in the latest run, e.g. a suggestion the lead asked for."""
+    data = load_pr(repo, pr)
+    if not data["runs"]:
+        return None
+    for finding in data["runs"][-1]["findings"]:
+        if finding["id"] == finding_id:
+            finding.update(changes)
+            _write(pr_file(repo, pr), data)
+            return finding
+    return None
 
 
 def mark_posted(repo, pr, ids, review):

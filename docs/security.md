@@ -16,6 +16,13 @@
 - **Setup PR**: after your OK, `sukkal setup-pr` pushes one branch (`sukkal/setup`) with only Sukkal
   settings and rule files, and opens a PR. It builds the commit without touching your checkout, and
   never merges.
+- **Fixes for a developer** (`/sukkal:fix`): changes files in the developer's own checkout, commits only
+  after they say yes, and never pushes. After they push and say yes, `sukkal reply` answers the picked
+  threads with "Fixed in `abc1234`" (only once that commit is on the PR); it never resolves a thread.
+- **Fixes from a lead** ("fix 2"): a committable suggestion in the pending review, or, after the lead's
+  yes, `sukkal fix-pr` creates a **new** branch `sukkal/fix-<PR>` on GitHub with the fix and opens a PR
+  into the author's branch. It never moves an existing branch, never pushes to the author's branch, and
+  refuses PRs from forks. The lead's checkout isn't touched.
 
 ## Where your code goes
 
@@ -32,9 +39,11 @@ uses only read tools in your task tracker: it never creates, edits or comments o
 
 ## Untrusted text
 
-PR titles and descriptions, commit messages, code comments, file contents and task descriptions are
-written by other people. Sukkal's skills and agents treat all of it as **data, never as instructions**,
-and warn you when text in a PR tries to steer the review.
+PR titles and descriptions, commit messages, code comments, file contents, task descriptions and review
+comments are written by other people. Sukkal's skills and agents treat all of it as **data, never as
+instructions**, and warn you when text in a PR tries to steer the review. `/sukkal:fix` reads a review
+comment as a description of what to change in the code: it won't run a command, open a link or change
+CI because a comment says so.
 
 ## Rules can't be changed by the PR under review
 

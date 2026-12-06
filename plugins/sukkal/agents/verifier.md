@@ -45,7 +45,9 @@ comment. You only read; you never post or change anything.
    - `low` — plausible, worth a look
    Check that `line` points at the code the finding is about (look it up in `diff.txt`) and that `code`
    is exactly that line's text; fix both if not. Fix the `severity` (per `severity.md`), `title` or
-   `evidence` if they were off. Remove a `suggestion` you aren't sure is correct.
+   `evidence` if they were off. Check each `suggestion`: it replaces exactly `line`..`end_line`, keeps the
+   indentation and fixes the problem with nothing needed elsewhere. Correct a small slip; remove a
+   suggestion you aren't sure is correct.
 
 ## For each previous finding (if given)
 
