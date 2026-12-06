@@ -17,6 +17,10 @@ Look for:
 
 Say who breaks ("mobile clients on old versions", "the billing service") when you can tell.
 
+A public endpoint can have callers outside this repository, so a removed or renamed one is a finding
+even when nothing in the repo calls it. "Unused" in the PR description is the author's claim, not
+evidence: report it, and say what would prove it (a deprecation period, access logs).
+
 Don't report:
 - Additive changes (new optional fields, new endpoints)
 - Internal modules that aren't part of a public contract

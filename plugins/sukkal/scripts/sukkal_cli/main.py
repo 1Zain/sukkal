@@ -3,13 +3,14 @@
 Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor, scan,
 fix-list.
 Commands that write to GitHub: post (pending review or summary comment), pass, setup-pr (a branch and a PR
-with the approved setup files), reply ("Fixed in" on review threads), fix-pr (a branch and a PR into the
+with the approved setup files), rule-pr (a PR adding one line to REVIEW.md), reply ("Fixed in" on review threads), fix-pr (a branch and a PR into the
 author's branch). Local writes: save, feedback, init, suggest, fix-stage.
 """
 
 import argparse
 import json
 import os
+import re
 import sys
 
 from . import (__version__, checks, config, context, diff, fix, gh, insights, paths, post, queue, scan, setup,
@@ -101,7 +102,9 @@ def cmd_save(args):
         sys.exit("sukkal: this was a check of your own work, so nothing is saved. To review your own PR as "
                  "a reviewer, run the review with --reviewer.")
     run = state.save_run(repo, number, data)
+    propose = sorted(c for c, row in state.dismissal_reasons(repo).items() if row["propose"])
     out({"saved": len(run["findings"]), "repo": repo, "pr": number, "lines_corrected": run["lines_corrected"],
+         **({"propose_rule_for": propose} if propose else {}),
          "findings": [dict({"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"],
                             "where": f"{f['path']}:{f.get('line')}"},
                            **({"line_reported": f["line_reported"]} if "line_reported" in f else {}))
@@ -172,6 +175,15 @@ def cmd_feedback(args):
             sys.exit("sukkal: usage: sukkal feedback reset <check>")
         out({"reset": items[1], "events_removed": state.reset_check(repo, items[1])})
         return
+    if items and items[0] == "reasons":
+        out({"repo": repo, "propose_after": state.PROPOSE_AFTER, "checks": state.dismissal_reasons(repo)})
+        return
+    if items and items[0] == "proposed":
+        if len(items) != 3 or items[2] not in ("yes", "no"):
+            sys.exit("sukkal: usage: sukkal feedback proposed <check> yes|no")
+        state.record_proposal(repo, items[1], items[2], line=args.note)
+        out({"recorded": {"check": items[1], "answer": items[2]}})
+        return
     if len(items) < 2:
         sys.exit("sukkal: usage: sukkal feedback <PR> 1:up 2:down 3:fixed  (or: stats, reset <check>)")
     pr_repo, number = resolve_pr(items[0], repo)
@@ -179,14 +191,20 @@ def cmd_feedback(args):
     if not run:
         sys.exit(f"sukkal: no saved review for {pr_repo}#{number}")
     by_id = {f["id"]: f for f in run["findings"]}
+    ratings = [i for i in items[1:] if re.fullmatch(r"\d+(:[a-z]+)?", i)]
+    note = args.note or " ".join(i for i in items[1:] if i not in ratings).strip() or None
+    if not ratings:
+        sys.exit("sukkal: which findings? e.g. `sukkal feedback 12 2:down \"we allow this in scripts\"`")
     recorded = []
-    for item in items[1:]:
+    for item in ratings:
         ident, _, signal = item.partition(":")
-        if not ident.isdigit() or int(ident) not in by_id:
+        if int(ident) not in by_id:
             sys.exit(f"sukkal: no finding {ident} in the last review")
-        state.record(pr_repo, number, [by_id[int(ident)]], signal or "up", note=args.note)
+        state.record(pr_repo, number, [by_id[int(ident)]], signal or "up", note=note)
         recorded.append({"id": int(ident), "signal": signal or "up"})
-    out({"recorded": recorded, "muted_now": state.muted_checks(pr_repo, cfg)})
+    reasons = state.dismissal_reasons(pr_repo)
+    out({"recorded": recorded, "note": note, "muted_now": state.muted_checks(pr_repo, cfg),
+         "propose_rule_for": sorted(c for c, row in reasons.items() if row["propose"])})
 
 
 def cmd_insights(args):
@@ -237,6 +255,18 @@ def cmd_doctor(_args):
         problems += status != "ok"
         print(("✔ " if status == "ok" else "✘ ") + message)
     sys.exit(1 if problems else 0)
+
+
+def cmd_rule_pr(args):
+    try:
+        reasons = [r["note"] for r in state.dismissal_reasons(gh.current_repo()).get(args.check or "", {})
+                   .get("reasons", [])]
+        result = setup.rule_pr(args.line, section=args.section, reasons=reasons, dry_run=args.dry_run)
+    except (setup.SetupError, RuntimeError) as err:
+        sys.exit(f"sukkal: {err}")
+    if args.check and not args.dry_run and result.get("pr_url"):
+        state.record_proposal(gh.current_repo(), args.check, "yes", line=args.line)
+    out(result)
 
 
 def cmd_scan(args):
@@ -358,7 +388,8 @@ def build_parser():
     p.add_argument("--slack", action="store_true", help="send the digest to $SUKKAL_SLACK_WEBHOOK")
     p.set_defaults(func=cmd_queue)
 
-    p = sub.add_parser("feedback", help="rate findings: <PR> 1:up 2:down 3:fixed | stats | reset <check>")
+    p = sub.add_parser("feedback", help="rate findings: <PR> 1:up 2:down \"why\" | stats | reasons | "
+                                        "proposed <check> yes|no | reset <check>")
     p.add_argument("items", nargs="*")
     p.add_argument("--repo")
     p.add_argument("--note")
@@ -437,6 +468,13 @@ def build_parser():
     p.add_argument("--note", help="one more line for the PR description")
     p.add_argument("--dry-run", action="store_true", help="show the diff; push nothing")
     p.set_defaults(func=cmd_fix_pr)
+
+    p = sub.add_parser("rule-pr", help="open a PR that adds one line to REVIEW.md (writes to GitHub)")
+    p.add_argument("--line", required=True, help="the rule, e.g. \"Missing docstrings on private helpers\"")
+    p.add_argument("--section", default="Do not report", help="REVIEW.md section (default: Do not report)")
+    p.add_argument("--check", help="the check whose dismissals led to it (listed in the PR, not asked again)")
+    p.add_argument("--dry-run", action="store_true", help="show the new REVIEW.md; push nothing")
+    p.set_defaults(func=cmd_rule_pr)
 
     p = sub.add_parser("init", help="add Sukkal's templates to this repo")
     p.add_argument("--force", action="store_true", help="overwrite existing files")

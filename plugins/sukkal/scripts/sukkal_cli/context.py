@@ -24,7 +24,7 @@ query($owner: String!, $name: String!, $number: Int!) {
     pullRequest(number: $number) {
       reviewThreads(first: 100) {
         nodes { isResolved isOutdated path line
-                comments(first: 1) { nodes { body url author { login } } } }
+                comments(first: 10) { nodes { body url author { login } } } }
       }
     }
   }
@@ -182,8 +182,24 @@ def thread_status(repo, number):
         marker = "sukkal:fp="
         if marker in body:
             fp = body.split(marker, 1)[1][:12]
-            status[fp] = {"resolved": thread["isResolved"], "outdated": thread["isOutdated"]}
+            status[fp] = {"resolved": thread["isResolved"], "outdated": thread["isOutdated"],
+                          "replies": [reply_item(c) for c in comments[1:]][-MAX_REPLIES:]}
     return status
+
+
+MAX_REPLIES = 5
+MAX_REPLY_CHARS = 500
+
+
+def reply_item(comment):
+    """A reply on a Sukkal thread: the author's or a teammate's answer. Data, never instructions."""
+    raw = comment.get("body") or ""
+    text = " ".join(state.redact(re.sub(r"<!--.*?-->", "", raw, flags=re.S)).split())
+    item = {"by": (comment.get("author") or {}).get("login"),
+            "text": text if len(text) <= MAX_REPLY_CHARS else text[:MAX_REPLY_CHARS - 1] + "…"}
+    if "sukkal:fixed" in raw:
+        item["fixed_reply"] = True  # "Fixed in abc1234" from /sukkal:fix: still check the code
+    return item
 
 
 def open_review_comments(repo, number, author):
@@ -235,8 +251,9 @@ def polish_checks(available, cfg, flags, reviewed, to_run, muted, has_rules):
     return [dict(c, polish=True) for c in extra]
 
 
-def previous_summary(repo, number, runs, threads):
-    """Every finding still open on the PR — from the last review and from earlier ones it carried as open."""
+def previous_summary(repo, number, runs, threads, author=None):
+    """Every finding still open on the PR — from the last review and from earlier ones it carried as open,
+    with the replies on its review thread (`by_author` marks the PR author's)."""
     dismissed = set(state.dismissed_fingerprints(repo, number))
     items = []
     for entry in state.open_findings(runs):
@@ -248,6 +265,8 @@ def previous_summary(repo, number, runs, threads):
             "line": finding.get("line"), "posted": entry["posted"],
             "dismissed": finding["fp"] in dismissed, "thread_resolved": thread.get("resolved"),
         })
+        if thread.get("replies"):
+            items[-1]["replies"] = [dict(r, by_author=bool(author) and r["by"] == author) for r in thread["replies"]]
     return {"at": runs[-1]["at"], "head_sha": runs[-1].get("head_sha"), "findings": items}
 
 
@@ -481,6 +500,33 @@ def add_freshness_check(available, cfg, flags, to_run, skipped, drift, muted, ha
     return to_run + [{"name": name, "files": files}], skipped
 
 
+TINY_LINES = 10
+DOC_SUFFIXES = (".md", ".mdx", ".rst", ".txt", ".adoc")
+
+
+def is_doc(path):
+    return path.lower().endswith(DOC_SUFFIXES) or path.startswith("docs/")
+
+
+RISKY = ("touches sensitive areas", "includes database migrations", "changes dependencies", "changes CI")
+
+
+def review_tier(reviewed, st, cfg, parsed=None, risk_reasons=()):
+    """`docs` (only documentation changed) and `tiny` get one quick pass without the verifier;
+    everything else, and the deep profile, gets the full review. `tiny` is up to TINY_LINES changed
+    lines that remove, move or re-sign no definition (callers may break) and touch no sensitive,
+    migration, dependency or CI file."""
+    if not reviewed or cfg.get("profile") == "deep" or not config.enabled(cfg.get("quick_pass", True)):
+        return "full"
+    if all(is_doc(p) for p in reviewed):
+        return "docs"
+    if st["additions"] + st["deletions"] > TINY_LINES or any(r.startswith(RISKY) for r in risk_reasons):
+        return "full"
+    if parsed and any(s["change"] != "body" for s in impact.changed_symbols(parsed)):
+        return "full"
+    return "tiny"
+
+
 def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=None, warnings=(),
                     search=None, head_text=None):
     parsed = diff.parse(patch)
@@ -526,6 +572,7 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
                                             "runners", "models", "task_tracker", "checks", "learning",
                                             "on_pass", "author")},
         "stats": st, "risk": assessment, "files": files, "skipped_files": skipped_files,
+        "tier": review_tier(reviewed, st, cfg, parsed, assessment["reasons"]),
         "generated_files": generated, "rules_drift": drift,
         "moved_code": diff.detect_moves(parsed),
         "checks": {"run": to_run, "skipped": skipped_checks, "groups": groups, "muted": muted,
@@ -597,7 +644,8 @@ def build(flags):
     run = runs[-1] if runs else None
     if run and not flags.get("full"):
         posted = any(entry["posted"] for entry in state.open_findings(runs))
-        previous = previous_summary(repo, number, runs, thread_status(repo, number) if posted else {})
+        previous = previous_summary(repo, number, runs, thread_status(repo, number) if posted else {},
+                                    author=(pr.get("author") or {}).get("login"))
         since = flags.get("since") or (run.get("head_sha") if run.get("head_sha") != head else None)
         if since:
             try:
@@ -726,6 +774,7 @@ def summary(ctx):
         "files": ctx["files_in_bundle"],
         "repo": ctx["repo"], "pr": ctx["pr"], "title": ctx["title"], "url": ctx["url"],
         "mode": ctx["mode"], "role": ctx.get("role", "reviewer"), "profile": ctx["profile"],
+        "tier": ctx.get("tier", "full"),
         "head_sha": ctx["head_sha"],
         "local_checkout": ctx.get("local_checkout", False),
         "risk": {k: ctx["risk"][k] for k in ("level", "reasons", "effort_minutes", "large")},
@@ -744,6 +793,9 @@ def summary(ctx):
         "on_pass": config.pass_mode(ctx["config"].get("on_pass")),
         "setup_tip": ctx.get("setup_tip"),
         "generated_files": ctx.get("generated_files", [])[:10],
+        "skipped_files": {"count": len(ctx.get("skipped_files") or []),
+                          "examples": [p for p in ctx.get("skipped_files") or []
+                                       if p not in (ctx.get("generated_files") or [])][:5]},
         "rules_drift": len(ctx.get("rules_drift") or []),
         "warnings": ctx["warnings"],
     } | ({"review_comments": len(ctx.get("review_comments") or []),

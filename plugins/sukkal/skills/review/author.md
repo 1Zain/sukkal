@@ -41,7 +41,8 @@ Before you ask for review
   - <tests to add, when the tests check found new behavior without them>
   - <a concrete split, when risk.large is true>
 
-Skipped checks: <name — reason>, …
+Checked: <checks that ran> on <stats.files> files<" · quick pass" when tier is tiny or docs>
+Not checked: <skipped_files.count> files (<skipped_files.examples>) · <checks_skipped: name — reason>, …
 ⚠️ <warnings>
 ```
 

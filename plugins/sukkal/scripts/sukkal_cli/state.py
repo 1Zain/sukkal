@@ -188,13 +188,14 @@ def save_run(repo, pr, run):
     data["runs"].append(entry)
     data["runs"] = data["runs"][-20:]
     _write(pr_file(repo, pr), data)
-    for finding, signal in learned:
-        record(repo, pr, [finding], signal)
+    for finding, signal, reason in learned:
+        record(repo, pr, [finding], signal, note=reason)
     return entry
 
 
 def carried_signals(runs, carried):
-    """On a re-review, posted findings that got fixed count as useful; resolved-but-unfixed as dismissed."""
+    """On a re-review, posted findings that got fixed count as useful; resolved-but-unfixed, or answered
+    with a reason not to fix, as dismissed (with that reason)."""
     posted = {}
     for run in runs:
         ids = set(run.get("posted") or [])
@@ -205,7 +206,8 @@ def carried_signals(runs, carried):
     for item in carried or []:
         status = item.get("status")
         if item.get("fp") in posted and status in ("fixed", "dismissed"):
-            out.append((posted[item["fp"]], status))
+            reason = redact(str(item["reason"]).strip()[:300]) if status == "dismissed" and item.get("reason") else None
+            out.append((posted[item["fp"]], status, reason))
     return out
 
 
@@ -276,9 +278,63 @@ def record(repo, pr, findings, signal, note=None):
         raise ValueError(f"signal must be one of {', '.join(sorted(SIGNALS))}")
     data = _read(feedback_file(repo), {"events": []})
     for finding in findings:
-        data["events"].append({"at": now(), "pr": pr, "fp": finding["fp"], "check": finding["check"],
-                               "severity": finding.get("severity"), "signal": signal, "note": note})
+        event = {"at": now(), "pr": pr, "fp": finding["fp"], "check": finding["check"],
+                 "severity": finding.get("severity"), "signal": signal, "note": note}
+        if finding.get("rule"):
+            event["rule"] = finding["rule"]
+        if note and signal in NOT_USEFUL:
+            event["title"], event["path"] = finding.get("title"), finding.get("path")
+        data["events"].append(event)
     _write(feedback_file(repo), data)
+
+
+PROPOSE_AFTER = 3  # reasons for not reporting something before Sukkal proposes a REVIEW.md rule
+
+
+def dismissal_reasons(repo):
+    """Why findings were rejected, per check: the lead's reasons (`feedback 2:down "why"`) and authors'
+    "won't fix because…" replies. Only reasons since the last rule proposal for that check count, so the
+    lead is asked again only after new ones. `propose` is true from PROPOSE_AFTER reasons."""
+    data = _read(feedback_file(repo), {"events": []})
+    last = {}
+    for proposal in data.get("proposals", []):
+        last[proposal["check"]] = max(last.get(proposal["check"], ""), proposal["at"])
+    out = {}
+    for event in data["events"]:
+        if event.get("signal") not in NOT_USEFUL or not event.get("note"):
+            continue
+        if event["at"] <= last.get(event["check"], ""):
+            continue
+        row = out.setdefault(event["check"], {"reasons": []})
+        row["reasons"].append({k: event.get(k) for k in ("note", "title", "path", "pr", "at")})
+    for row in out.values():
+        row["count"] = len(row["reasons"])
+        row["propose"] = row["count"] >= PROPOSE_AFTER
+    return out
+
+
+def record_proposal(repo, check, answer, line=None):
+    """Remember that a REVIEW.md rule was proposed for a check, and the lead's answer."""
+    data = _read(feedback_file(repo), {"events": []})
+    data.setdefault("proposals", []).append({"at": now(), "check": check, "answer": answer, "line": line})
+    _write(feedback_file(repo), data)
+
+
+def rule_stats(repo):
+    """Per written team rule (a finding's `rule`, e.g. `CLAUDE.md:14`): accepted vs rejected findings."""
+    verdicts = {}
+    for event in _read(feedback_file(repo), {"events": []})["events"]:
+        if not event.get("rule") or event["signal"] not in USEFUL | NOT_USEFUL:
+            continue
+        key = (event["rule"], event["pr"], event["fp"])
+        # One verdict per finding: rejected wins over posted, the latest of fixed / dismissed wins.
+        if event["signal"] in NOT_USEFUL or verdicts.get(key) != "rejected" or event["signal"] == "fixed":
+            verdicts[key] = "rejected" if event["signal"] in NOT_USEFUL else "accepted"
+    out = {}
+    for (rule, _pr, _fp), verdict in verdicts.items():
+        row = out.setdefault(rule, {"accepted": 0, "rejected": 0})
+        row[verdict] += 1
+    return out
 
 
 def feedback_stats(repo, cfg):

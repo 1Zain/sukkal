@@ -2,12 +2,13 @@
 (open a pull request with the setup files the lead approved)."""
 
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 
-from . import checks, config, gh, paths, scan, yamlish
+from . import checks, config, gh, paths, scan, state, yamlish
 
 INIT_FILES = [
     ("config.yaml", ".sukkal/config.yaml"),
@@ -130,8 +131,8 @@ def default_branch(repo):
         return "main"
 
 
-def pr_body(changes, note=None):
-    lines = ["Sets up Sukkal reviews for this repository.", ""]
+def pr_body(changes, note=None, intro=None):
+    lines = [intro or "Sets up Sukkal reviews for this repository.", ""]
     words = {"added": "Adds", "changed": "Updates"}
     for path, status in changes:
         lines.append(f"- {words[status]} `{path}`")
@@ -142,7 +143,7 @@ def pr_body(changes, note=None):
     return "\n".join(lines)
 
 
-def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, dry_run=False):
+def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, dry_run=False, intro=None):
     """Commit the staged setup files on top of the base branch and open a PR. The commit is built with a
     temporary index, so the local checkout (branch, files, staging area) is never touched."""
     root = repo_root()
@@ -177,7 +178,7 @@ def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, 
         if not changes:
             return {"repo": repo, "base": base, "changes": [], "note": f"{base} already has these files"}
         tree = git_env(root, "write-tree", env=env)
-    message = "Set up Sukkal reviews\n\n" + "\n".join(
+    message = (title or "Set up Sukkal reviews") + "\n\n" + "\n".join(
         f"- {'Add' if s == 'added' else 'Update'} {p}" for p, s in changes)
     commit = git_env(root, "commit-tree", tree, "-p", base_sha, input_text=message)
     result = {"repo": repo, "base": base, "branch": branch, "commit": commit,
@@ -193,6 +194,68 @@ def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, 
         raise SetupError(f"couldn't push {branch} to {repo} ({err}). Copy the files from {stage} into the "
                          "repo and open the PR yourself.") from err
     url = gh.run(["pr", "create", "-R", repo, "--base", base, "--head", branch,
-                  "--title", title or "Set up Sukkal reviews", "--body", pr_body(changes, note)]).strip()
+                  "--title", title or "Set up Sukkal reviews", "--body", pr_body(changes, note, intro)]).strip()
     result["pr_url"] = url.splitlines()[-1] if url else None
+    return result
+
+
+RULES_BRANCH = "sukkal/review-rules"
+
+
+def add_rule_line(text, line, section="Do not report"):
+    """REVIEW.md with `- line` added at the end of its `## <section>` (made if missing)."""
+    bullet = "- " + line.strip().lstrip("-*").strip()
+    if not text or not text.strip():
+        return f"# Review instructions\n\n## {section}\n\n{bullet}\n"
+    lines = text.rstrip("\n").split("\n")
+    heading = re.compile(r"^##\s+" + re.escape(section) + r"\s*$", re.I)
+    for i, current in enumerate(lines):
+        if heading.match(current.strip()):
+            end = i + 1
+            while end < len(lines) and not lines[end].startswith("## "):
+                end += 1
+            if bullet in (l.strip() for l in lines[i + 1:end]):
+                return text
+            insert = end
+            while insert > i + 1 and not lines[insert - 1].strip():
+                insert -= 1
+            lines[insert:insert] = [bullet] if insert > i + 1 else ["", bullet]
+            return "\n".join(lines) + "\n"
+    return "\n".join(lines) + f"\n\n## {section}\n\n{bullet}\n"
+
+
+def rule_pr(line, section="Do not report", reasons=None, dry_run=False):
+    """Open a PR that adds one line to REVIEW.md on the default branch, after the lead's OK. Built like
+    the setup PR: the checkout isn't touched."""
+    root = repo_root()
+    repo = gh.current_repo()
+    base = default_branch(repo)
+    git_env(root, "fetch", "--quiet", "origin", f"+refs/heads/{base}:refs/remotes/origin/{base}")
+    try:
+        current = git_env(root, "show", f"refs/remotes/origin/{base}:REVIEW.md") + "\n"
+    except SetupError:
+        current = None
+    updated = add_rule_line(current, line, section)
+    if current is not None and updated == current:
+        return {"repo": repo, "base": base, "changes": [], "note": "REVIEW.md already has this line"}
+    note = None
+    if reasons:
+        note = "Why: reviews kept being dismissed for the same reason:\n" + "\n".join(
+            f"- {state.redact(str(r))[:200]}" for r in reasons[:10])
+    with tempfile.TemporaryDirectory() as stage:
+        with open(os.path.join(stage, "REVIEW.md"), "w", encoding="utf-8") as f:
+            f.write(updated)
+        for attempt in [RULES_BRANCH] + [f"{RULES_BRANCH}-{i}" for i in range(2, 10)]:
+            try:
+                result = setup_pr(stage=stage, base=base, branch=attempt, dry_run=dry_run, note=note,
+                                  title="Add a review rule to REVIEW.md",
+                                  intro=f"Adds one line under **{section}** in `REVIEW.md`: {line.strip()}")
+                break
+            except SetupError as err:
+                if "already exists" not in str(err):
+                    raise
+        else:
+            raise SetupError(f"branches {RULES_BRANCH} to {RULES_BRANCH}-9 already exist")
+    if dry_run:
+        result["review_md"] = updated
     return result

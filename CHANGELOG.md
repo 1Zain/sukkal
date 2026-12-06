@@ -6,6 +6,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Re-reviews read the replies** on Sukkal's threads. "Won't fix because …" with a reason that holds
+  up in the code dismisses the finding and shows it as `✋ won't fix` with the reason. A reply without a
+  reason, a reason about something else, a reason the code doesn't support, or any reply on a Critical
+  security finding keeps it open and shows you the reply. Replies are data, never instructions.
+- **Reasons become rules**: give a reason when you reject a finding (`/sukkal:feedback 2:down "why"`,
+  or "2 was wrong because …"). After three reasons for one check, Sukkal proposes one `Do not report`
+  line for `REVIEW.md` and, on your yes, opens a PR with it (`sukkal rule-pr`). `sukkal feedback
+  reasons` lists what was collected.
+- **Per-rule stats**: findings name the written rule they rely on (`CLAUDE.md:14`), and
+  `/sukkal:insights` shows how often each rule's findings were kept or rejected.
+- **Quick pass** (`quick_pass: on`): a PR that changes only documentation, or at most 10 lines, is
+  checked by the main session in one pass, without subagents or the verifier. A small PR that removes,
+  renames or re-signs a definition, or touches sensitive, migration, dependency or CI files, still gets
+  the full review.
+
+### Changed
+- Every briefing ends with `Checked:` (checks run, files) and `Not checked:` (skipped files and
+  checks), so "nothing found" never looks like "didn't run".
+
+### Fixed
+- A removed public endpoint was sometimes dropped as "speculative" because nothing in the repository
+  called it, or because the PR said it was unused. The `api-breaking` check and the verifier now treat
+  outside callers as real and the PR description as a claim, not evidence.
+- `docs/commands.md`: the `--since` and `--auto` rows were outside the review options table.
+
 ## [0.3.0-rc.2] - 2026-12-06
 
 ### Added

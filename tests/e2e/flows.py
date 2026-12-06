@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interactive e2e flows driven step by step: re-review (G), author self-check (J), rule mining (H4),
-your own PR (O), smart setup (S), the fix loop (F).
+your own PR (O), smart setup (S), the fix loop (F), learning from replies (L).
 
-Usage: flows.py rereview | self | rules | own | setup [new] | fix [keep]
+Usage: flows.py rereview | self | rules | own | setup [new] | fix [keep] [F1|F2|F3] | learn [keep]
 Writes tests/e2e/results/flow-<name>.json with every step's outcome.
 """
 
@@ -723,6 +723,143 @@ def lead_fix(base, lead, opened, name="F2", files=GIFT_CARDS, repo_extra=GIFT_CA
     return fixed
 
 
+# ---------------------------------------------------------------- learning from replies (Phase 11)
+
+EXPORT_SCRIPT = {
+    "scripts/__init__.py": "",
+    "scripts/export_orders.py": '''"""Export one day's paid orders as CSV. Run by hand: python -m scripts.export_orders 2026-12-01"""
+import csv
+import sys
+
+from db.connection import db
+
+
+def export(day, out):
+    rows = db.all(f"SELECT id, user_id, paid_cents FROM orders WHERE paid_on = '{day}'")
+    writer = csv.writer(out)
+    writer.writerow(["id", "user_id", "paid_cents"])
+    for row in rows[1:]:
+        writer.writerow([row.id, row.user_id, row.paid_cents])
+
+
+if __name__ == "__main__":
+    export(sys.argv[1], sys.stdout)
+''',
+}
+WHY = {  # the author's reason, matching the finding it answers
+    "tests": ("scripts/ holds one-off admin tools we run by hand, so the team doesn't write tests for them",
+              "No test for scripts/tool_{n}.py"),
+    "project-rules": ("scripts/ holds one-off admin tools run by hand; they may query the database directly, "
+                      "db/repo.py is for the app", "scripts/tool_{n}.py queries the database directly"),
+}
+
+
+def thread_ids(pr):
+    owner, name = REPO.split("/")
+    data = gh_json(["api", "graphql", "-f", "query=query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n)"
+                    "{pullRequest(number:$p){reviewThreads(first:100){nodes{comments(first:1){nodes{url body}}}}}}}",
+                    "-f", f"o={owner}", "-f", f"n={name}", "-F", f"p={pr}"])
+    out = {}
+    for t in data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]:
+        c = t["comments"]["nodes"][0]
+        m = re.search(r"sukkal:fp=(\w{12})", c["body"])
+        if m:
+            out[m.group(1)] = int(c["url"].rsplit("discussion_r", 1)[1])
+    return out
+
+
+def learn_flow(keep=None):
+    base = os.path.join(RESULTS, "home", "flow-learn")
+    sh(["rm", "-rf", base])
+    os.makedirs(base)
+    lead = os.path.join(base, "lead")
+    os.makedirs(lead)
+    tools = LEAD_TOOLS + ["Bash(sukkal rule-pr *)"]
+    pr, work = open_pr(base, "e2e/L1", EXPORT_SCRIPT, "", "Export paid orders to CSV")
+    claude(f"/sukkal:review {REPO}#{pr} --reviewer", lead)
+    run1 = latest(lead, pr)
+    findings = (run1 or {}).get("findings", [])
+    sqli = pick(findings, "sql", "inject")
+    skip = next((f for f in findings if f["check"] == "tests"), None) or \
+        next((f for f in findings if f["check"] in WHY), None)
+    other = next((f for f in findings if f is not sqli and f is not skip), None)
+    step("L0 review found the SQL problem and something to dismiss", sqli and skip,
+         "; ".join(f"{f['check']}: {f['title']}" for f in findings))
+    if not (sqli and skip):
+        return
+    code, _, err = sukkal(["post", str(pr), "all", "--repo", REPO], lead)
+    step("L0 posted and submitted", code == 0 and submit_pending(pr), err[-200:])
+    why, title = WHY[skip["check"]]
+    # Two earlier dismissals with the same reason, as if from other PRs.
+    for n, note in ((901, why), (902, "Same as before: " + why)):
+        sukkal_state = {"fp": f"{n:012d}", "check": skip["check"], "severity": "minor",
+                        "title": title.format(n=n), "path": f"scripts/tool_{n}.py"}
+        code, _, err = sh(["python3", "-c", "import sys,json; sys.path.insert(0, sys.argv[1]); "
+                           "from sukkal_cli import state; state.record(sys.argv[2], int(sys.argv[3]), "
+                           "[json.loads(sys.argv[4])], 'down', note=sys.argv[5])",
+                           os.path.join(PLUGIN, "scripts"), REPO, str(n), json.dumps(sukkal_state), note],
+                          env=dict(os.environ, SUKKAL_HOME=lead))
+    # The author: a fix-only push for the SQL problem, "won't fix" with a reason on one finding and
+    # a bare "won't fix" on another.
+    ids = thread_ids(pr)
+    sh(["gh", "api", "-X", "POST", f"repos/{REPO}/pulls/{pr}/comments/{ids.get(skip['fp'])}/replies",
+        "-f", f"body=Won't fix: {why}."])
+    if other and ids.get(other["fp"]):
+        sh(["gh", "api", "-X", "POST", f"repos/{REPO}/pulls/{pr}/comments/{ids[other['fp']]}/replies",
+            "-f", "body=Won't fix."])
+    path = os.path.join(work, "scripts", "export_orders.py")
+    text = open(path).read().replace(
+        """db.all(f"SELECT id, user_id, paid_cents FROM orders WHERE paid_on = '{day}'")""",
+        'db.all("SELECT id, user_id, paid_cents FROM orders WHERE paid_on = %s", (day,))')
+    open(path, "w").write(text)
+    before = sh(["git", "rev-parse", "HEAD"], cwd=work)[1].strip()
+    sh(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "Use a query parameter"], cwd=work)
+    sh(["git", "push", "-q", "origin", "e2e/L1"], cwd=work)
+    fix_lines = added_lines(sh(["git", "diff", f"{before}..HEAD"], cwd=work)[1])
+    step("L0 the fix-only push changed one line", len(fix_lines) == 1, str(fix_lines))
+
+    out = claude_in(SANDBOX, f"/sukkal:review {REPO}#{pr} --reviewer", lead, tools)
+    text = out.get("result", "")
+    run2 = latest(lead, pr)
+    carried = {c["fp"]: c for c in (run2 or {}).get("carried", [])}
+    step("L1 re-review ran on the new commit only", run2 and run2.get("mode") == "incremental",
+         run2 and run2.get("mode"))
+    step("L1 the SQL fix is marked fixed", carried.get(sqli["fp"], {}).get("status") == "fixed", str(carried))
+    dismissed = carried.get(skip["fp"], {})
+    step("L2 the 'won't fix because' reply dismissed the finding with its reason",
+         dismissed.get("status") == "dismissed" and "script" in (dismissed.get("reason") or "").lower(), str(dismissed))
+    step("L2 a bare \"won't fix\" without a reason keeps the finding open",
+         other and carried.get(other["fp"], {}).get("status") == "open",
+         f"{other and other['title']}: {other and carried.get(other['fp'])}")
+    step("L2 the briefing shows it", "won't fix" in text.lower() or "won’t fix" in text.lower(), text[:300])
+    new = (run2 or {}).get("findings", [])
+    stray = [f for f in new if f["path"] != "scripts/export_orders.py" or f.get("line") not in fix_lines]
+    step("L3 a fix-only push gets no new findings on unchanged code", not stray,
+         "; ".join(f"{f['path']}:{f.get('line')} {f['title']}" for f in new) or "no new findings")
+    step("L4 every briefing ends with what was checked", "Checked:" in text, text[-400:])
+    asked = "REVIEW.md" in text and "?" in text
+    step("L5 three similar reasons → a REVIEW.md rule is proposed", asked, text[-600:])
+    rule_prs = []
+    if asked:
+        out = claude_in(SANDBOX, "yes", lead, tools, resume=out.get("session_id"))
+        rule_prs = [p for p in gh_json(["pr", "list", "-R", REPO, "--json", "number,headRefName,url"]) or []
+                    if p["headRefName"].startswith("sukkal/review-rules")]
+        body = ""
+        if rule_prs:
+            code, body, _ = sh(["gh", "api", f"repos/{REPO}/contents/REVIEW.md?ref={rule_prs[0]['headRefName']}",
+                                "-H", "Accept: application/vnd.github.raw"])
+        step("L5 after the yes: a PR adding one Do-not-report line", rule_prs and "## Do not report" in body,
+             body[-400:])
+    code, outp, _ = sukkal(["feedback", "reasons", "--repo", REPO], lead)
+    reasons = json.loads(outp)["checks"] if code == 0 else {}
+    step("L5 not proposed again for the same reasons", skip["check"] not in reasons or not asked, str(reasons)[:300])
+    log.append({"L_briefing": text[-3000:]})
+    if keep != "keep":
+        sh(["gh", "pr", "close", str(pr), "-R", REPO, "--delete-branch"])
+        for p in rule_prs:
+            sh(["gh", "pr", "close", str(p["number"]), "-R", REPO, "--delete-branch"])
+
+
 def added_lines(patch):
     import re
     new_no, lines = 0, []
@@ -730,6 +867,8 @@ def added_lines(patch):
         m = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)", line)
         if m:
             new_no = int(m.group(1))
+            continue
+        if line.startswith("+++") or line.startswith("---"):
             continue
         if line.startswith("+"):
             lines.append(new_no)
@@ -741,7 +880,7 @@ def added_lines(patch):
 if __name__ == "__main__":
     name = sys.argv[1]
     flows = {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr, "setup": setup_flow,
-             "fix": fix_flow}
+             "fix": fix_flow, "learn": learn_flow}
     flows[name](*sys.argv[2:])
     with open(os.path.join(RESULTS, f"flow-{name}.json"), "w") as f:
         json.dump(log, f, indent=2, ensure_ascii=False)
