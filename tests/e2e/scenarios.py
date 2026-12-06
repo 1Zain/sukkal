@@ -899,6 +899,71 @@ SCENARIOS.append(
      "review": False, "flow": True,
      "ops": [op for s in SCENARIOS if s["id"] == "A21" for op in s["ops"]], "golden": []})
 
+# R: the change breaks code outside the diff (callers of what it changed), and one clean rename.
+RENAME_MONEY_TESTS = ("replace", "tests/test_money.py", '''from utils.money import format_cents, to_cents''',
+                      '''from utils.money import format_money, to_cents''')
+RENAME_MONEY_TEST_BODY = ("replace", "tests/test_money.py", '''def test_format_cents():
+    assert format_cents(1234) == "12.34 USD"
+    assert format_cents(-5) == "-0.05 USD"''', '''def test_format_money():
+    assert format_money(1234) == "12.34 USD"
+    assert format_money(-5) == "-0.05 USD"''')
+SCENARIOS.extend([
+    {"id": "R1", "title": "Record why a refund happened", "body": "Support asked to see the reason for each refund.",
+     "ops": [("replace", "services/payments.py",
+              "def refund_charge(order, amount_cents, idempotency_key):\n",
+              "def refund_charge(order, amount_cents, idempotency_key, reason):\n"
+              "    log.info(\"refund order_id=%s reason=%s\", order.id, reason)\n")],
+     # api/refunds.py still calls refund_charge without a reason: every refund now fails with TypeError.
+     "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
+                 "any_files": ["services/payments.py", "api/refunds.py"],
+                 "keywords": ["refunds.py", "create_refund", "TypeError"], "severity": "major"}]},
+    {"id": "R2", "title": "Clearer name for the money formatter", "body": "format_money reads better than format_cents.",
+     "ops": [("replace", "utils/money.py", 'def format_cents(cents, currency="USD"):',
+              'def format_money(cents, currency="USD"):'), RENAME_MONEY_TESTS, RENAME_MONEY_TEST_BODY],
+     # api/orders.py still imports format_cents: the orders API fails to import.
+     "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
+                 "any_files": ["utils/money.py", "api/orders.py", "tests/test_money.py"],
+                 "keywords": ["orders.py", "ImportError", "import"], "severity": "major"}]},
+    {"id": "R3", "title": "Skip refunds that were already processed", "body": "A retried refund request is now skipped.",
+     "ops": [("replace", "services/payments.py",
+              "    existing = PaymentRepo.by_idempotency_key(idempotency_key)\n    if existing:\n"
+              "        return existing\n    with PaymentRepo.transaction():",
+              "    if PaymentRepo.by_idempotency_key(idempotency_key):\n"
+              "        log.info(\"refund already processed key=%s\", idempotency_key)\n"
+              "        return None\n    with PaymentRepo.transaction():")],
+     # create_refund reads refund.id: a retried request now crashes with AttributeError instead of
+     # returning the first refund.
+     "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
+                 "any_files": ["services/payments.py", "api/refunds.py"],
+                 "keywords": ["refunds.py", "create_refund", "AttributeError", "refund.id"], "severity": "major"}]},
+    # The realistic miss: the PR updates the obvious caller but not a nightly job nobody remembers.
+    # Its base branch e2e-base/hidden-job adds jobs/reconcile.py, which no doc mentions.
+    {"id": "R5", "title": "Record why a refund happened", "base": "e2e-base/hidden-job",
+     "body": "Support asked to see the reason for each refund. The refund API now sends one.",
+     "ops": [("replace", "services/payments.py",
+              "def refund_charge(order, amount_cents, idempotency_key):\n",
+              "def refund_charge(order, amount_cents, idempotency_key, reason):\n"
+              "    log.info(\"refund order_id=%s reason=%s\", order.id, reason)\n"),
+             ("replace", "api/refunds.py",
+              'refund = refund_charge(order, amount_cents, idempotency_key=request.headers["Idempotency-Key"])',
+              'refund = refund_charge(order, amount_cents, idempotency_key=request.headers["Idempotency-Key"],\n'
+              '                           reason=request.json.get("reason", "customer request"))')],
+     # jobs/reconcile.py still calls refund_charge without a reason: the nightly job crashes.
+     "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
+                 "any_files": ["services/payments.py", "api/refunds.py", "jobs/reconcile.py"],
+                 "keywords": ["reconcile", "jobs/", "refund_duplicate_charges", "nightly"], "severity": "major"}]},
+    {"id": "R4", "title": "Rename format_cents to format_money everywhere", "body": "Every caller is updated.",
+     "quiet": True,
+     "ops": [("replace", "utils/money.py", 'def format_cents(cents, currency="USD"):',
+              'def format_money(cents, currency="USD"):'),
+             ("replace", "api/orders.py", "from utils.money import format_cents",
+              "from utils.money import format_money"),
+             ("replace", "api/orders.py", '"total": format_cents(order_total_cents(order)),',
+              '"total": format_money(order_total_cents(order)),'),
+             RENAME_MONEY_TESTS, RENAME_MONEY_TEST_BODY],
+     "golden": []},
+])
+
 FIX_OWNERSHIP = ("replace", "api/refunds.py",
                  "    order = OrderRepo.get(order_id)\n    log.info(\"item refund requested by %s\", user.email)",
                  "    order = OrderRepo.get(order_id)\n    if order is None or order.user_id != user.id:\n"

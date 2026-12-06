@@ -27,11 +27,12 @@ Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (local changes). `
 
 `S context …` printed a JSON summary. Its `files` field lists **every file in the review bundle by full
 path**: `context`, `numbered_diff`, `severity`, `docs` (rule files), `checks` (one per check), `groups`
-(one numbered diff per group) and `previous` (re-reviews). Open them with the Read tool straight from
+(one numbered diff per group), `previous` (re-reviews) and `callers` (code outside the diff that uses
+what the PR changed, when there is any). Open them with the Read tool straight from
 those paths — there's nothing else to find, so never list or search the bundle folder.
 
 Read `files.context` for the full context: files, risk, CI status, checks plan, settings, previous
-review. Note every entry in `warnings`.
+review. Note every entry in `warnings`, and `impact.note` if it says callers couldn't be traced.
 
 If `checks_to_run` is empty, skip to step 5 and say which checks were skipped and why.
 
@@ -66,6 +67,7 @@ files (open each with Read; don't list folders):
   checks:   <files.checks[name] for each check in this group>
   severity: <files.severity>
   rules:    <files.docs, or "none">
+  callers:  <files.callers, or "none">  — only for the group that runs `bugs` or `api-breaking`
   context:  <files.context>
 group: <N>
 checks: <names in this group>
@@ -91,6 +93,7 @@ files (open each with Read; don't list folders):
   diff:     <files.numbered_diff>  — the whole diff with real line numbers
   severity: <files.severity>
   rules:    <files.docs, or "none">
+  callers:  <files.callers, or "none">
   context:  <files.context>
 repo: <repo>   pr: <pr>   mode: <mode>   local_checkout: <true|false>
 candidates: <JSON list>
@@ -127,6 +130,10 @@ Start here
   2. …                                      (core logic first; then data/migrations, API, UI; tests last)
 Skim
   <tests, renames, generated or mechanical files, and code that was only moved (context.moved_code)>
+
+What else could break                      (from impact in the summary, when it lists anything)
+  <name>() — <change> · used in <uses> places outside the diff: <first 2–3 of where>
+  …                                         (one line each; mark ⚠️ the ones a finding says are broken)
 
 Since last review                          (incremental mode)
   ✔ fixed: #<old id> <title>   ✘ still open: #<old id> <title>

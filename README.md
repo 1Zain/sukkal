@@ -35,6 +35,8 @@ Task fit
   ✅ 3 of 4 criteria   ❌ "partial refunds" missing   ⚠️ extra: invoice PDF changes
 Start here
   1. payments/refund.ts — the refund logic   2. db/migrations/0042_refunds.sql   3. api/routes.ts
+What else could break
+  ⚠️ chargeAmount() — signature changed · used in 2 places outside the diff: billing/invoice.ts:41, …
 Findings (3)
   1. 🔴 Critical  Refund amount not checked against the original charge
      payments/refund.ts:88 · confidence: high · check: bugs
@@ -48,6 +50,8 @@ Suggested verdict: Request changes
 - **Briefing first** — what the PR does, its risk and effort, and where to start reading.
 - **Few, verified findings** — each check runs in parallel; a second agent re-checks every finding
   against the code; each one has `file:line` evidence and a confidence level.
+- **Sees past the diff** — finds the code elsewhere in the repo that calls what the PR removed, renamed
+  or changed, and checks it still works. Any language; nothing is uploaded or run.
 - **You decide** — picked findings become a *pending* GitHub review under your name, to edit and submit.
   When a PR has no problems, Sukkal leaves one "✅ Code review passed" comment (never an approval);
   set `on_pass: ask` or `off` to change that.

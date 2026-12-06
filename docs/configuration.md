@@ -35,6 +35,19 @@ decide most of the cost. That's why `standard` uses one subagent for small diffs
 Sonnet, while the verifier, which decides what you see, stays on your model. For the most thorough
 review of a risky PR, use `--deep`. To run everything on your own model, set `models.checks: inherit`.
 
+## Code outside the diff (`callers`)
+
+Before the checks run, Sukkal reads the diff for functions, methods and types it **removes, renames,
+moves or changes**, and searches the rest of the repository for where they're used. The checks get that
+list, so they can catch a caller still using the old arguments, an import of a removed name, or code that
+relies on a return value the PR changed. The briefing shows it under "What else could break".
+
+- It matches names, so it works for any language; a common name (`get`, `save`) isn't traced.
+- When you review from a clone of the repository, it uses `git grep` there (at the base commit; nothing
+  in your checkout changes). Otherwise it downloads the base commit from GitHub once and searches it in
+  memory; nothing is written to disk. Repositories over 200 MB are skipped; review them from a clone.
+- `callers: off` turns it off.
+
 ## All settings
 
 ```yaml
@@ -46,6 +59,7 @@ language:
 
 on_pass: comment               # no problems found: comment | ask | off (never approves or merges)
 tips: on                       # one-time hints, e.g. the setup tip in a repo that isn't set up yet
+callers: on                    # find code outside the PR that uses what it changed (see below)
 
 max_comments: 5                # main findings shown (others appear as one-liners)
 confidence: medium             # lowest confidence shown: low | medium | high

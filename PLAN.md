@@ -370,7 +370,9 @@ Every item comes from a real test or a real gap. Real users decide the order of 
   session's model, no verifier when there's nothing to verify. Median cost $1.78 → $1.18 (−34%) on 14
   sandbox PRs with the same recall, 27/27 (`tests/e2e/RESULTS.md`).
 - **Faster**: review time didn't change (~3 minutes); most of it is the main session and the verifier.
-- **Deeper understanding**: callers of changed code and what else could break.
+- **Deeper understanding** ✅ (2026-12-06): Sukkal lists code outside the diff that uses what a PR
+  removed, renamed, moved or changed (`callers.txt`), and the briefing shows "What else could break".
+  A PR that missed a hidden caller: found 0/4 before, 4/4 after, at the same cost.
 - **"Fix it for me"**: a fix commit for the findings the lead picks.
 - **Public benchmark**: run on an open review benchmark for a comparable number.
 - **Fewer false alarms** ✅ (rc.3): only a root `setup.py` counts as a dependency manifest.
