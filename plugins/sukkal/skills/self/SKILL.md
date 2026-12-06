@@ -1,23 +1,24 @@
 ---
 name: self
-description: Let a PR author check their own branch with the team's Sukkal rules before asking for review. Reviews local changes against the base branch; never posts anything.
-argument-hint: "[--base main] [--quick|--deep] [--only a,b] [--skip a,b]"
-allowed-tools: Bash(sukkal context *) Bash(sukkal show *) Bash(git log *) Bash(git show *) Bash(git blame *) Bash(git diff *) Read Grep Glob
+description: Check your own work before asking for review, with your team's Sukkal rules — your local branch (including uncommitted changes and new files) or your pushed PR. Gives problems to fix, optional polish and a ready check, and offers to fix them. Never posts anything.
+argument-hint: "[PR number or URL] [--base main] [--quick|--deep] [--only a,b] [--skip a,b]"
+allowed-tools: Bash(sukkal context *) Bash(sukkal file *) Bash(sukkal show *) Bash(git log *) Bash(git show *) Bash(git blame *) Bash(git diff *) Bash(git status *) Read Grep Glob
 ---
 
-# Self-check before review
+# Check your own work
 
 Arguments: `$ARGUMENTS`
 
-1. Run `sukkal context --local $ARGUMENTS` on its own (no `2>&1`, `||` or pipes). Only if it reports
-   that `sukkal` isn't found, run `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context --local $ARGUMENTS`. It compares your branch,
-   including uncommitted changes, with the base branch and uses this repo's local Sukkal settings.
-2. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–6. You're talking to the
-   **author**, so:
-   - Leave out "Suggested verdict" and "Questions for the author".
-   - Phrase findings as things to fix before asking for review.
-   - Add "Before you open the PR": a one-line PR description suggestion, and split advice if the
-     change is large.
-3. Don't save or post anything.
-4. End by offering to fix the findings: "Want me to fix 1 and 3?" Make code changes only after the
-   author says yes, and only for the findings they picked.
+1. Build the context with one command, on its own (no `2>&1`, `||` or pipes):
+   - **A PR number or URL in the arguments** (your pushed PR): `sukkal context $ARGUMENTS --author`.
+     It reads the PR from GitHub with the team's rules from its base branch, its CI status and the
+     open review comments.
+   - **Otherwise** (your local branch): `sukkal context --local $ARGUMENTS`. It compares your branch
+     with the base branch, including uncommitted changes and new files not yet added to git (ignored
+     files stay out), and uses this repo's Sukkal settings.
+
+   Only if it reports that `sukkal` isn't found, run the same command as
+   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context …`.
+2. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–5.
+3. Write the briefing and finish as `${CLAUDE_PLUGIN_ROOT}/skills/review/author.md` says. Don't save,
+   post or comment anything.

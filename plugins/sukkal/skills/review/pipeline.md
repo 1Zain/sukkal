@@ -1,7 +1,11 @@
 # Sukkal review pipeline
 
-Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (local changes). `S` below means the
+Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (your own changes). `S` below means the
 `sukkal` command. If `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` instead.
+
+`role` in the summary says who you're talking to: `reviewer` (the lead) or `author` (the developer
+who wrote the change). For `author`, steps 1–5 are the same and step 6 comes from
+`${CLAUDE_PLUGIN_ROOT}/skills/review/author.md`.
 
 ## Ground rules
 
@@ -75,6 +79,7 @@ repo: <repo>   pr: <pr>   head_sha: <head_sha>   mode: <mode>   local_checkout: 
 language: write title, evidence and fix in <language.report>
 already_reported: <open findings from context.previous that weren't dismissed: id, check, path, line, title>
 dismissed: <findings from context.previous with dismissed=true: check, path, title>
+polish: <the checks of this group listed in polish_checks, or "none">
 <task>…only for the group that runs task-fit…</task>
 Follow your instructions and reply with the JSON block only.
 ```
@@ -109,6 +114,9 @@ summary (`high` > `medium` > `low`). Use the verifier's corrected version of eac
 Sort kept findings: severity (critical, major, minor, nit), then confidence (high first), new problems
 before `pre_existing` ones. Number them 1, 2, 3… in that order. The first `max_comments` are the main
 findings; the rest are "more findings" shown on one line each.
+
+Polish findings (`"polish": true`, only when `role` is `author`) are ranked separately after the
+others and numbered on from the last problem; show at most `max_polish` of them.
 
 ## 6. Write the briefing
 

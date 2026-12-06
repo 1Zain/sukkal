@@ -26,7 +26,16 @@ on_pass: comment               # when a review finds no problems (Nits don't cou
 tips: on                       # one-time hints, e.g. how to set Sukkal up in a new repo
 
 callers: on                    # look for code outside the PR that uses what it changed
-                               # (local git when you review in a clone of the repo, else GitHub search)
+                               # (local git when you review in a clone of the repo, else the base
+                               # commit downloaded from GitHub and read in memory)
+
+author:                        # when developers check their own work: /sukkal:self, or
+                               # /sukkal:review on a PR they wrote. Nothing is ever posted.
+  polish:                      # extra checks for optional suggestions, only for the author
+    - error-handling
+    - style
+    - docs
+  max_polish: 5                # most polish suggestions shown
 
 checks:                        # leave a check out to use its own default (see `sukkal checks`)
   bugs: on

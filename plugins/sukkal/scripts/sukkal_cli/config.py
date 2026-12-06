@@ -114,7 +114,7 @@ def parse_pr_ref(text):
 
 VALUE_FLAGS = {"--only", "--skip", "--task", "--lang", "--comments-lang", "--max", "--since",
                "--repo", "--base"}
-BOOL_FLAGS = {"--quick", "--standard", "--deep", "--full", "--auto", "--local"}
+BOOL_FLAGS = {"--quick", "--standard", "--deep", "--full", "--auto", "--local", "--author", "--reviewer"}
 
 
 def split_list(value):
@@ -124,7 +124,8 @@ def split_list(value):
 def parse_flags(tokens):
     """Parse review arguments. Returns a dict with `pr`, `repo`, `config` overrides and run options."""
     flags = {"pr": None, "repo": None, "only": [], "skip": [], "task": None, "since": None,
-             "full": False, "auto": False, "local": False, "base": None, "config": {}}
+             "full": False, "auto": False, "local": False, "author": False, "reviewer": False,
+             "base": None, "config": {}}
     tokens = list(tokens)
     i = 0
     while i < len(tokens):
@@ -167,6 +168,18 @@ def parse_flags(tokens):
             raise FlagError(f"unexpected argument {token!r}")
         i += 1
     return flags
+
+
+def author_settings(cfg):
+    """Polish checks and their cap for a developer checking their own work."""
+    block = cfg.get("author") if isinstance(cfg.get("author"), dict) else {}
+    polish = block.get("polish")
+    names = split_list(polish) if isinstance(polish, str) else [str(n) for n in (polish or [])]
+    try:
+        cap = max(0, int(block.get("max_polish", 5)))
+    except (TypeError, ValueError):
+        cap = 5
+    return {"polish": names, "max_polish": cap}
 
 
 def enabled(value):

@@ -33,6 +33,9 @@ comment. You only read; you never post or change anything.
    by this PR even though that line isn't in the diff. Open the use at the PR head with `sukkal file`
    and keep it only if it really breaks. Don't drop it as something CI catches unless you can see a
    test or type check in the repository that runs that exact call.
+   A candidate with `"polish": true` is an optional suggestion for the author, not a problem for the
+   lead: keep it when it's correct and worth doing, even if minor (severity `minor` or `nit` at most);
+   drop it when it's wrong, taste only, or contradicts the project's conventions.
 3. For kept findings, set `confidence`:
    - `high` — you traced it in the code yourself
    - `medium` — very likely, but depends on something you couldn't fully see
