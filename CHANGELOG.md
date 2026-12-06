@@ -7,6 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Developer mode.** Developers check their own work with the same rules and checks as the lead:
+  `/sukkal:self` for the local branch, `/sukkal:self 123` for a pushed PR (with its CI status and open
+  review comments). The answer is a to-do list: **Fix before review** (the lead's bar), **Polish**
+  (optional suggestions from the `error-handling`, `style` and `docs` checks, never posted; new
+  `author` setting) and a ready line, "✅ Ready for review" or "✋ Fix 2 first". Sukkal then offers to fix
+  the findings you pick, commits only after a yes and never pushes. Nothing is posted.
+- `/sukkal:review` on a PR you wrote is a self-check too. `--reviewer` reviews your own PR the usual
+  way (for example one Claude opened under your name); `--author` does the opposite.
 - **What else could break.** Sukkal finds the functions, methods and types a PR removes, renames, moves
   or changes, and searches the rest of the repository for their uses. The checks get the list (a new
   `callers.txt` in the review bundle) and report callers the change breaks: old arguments, imports of a
@@ -26,6 +34,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   $1.18 (−34%) and all 27 planted problems were still found.
 
 ### Fixed
+- A developer running `/sukkal:review` on their own PR got a "✅ Code review passed" comment posted on
+  it, which looks like someone else reviewed it. `sukkal pass` now refuses on your own PR unless you
+  reviewed it with `--reviewer`.
+- `/sukkal:self` left out new files that weren't `git add`ed yet. They are reviewed now (ignored,
+  binary and very large files stay out, with a note).
 - `docs/security.md` didn't mention the "Code review passed" comment.
 - The `i18n` check didn't look at stylesheets, so right-to-left problems such as `padding-left` were
   only caught by luck. It now covers CSS, SCSS, Sass, Less and Stylus and names the properties to check.

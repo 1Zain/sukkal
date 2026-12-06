@@ -22,7 +22,8 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phase 7 (cheaper reviews, callers) is merged and ships in `v0.3.0-rc.1`; Phases 8–12 below come next
+Phases 7 (cheaper reviews, callers) and 8 (developer mode) are merged and ship in `v0.3.0-rc.1`;
+Phases 9–12 below come next
 (developer mode, setup, the fix loop, learning, proof). Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
@@ -410,7 +411,7 @@ developers, no verifier or cap, so it's noisy) and `claude-md-management` (score
 commands, architecture, gotchas, conciseness, currency and actionability, and shows a report before
 editing — Sukkal's setup audit uses the same criteria).
 
-### Phase 8 — Developer mode (Week 1: Dec 7–13) → `v0.3.0-rc.1`
+### Phase 8 — Developer mode ✅ (built 2026-12-06, ships in `v0.3.0-rc.1`)
 - **Your own PR**: `/sukkal:review` on a PR you wrote switches to developer mode: no "Code review
   passed" comment, no verdict, nothing posted; findings read as things to fix, with an offer to fix
   them. (Today a developer's own run posts "passed" on their PR.)
@@ -422,7 +423,9 @@ editing — Sukkal's setup audit uses the same criteria).
 - The release also ships Phase 7 (cheaper reviews, "What else could break").
 
 **Exit:** an author's run posts nothing; a finding in an untracked file is found; `/sukkal:self 42`
-shows CI and the task; clean PRs get no new noise.
+shows CI and the task; clean PRs get no new noise. **Met** (`tests/e2e/RESULTS.md`, "Developer mode"): own
+PR 9/9 steps, self-check 6/6, lead reviews unchanged (4/4). `--reviewer` reviews your own PR as a lead,
+e.g. a PR Claude opened under your name.
 
 ### Phase 9 — Smart setup (Weeks 2–3: Dec 14–27) → `rc.2`
 - **`sukkal scan`** (fast, no AI): languages and frameworks, test / lint / build commands, what CI

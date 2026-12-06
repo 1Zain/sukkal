@@ -70,6 +70,10 @@ models:                        # Claude model for each part of a review
   checks: sonnet               # sonnet | opus | haiku | inherit (= your session's model)
   verifier: inherit
 
+author:                        # developers checking their own work (/sukkal:self, or
+  polish: [error-handling, style, docs]   # /sukkal:review on their own PR): extra checks for
+  max_polish: 5                #   optional suggestions, never posted, and how many to show
+
 checks:                        # on/off per check; unlisted checks use their own default
   bugs: on
   style: off
