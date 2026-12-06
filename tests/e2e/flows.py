@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Interactive e2e flows driven step by step: re-review (G), author self-check (J), rule mining (H4).
+"""Interactive e2e flows driven step by step: re-review (G), author self-check (J), rule mining (H4),
+your own PR (O).
 
-Usage: flows.py rereview | self | rules
+Usage: flows.py rereview | self | rules | own
 Writes tests/e2e/results/flow-<name>.json with every step's outcome.
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -74,7 +76,7 @@ def rereview():
     sh(["rm", "-rf", home])
     os.makedirs(home)
 
-    out = claude(f"/sukkal:review {REPO}#{pr}", home)
+    out = claude(f"/sukkal:review {REPO}#{pr} --reviewer", home)
     run1 = latest(home, pr)
     step("G0 first review saved findings", run1 and run1["findings"], f"{len(run1['findings']) if run1 else 0} findings")
     if not run1:
@@ -115,7 +117,7 @@ def rereview():
     sh(["git", "push", "-q", "origin", s["branch"]])
     sh(["git", "checkout", "-q", "main"])
 
-    out2 = claude(f"/sukkal:review {REPO}#{pr}", home)
+    out2 = claude(f"/sukkal:review {REPO}#{pr} --reviewer", home)
     run2 = latest(home, pr)
     text = out2.get("result", "")
     step("G2 re-review ran in incremental mode", run2 and run2.get("mode") == "incremental", run2 and run2.get("mode"))
@@ -160,14 +162,18 @@ def self_check():
     with open(path, "a") as f:
         f.write('\n\ndef welcome(user):\n    mailer.send(to=user.email, template="welcome", data={})\n'
                 '    log.info("welcome email sent to %s", user.email)\n')
-    with open(os.path.join(SANDBOX, "api", "untracked_route.py"), "w") as f:
-        f.write("def ping(request):\n    return {'ok': True}\n")
+    with open(os.path.join(SANDBOX, "api", "untracked_route.py"), "w") as f:  # never `git add`ed
+        f.write("from db import connection\n\n\ndef find_user(request):\n"
+                "    email = request.args[\"email\"]\n"
+                "    return connection.execute(f\"SELECT * FROM users WHERE email = '{email}'\").fetchone()\n")
     allowed = ["Bash(sukkal context *)", "Bash(sukkal show *)", "Bash(git log *)", "Bash(git show *)",
                "Bash(git blame *)", "Bash(git diff *)", "Read", "Grep", "Glob", "Agent"]
     out = claude("/sukkal:self --base main", home, allowed)
     text = out.get("result", "")
     step("J1 finds the uncommitted email log", "email" in text.lower(), text[:300].replace("\n", " "))
-    step("J2 warns that untracked files are left out", "untracked" in text.lower())
+    step("J2 reviews the new file not yet added to git (SQL injection)",
+         "untracked_route" in text and any(w in text.lower() for w in ("sql", "injection")))
+    step("J2 gives a ready line", any(w in text for w in ("Ready for review", "Fix ", "first")))
     step("J1 offers to fix instead of posting", any(w in text.lower() for w in ("fix", "want me")))
     denials = out.get("permission_denials") or []
     step("J1 made no file edits without asking", not [d for d in denials if "Edit" in json.dumps(d) or "Write" in json.dumps(d)],
@@ -178,6 +184,42 @@ def self_check():
     sh(["rm", "-f", os.path.join(SANDBOX, "api", "untracked_route.py")])
     sh(["git", "checkout", "-q", "main"])
     log.append({"self_output": text[:6000]})
+
+
+def own_pr():
+    """Phase 8: the sandbox PRs are opened under the tester's account, so without --reviewer every review
+    is a self-check of your own PR: nothing saved or posted, a to-do list and a ready line."""
+    def marker_comments(pr):
+        code, out, _ = sh(["gh", "api", f"repos/{REPO}/issues/{pr}/comments", "--jq",
+                           '[.[] | select(.body | contains("sukkal:"))] | length'])
+        return int(out.strip() or 0) if code == 0 else -1
+
+    planted, clean = MANIFEST["scenarios"]["A1"]["pr"], MANIFEST["scenarios"]["B3"]["pr"]
+    before = {pr: marker_comments(pr) for pr in (planted, clean)}
+    home = os.path.join(RESULTS, "home", "flow-own")
+    sh(["rm", "-rf", home])
+    os.makedirs(home)
+    out = claude(f"/sukkal:review {REPO}#{planted}", home)
+    text = out.get("result", "")
+    step("O1 says it's your PR and posts nothing", "nothing will be posted" in text.lower(), text[:200])
+    step("O1 lists what to fix (the inverted admin check)",
+         "Fix before review" in text and any(w in text.lower() for w in ("admin", "is_admin")))
+    step("O1 not ready", bool(re.search(r"Fix \d+ first", text)) and "✅ Ready for review" not in text)
+    step("O1 saved nothing", latest(home, planted) is None)
+    out = claude(f"/sukkal:review {REPO}#{clean}", home)
+    text2 = out.get("result", "")
+    # The sandbox's CI always fails, and failing CI counts as one thing to fix.
+    step("O2 clean PR: nothing to fix but CI", "✅ Ready for review" in text2 or "Fix 1 first" in text2,
+         text2[:200])
+    step("O2 saved nothing", latest(home, clean) is None)
+    out = claude(f"/sukkal:self {REPO}#{planted}", home,
+                 ALLOWED + ["Bash(git diff *)", "Bash(git status *)"])
+    text3 = out.get("result", "")
+    step("O3 /sukkal:self <PR> works on the pushed PR", "Fix before review" in text3, text3[:200])
+    step("O3 says to check out the branch to fix", "check out" in text3.lower())
+    after = {pr: marker_comments(pr) for pr in (planted, clean)}
+    step("O4 no comment was posted on either PR", before == after, f"{before} → {after}")
+    log.append({"own_pr": text[:5000], "clean": text2[:3000], "self_pr": text3[:4000]})
 
 
 THEMES = [
@@ -233,7 +275,7 @@ def added_lines(patch):
 
 if __name__ == "__main__":
     name = sys.argv[1]
-    {"rereview": rereview, "self": self_check, "rules": rules}[name]()
+    {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr}[name]()
     with open(os.path.join(RESULTS, f"flow-{name}.json"), "w") as f:
         json.dump(log, f, indent=2, ensure_ascii=False)
     print(f"\n{sum(1 for s in log if s.get('ok'))}/{sum(1 for s in log if 'ok' in s)} steps passed")

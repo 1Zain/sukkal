@@ -38,7 +38,7 @@ def review(ref, cwd, flags, extra_allowed):
     with open(os.path.join(home, "config.yaml"), "w") as f:
         f.write("on_pass: off   # never comment on a PR from a test run\n")
     started = time.time()
-    proc = subprocess.run(["claude", "--plugin-dir", PLUGIN, "-p", f"/sukkal:review {ref} {flags}".strip(),
+    proc = subprocess.run(["claude", "--plugin-dir", PLUGIN, "-p", f"/sukkal:review {ref} --reviewer {flags}".strip(),
                            "--output-format", "json", "--allowedTools"] + ALLOWED + extra_allowed
                           + ["--disallowedTools"] + DENIED,
                           cwd=cwd, env=dict(os.environ, SUKKAL_HOME=home), capture_output=True, text=True)
