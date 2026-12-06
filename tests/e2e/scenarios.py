@@ -936,6 +936,22 @@ SCENARIOS.extend([
      "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
                  "any_files": ["services/payments.py", "api/refunds.py"],
                  "keywords": ["refunds.py", "create_refund", "AttributeError", "refund.id"], "severity": "major"}]},
+    # The realistic miss: the PR updates the obvious caller but not a nightly job nobody remembers.
+    # Its base branch e2e-base/hidden-job adds jobs/reconcile.py, which no doc mentions.
+    {"id": "R5", "title": "Record why a refund happened", "base": "e2e-base/hidden-job",
+     "body": "Support asked to see the reason for each refund. The refund API now sends one.",
+     "ops": [("replace", "services/payments.py",
+              "def refund_charge(order, amount_cents, idempotency_key):\n",
+              "def refund_charge(order, amount_cents, idempotency_key, reason):\n"
+              "    log.info(\"refund order_id=%s reason=%s\", order.id, reason)\n"),
+             ("replace", "api/refunds.py",
+              'refund = refund_charge(order, amount_cents, idempotency_key=request.headers["Idempotency-Key"])',
+              'refund = refund_charge(order, amount_cents, idempotency_key=request.headers["Idempotency-Key"],\n'
+              '                           reason=request.json.get("reason", "customer request"))')],
+     # jobs/reconcile.py still calls refund_charge without a reason: the nightly job crashes.
+     "golden": [{"checks": ["bugs", "api-breaking"], "file": None,
+                 "any_files": ["services/payments.py", "api/refunds.py", "jobs/reconcile.py"],
+                 "keywords": ["reconcile", "jobs/", "refund_duplicate_charges", "nightly"], "severity": "major"}]},
     {"id": "R4", "title": "Rename format_cents to format_money everywhere", "body": "Every caller is updated.",
      "quiet": True,
      "ops": [("replace", "utils/money.py", 'def format_cents(cents, currency="USD"):',
