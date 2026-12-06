@@ -15,7 +15,7 @@ Show this, briefly:
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a short summary |
 | `/sukkal:self [PR]` | Developers check their own branch or PR: what to fix, optional polish, ready or not; offers to fix |
 | `/sukkal:fix [PR]` | Developers fix the open review comments on their PR; commits after a yes, never pushes; replies "Fixed in …" after the push |
-| `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
+| `/sukkal:feedback <PR> 2:down "why"` | Teach Sukkal what was useful or wrong; three similar reasons become a proposed `REVIEW.md` rule |
 | `/sukkal:insights` | Team-level review insights |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
 | `/sukkal:config` | Set up Sukkal in a repo: writes or audits `CLAUDE.md`, adds `REVIEW.md`, opens a setup PR |

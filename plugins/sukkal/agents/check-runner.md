@@ -36,6 +36,10 @@ don't list, search or guess paths in the review folder.
   optional suggestions, never posted: severity `minor` or `nit` at most, and add `"polish": true`.
   Report only what a careful senior colleague would really suggest (an error that would pass silently,
   a confusing name, a missing doc for a new option), not taste.
+- Optional `quick: true`: a tiny or docs-only PR, checked in one pass (by the main review session,
+  following this file), and **no verifier checks the findings after you**.
+  Report only what you traced in the code yourself (confidence `high`, or `medium` at most), with exact
+  lines; when in doubt, leave it out.
 
 ## How to work
 
@@ -97,7 +101,8 @@ Reply with **only** one fenced JSON block, no other text:
       "fix": "What to change, in one or two sentences.",
       "suggestion": "Exact replacement code for lines line..end_line, or null",
       "confidence": "high | medium | low",
-      "pre_existing": false
+      "pre_existing": false,
+      "rule": "CLAUDE.md:14 — or null"
     }
   ],
   "notes": {"<check>": "anything the lead should know, e.g. the task-fit checklist"},
@@ -119,6 +124,10 @@ Rules for fields:
   or variable, an off-by-one, a missing escape. The author can commit it in one click. Otherwise `null`,
   and say the fix in `fix`.
 - `pre_existing: true` when the problem was already there before this PR and the PR doesn't make it worse.
+- `rule`: when the finding enforces a written team rule (CLAUDE.md, AGENTS.md, REVIEW.md, or a team
+  check's own rule), where it is: `<file>:<line>` as the bundle shows it under `docs/` (e.g.
+  `CLAUDE.md:14`, `api/REVIEW.md:3`). Otherwise `null`. Sukkal counts which rules lead to accepted
+  findings.
 - `confidence: high` means you verified it in the code; `medium` means very likely; `low` means a hunch
   worth a look — use it rarely.
 - No findings is a fine answer: return `"findings": []`.

@@ -467,7 +467,7 @@ across three sandbox PRs: 6/6 by the developer with `/sukkal:fix` (commit after 
 "Fixed in" replies), 3 through a fix PR into the author's branch and 3 through committable
 suggestions. The two left open needed a design decision, and Sukkal said so instead of guessing.
 
-### Phase 11 — Learning, trust and speed (Weeks 6–7: Jan 11–24) → `v0.3.0-rc.3`
+### Phase 11 — Learning, trust and speed ✅ (built 2026-12-06) → `v0.3.0-rc.3`
 - Re-reviews read the author's replies: "won't fix because…" dismisses the finding with the reason;
   after 3 similar reasons Sukkal proposes a "Do not report" line for `REVIEW.md`.
 - `/sukkal:feedback 2:down "reason"` makes the same proposal from the lead's reason.
@@ -477,13 +477,19 @@ suggestions. The two left open needed a design decision, and Sukkal said so inst
 - A test that a fix-only push gets no new findings on unchanged code.
 
 **Exit:** median time on tiny PRs under 90 seconds with the same recall; dismissal rate falls over two
-weeks of real use.
+weeks of real use. **Speed met** (`tests/e2e/RESULTS.md`, "Learning, trust and speed"): 89s median on
+the PRs that take the quick pass (151s in rc.2), 13/13 planted problems found. Small PRs that remove or
+re-sign a definition, or touch sensitive, migration, dependency or CI files, keep the full review. The
+learning flow passes end to end: a reasoned "won't fix" dismisses, a bare one doesn't, a fix-only push
+gets no new findings, and three reasons become a `REVIEW.md` PR after a yes. **The dismissal rate over
+real use is not measured yet**; it moves to Phase 12 with the real teams.
 
 ### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → `v0.3.0`
 - The Martian Code Review Bench; publish every result, wins and losses.
 - Side by side with the official `code-review` plugin on the same 20 sandbox PRs: recall, false
   alarms, cost, time.
-- 2–3 real teams (leads and developers) for two weeks; fix what they hit.
+- 2–3 real teams (leads and developers) for two weeks; fix what they hit. Track the dismissal rate
+  week by week (carried over from Phase 11).
 
 **Exit:** published numbers; ≥ 60% of posted findings addressed; < 20% dismissed.
 

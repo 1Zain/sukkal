@@ -37,6 +37,8 @@ def collect(repo, cfg, days=90):
         "by_severity": Counter(f["severity"] for f in findings),
         "by_area": Counter(area(f["path"]) for f in findings),
         "feedback": state.feedback_stats(repo, cfg),
+        "by_rule": Counter(f["rule"] for f in findings if f.get("rule")),
+        "rules": state.rule_stats(repo),
     }
 
 
@@ -80,6 +82,14 @@ def render(repo, data, base=None):
         out += ["", "## Where findings cluster", ""]
         for name, count in data["by_area"].most_common(8):
             out.append(f"- `{name}` — {count}")
+        if data.get("by_rule"):
+            out += ["", "## Team rules", "",
+                    "Which written rules (CLAUDE.md, AGENTS.md, REVIEW.md) lead to findings the team keeps, "
+                    "and which get rejected. A rule that's mostly rejected may need rewording.", "",
+                    "| Rule | Findings | Kept | Rejected |", "|---|---|---|---|"]
+            for rule, count in data["by_rule"].most_common(15):
+                row = data["rules"].get(rule, {})
+                out.append(f"| `{rule}` | {count} | {row.get('accepted', 0)} | {row.get('rejected', 0)} |")
         sev = data["by_severity"]
         out += ["", "## Severity mix", "",
                 " · ".join(f"{s}: {sev.get(s, 0)}" for s in ("critical", "major", "minor", "nit")), ""]

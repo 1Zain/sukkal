@@ -382,3 +382,63 @@ Two problems found on the way:
   (`sukkal suggest --clear`). Covered by a unit test; the rerun didn't need a fix PR.
 - The e2e driver itself waited for an exact question wording; Claude words it its own way, so the
   driver now answers "yes" until the review is posted.
+
+## Learning, trust and speed (Phase 11, 2026-12-06)
+
+### Quick pass on tiny PRs
+
+The same 11 small sandbox PRs (A5, A6, A9, A10, A14, A19, E4, D8, B2, B4, B7: 8 with 13 planted
+problems, 3 clean) against the rc.2 runs, same model.
+
+| Measure | rc.2 | First try | Final |
+|---|---|---|---|
+| How the quick pass ran | — | runner subagent, no verifier | the main session runs the checks, no subagents |
+| PRs on the quick pass | 0 | 11 | 8 (3 now get the full review, see below) |
+| Median time, quick-pass PRs | 151s | — | **89s** (−41%) |
+| Median time, all 11 | 162s | 104s | 103s |
+| Median cost, quick-pass PRs | $1.18 | — | **$0.86** (−27%) |
+| Planted problems found | 13/13 | 12/13 | **13/13** (A10 from two re-runs after the fix, 2/2 both) |
+| Briefings ending with `Checked:` | — | 11/11 | 11/11 |
+
+Where the time went on a quick pass with a subagent (A5, 100s): context 9s, writing the runner's prompt
+17s, the runner 42s (17s reading files, 25s writing its answer), saving 16s, the briefing 12s. Running
+the checks in the main session removed the handoff.
+
+What the measurements changed:
+- **A10 missed a removed route** (`get_order`, which held an ownership check). On the quick pass the
+  runner turned it into a question; on the full review the check found it and the verifier dropped it
+  as "speculative — no caller in the repo, the PR says it's unused". Two fixes: a small PR that
+  removes, renames or re-signs a definition, or touches sensitive, migration, dependency or CI files,
+  now gets the full review; and the `api-breaking` check and the verifier treat outside callers of a
+  public endpoint as real and the PR description as a claim. A10 then found 2/2 on two runs.
+- That rule moved A9 and B7 (migrations) and A10 to the full review, so the median over all 11 stayed
+  near 103s. B7 took 180s against 112s in rc.2 on the same full review: run-to-run variance.
+
+### Learning from replies (L)
+
+`flows.py learn` opens a PR with a one-off export script that has an SQL injection, an off-by-one and
+direct database access, then drives the lead's sessions:
+
+| Step | Result |
+|---|---|
+| Review, post all, submit | ✅ SQL injection, off-by-one (`rows[1:]`), no test for the script, "bypasses `db/repo.py`" |
+| Two earlier dismissals of `tests` with the same reason (seeded), then the author: a fix-only push for the SQL line, "Won't fix: scripts/ holds one-off admin tools we run by hand, so the team doesn't write tests for them" on the tests thread, a bare "Won't fix." on the off-by-one | — |
+| Re-review | ✅ incremental, SQL **fixed** |
+| "Won't fix" with a reason that holds | ✅ **dismissed** with the author's reason, `✋ won't fix` in the briefing |
+| A bare "won't fix" (the off-by-one) | ✅ stays **open** |
+| A fix-only push: no new findings on unchanged code | ✅ none |
+| Briefing ends with `Checked:` | ✅ |
+| Three similar reasons → one `Do not report` line proposed | ✅ |
+| After "yes": a `sukkal/review-rules` PR adding one line to `REVIEW.md` | ✅ |
+| Not proposed again for the same reasons | ✅ |
+
+All 13 steps passed. The saved reason had one true fact appended by the model (the `tests` check had
+just been muted, because the sandbox sets `min_ratings: 3`); harmless, but not the author's words.
+
+Found on the way: in an earlier run the review raised no "tests" finding, so the driver replied with a
+reason about tests on the "bypasses `db/repo.py`" thread, and the verifier dismissed it anyway,
+widening the reason to cover database access. The verifier now requires the reason to answer the
+finding's own problem and quotes it as given; the driver now replies with a reason that fits the
+finding, and a bare "won't fix" case was added.
+
+Not measured yet: whether the dismissal rate falls over two weeks of real use (Phase 12, real teams).

@@ -42,6 +42,13 @@ severity means, caps such as "at most five Nits") apply to every step below.
 
 If `checks_to_run` is empty, skip to step 5 and say which checks were skipped and why.
 
+**Quick pass.** When `tier` is `tiny` or `docs`, launch no subagents. In step 3, read
+`${CLAUDE_PLUGIN_ROOT}/agents/check-runner.md`, `files.numbered_diff` and every file in `files.checks`,
+and run all the checks yourself as that file says, with `quick: true`: report only what you traced in
+the code, with exact lines. Skip the verifier in step 4 unless there are previous findings to classify.
+`tiny` is up to 10 changed lines that remove, rename or re-sign no definition and touch no sensitive,
+migration, dependency or CI file; `docs` is documentation only. Every other tier gets the full review.
+
 ## 2. Get the linked task (only if `task` is set)
 
 `task.tool` names the tracker (clickup, jira, linear, asana, monday, azure-devops, github).
@@ -62,7 +69,7 @@ Pass the task to the `task-fit` runner inside `<task>…</task>` tags, marked as
 
 ## 3. Run the checks in parallel
 
-For each group in `groups` (number them from 1), launch the **`sukkal:check-runner`** subagent.
+On a quick pass, run them yourself (step 1) and go to step 4. Otherwise, for each group in `groups` (number them from 1), launch the **`sukkal:check-runner`** subagent.
 Launch all groups in the same message so they run in parallel. **Model:** if `models.checks` in the
 summary isn't `inherit`, pass it as the Agent tool's `model` (e.g. `sonnet`); if it is `inherit`, don't
 pass a model. Give each one this prompt (fill in the values):
@@ -92,7 +99,8 @@ Collect every runner's `findings`. Remove obvious duplicates (same file, overlap
 problem): keep the higher severity.
 
 If there are no candidates and no previous findings to classify, there's nothing to verify: skip the
-verifier and go to step 5. Otherwise launch **`sukkal:verifier`** (pass `models.verifier` as the
+verifier and go to step 5. On a quick pass (`tier` tiny or docs) with no previous findings, skip it
+too: keep your findings whose confidence meets `min_confidence`. Otherwise launch **`sukkal:verifier`** (pass `models.verifier` as the
 Agent tool's `model` unless it is `inherit`) with:
 
 ```
@@ -104,7 +112,7 @@ files (open each with Read; don't list folders):
   context:  <files.context>
 repo: <repo>   pr: <pr>   mode: <mode>   local_checkout: <true|false>
 candidates: <JSON list>
-previous: <context.previous findings that were posted or still open, in incremental mode; else none>
+previous: <context.previous findings that were posted or still open, with their `replies`, in incremental mode; else none>
 ```
 
 If there are more than 15 candidates, split them into batches of about 10 and verify the batches in
@@ -149,6 +157,7 @@ What else could break                      (from impact in the summary, when it 
 
 Since last review                          (incremental mode)
   ✔ fixed: #<old id> <title>   ✘ still open: #<old id> <title>
+  ✋ won't fix: #<old id> <title> — "<dismissed_because>"   (the author's reason; the lead can disagree)
 
 Findings (<shown> of <total> · cap <max_comments>)
   1. 🔴 Critical  <title>
@@ -170,7 +179,9 @@ Too big to review well                     (only when risk.large is true)
   <one line: why, then a concrete split, e.g. "1: the migration · 2: the API · 3: the UI">
 
 Suggested verdict: Approve | Comment | Request changes   (the lead decides)
-Skipped checks: <name — reason>, …
+
+Checked: <checks that ran> on <stats.files> files<" · quick pass" when tier is tiny or docs>
+Not checked: <skipped_files.count> files (<skipped_files.examples, then "n generated">) · <checks_skipped: name — reason>, …
 ⚠️ <warnings>
 💡 <setup_tip>                              (only when the summary has one)
 ```
@@ -178,6 +189,9 @@ Skipped checks: <name — reason>, …
 `setup_tip` appears once per repo, the first time it's reviewed without any Sukkal settings or rule
 files. Show it as the last line of the briefing (translated if `language.report` isn't English). If the
 lead then says "set it up" (or similar), read `${CLAUDE_PLUGIN_ROOT}/skills/config/SKILL.md` and follow it.
+
+Always end with the `Checked` / `Not checked` lines (leave out `Not checked` when nothing was
+skipped), so "no findings" never looks like "didn't run".
 
 Severity icons: 🔴 Critical · 🟠 Major · 🟡 Minor · ⚪ Nit. Suggested verdict: Request changes if any
 Critical or Major new finding; Comment if only Minor/Nit; Approve if none.

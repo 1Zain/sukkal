@@ -26,6 +26,10 @@ changes first; they apply to the next PRs.
 | `deep` | everything | one per check | your session's model | 10 |
 
 Every finding is double-checked by the verifier, which runs on your session's model in all profiles.
+The exception is a **quick pass**: a PR that changes only documentation, or at most 10 lines, is
+checked by your session itself in one pass, without subagents or the verifier. A small PR that removes,
+renames or re-signs a definition, or touches sensitive, migration, dependency or CI files, still gets
+the full review. `quick_pass: off` turns it off; the `deep` profile never uses it.
 Set `confidence`, `runners`, `models` or `max_comments` yourself to override a profile's value.
 
 ### What a review costs
@@ -59,6 +63,7 @@ language:
 
 on_pass: comment               # no problems found: comment | ask | off (never approves or merges)
 tips: on                       # one-time hints, e.g. the setup tip in a repo that isn't set up yet
+quick_pass: on                 # docs-only PRs and small low-risk PRs (≤10 lines): one pass, no verifier
 callers: on                    # find code outside the PR that uses what it changed (see below)
 
 max_comments: 5                # main findings shown (others appear as one-liners)
@@ -132,6 +137,17 @@ Every review teaches Sukkal what your team finds useful:
   without a fix counts as dismissed.
 - After `min_ratings` ratings, a check whose useful rate is below `min_useful_rate` is **muted** for
   that repo. `--only <check>` still runs it, and `/sukkal:feedback reset <check>` unmutes it.
+
+Reasons teach it more than ratings:
+
+- Give a reason when you reject a finding ("2 was wrong because scripts/ are never tested"), or let
+  the author reply "won't fix because …" on the thread; a re-review checks that reason against the code.
+- When **three** findings of one check are rejected with reasons, Sukkal proposes one line for the
+  `Do not report` section of `REVIEW.md`. On your yes it opens a PR with that line
+  (`sukkal rule-pr`); you merge it like any other change. Say no and it waits for three new reasons.
+- `/sukkal:feedback reasons` shows the reasons collected so far.
+- Findings name the written rule they rely on (`CLAUDE.md:14`), and `/sukkal:insights` shows how often
+  each rule's findings were kept or rejected, so you can see which rules earn their place.
 
 Ratings live on your machine in `~/.sukkal/state/`. They are per repository and never record who wrote
 a PR.

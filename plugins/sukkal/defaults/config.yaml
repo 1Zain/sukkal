@@ -25,6 +25,11 @@ on_pass: comment               # when a review finds no problems (Nits don't cou
 
 tips: on                       # one-time hints, e.g. how to set Sukkal up in a new repo
 
+quick_pass: on                 # docs-only PRs and PRs of up to 10 changed lines get one quick pass
+                               # without subagents or the verifier (not with the deep profile, and
+                               # not when a small PR removes or re-signs a definition or touches
+                               # sensitive, migration, dependency or CI files)
+
 callers: on                    # look for code outside the PR that uses what it changed
                                # (local git when you review in a clone of the repo, else the base
                                # commit downloaded from GitHub and read in memory)

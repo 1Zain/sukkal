@@ -46,6 +46,9 @@ Findings (3)
   3. 🟡 Minor     Error message exposes the internal charge ID
 Suggested verdict: Request changes
 
+Checked: bugs, security, tests, migrations on 14 files
+Not checked: 1 file (package-lock.json)
+
 → Which findings should I post as a draft review? (e.g. 1,2)
 ```
 
@@ -67,7 +70,10 @@ Suggested verdict: Request changes
 - **Hands over a ready fix** — say "fix 2" when you post: the author gets a committable suggestion,
   or a fix PR into their branch for bigger fixes. Never a push to their branch.
 - **Gets quieter over time** — learns from what you post, fix and reject, and mutes checks your team
-  keeps ignoring.
+  keeps ignoring. When the author replies "won't fix because …" and the reason holds up, the finding is
+  dropped; three similar reasons become a proposed `REVIEW.md` rule, in a PR you merge.
+- **Says what it didn't check** — every briefing ends with what was checked and what was skipped, and
+  tiny or docs-only PRs get one quick pass.
 
 ### For developers
 
@@ -95,7 +101,7 @@ the ones you pick, commits after your yes and never pushes. Once you push, it ca
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a daily summary |
 | `/sukkal:self [PR]` | Developers check their own branch or PR before asking for review, and fix what they pick |
 | `/sukkal:fix [PR]` | Developers fix the open review comments on their PR, then reply "Fixed in …" |
-| `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
+| `/sukkal:feedback <PR> 2:down "why"` | Teach Sukkal what was useful or wrong; three similar reasons become a proposed `REVIEW.md` rule |
 | `/sukkal:insights` | Team-level insights: what reviews find and where |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
 | `/sukkal:config` | Set up Sukkal in a repo: writes or audits `CLAUDE.md`, adds `REVIEW.md`, opens a setup PR |
