@@ -467,7 +467,7 @@ across three sandbox PRs: 6/6 by the developer with `/sukkal:fix` (commit after 
 "Fixed in" replies), 3 through a fix PR into the author's branch and 3 through committable
 suggestions. The two left open needed a design decision, and Sukkal said so instead of guessing.
 
-### Phase 11 — Learning, trust and speed ✅ (built 2026-12-06) → `v0.3.0-rc.3`
+### Phase 11 — Learning, trust and speed ✅ (built 2026-12-06) → shipped in `v0.3.0-rc.3`
 - Re-reviews read the author's replies: "won't fix because…" dismisses the finding with the reason;
   after 3 similar reasons Sukkal proposes a "Do not report" line for `REVIEW.md`.
 - `/sukkal:feedback 2:down "reason"` makes the same proposal from the lead's reason.
