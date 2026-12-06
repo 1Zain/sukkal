@@ -112,8 +112,12 @@ Rules for fields:
   changed code.
 - `code` is the exact code on `line`, copied from `group-N.txt` (without the line numbers and the
   `+`/space marker). Sukkal uses it to correct the line number if it's off, so copy it exactly.
-- `suggestion` must be the complete replacement for `line`..`end_line` (or just `line`), with the same
-  indentation, and only when you are sure it compiles and fixes the issue. Otherwise `null`.
+- `suggestion` is the complete replacement for `line`..`end_line` (or just `line`), with the same
+  indentation. Give one whenever the fix is **small and complete**: it changes only those lines, they
+  are all in one hunk of the diff, it needs nothing elsewhere (no new import, no other file), and you're
+  sure it is correct. Most small fixes qualify: a missing check or `await`, a wrong operator, argument
+  or variable, an off-by-one, a missing escape. The author can commit it in one click. Otherwise `null`,
+  and say the fix in `fix`.
 - `pre_existing: true` when the problem was already there before this PR and the PR doesn't make it worse.
 - `confidence: high` means you verified it in the code; `medium` means very likely; `low` means a hunch
   worth a look — use it rarely.

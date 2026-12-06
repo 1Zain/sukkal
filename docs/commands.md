@@ -8,6 +8,7 @@
 | `/sukkal:post <PR> <numbers>` | Post picked findings from the last review as a pending review |
 | `/sukkal:queue [digest] [--repo o/r]` | PRs waiting for you, riskiest and oldest first |
 | `/sukkal:self [PR] [--base main]` | Check your own work before review: your branch (with uncommitted changes and new files) or your pushed PR. Problems to fix, optional polish, ready or not; offers to fix |
+| `/sukkal:fix [PR]` | Fix the open review comments on your PR (from your lead, a teammate or Sukkal) in your checkout. Shows the changes, commits after your yes, never pushes; after you push, replies "Fixed in `abc1234`" on each thread if you say so. With no PR yet, checks your local changes first |
 | `/sukkal:feedback <PR> 1:up 2:down` | Teach Sukkal what was useful; `stats`; `reset <check>` |
 | `/sukkal:insights [--baseline]` | Team-level insights: what reviews find, where, review times |
 | `/sukkal:rules` | Turn your repeated past review comments into written rules |
@@ -64,6 +65,11 @@ shell use `<plugin folder>/bin/sukkal`).
 | `sukkal config [options]` | — | Resolved settings |
 | `sukkal scan [--stage] [--offline]` | local only | What the repo is made of: languages, frameworks, commands, what CI runs, generated / vendored / migration folders, task IDs, rule files and the problems a script can see in them. `--stage` prepares the folder setup writes its proposals to |
 | `sukkal setup-pr [--base main] [--branch name] [--dry-run]` | **GitHub** | Commit the staged setup files on top of the default branch and open a PR. Only `.sukkal/` files and `CLAUDE.md` / `AGENTS.md` / `REVIEW.md` are allowed; your checkout is not touched |
+| `sukkal fix-list [PR]` | — | Open review comments on your PR, numbered, with any suggestion and the replies; where your checkout stands (right branch, latest commit pulled, uncommitted files). Default PR: the current branch's |
+| `sukkal reply <PR> <numbers> --commit <sha> [--dry-run]` | **GitHub** | Reply "Fixed in `abc1234`" on those threads. Refuses until the commit is on the PR; never resolves a thread |
+| `sukkal suggest <PR> <id> --file fix.txt [--lines 40-42]` | local only | Add a committable suggestion to a saved finding (the lines must be in one part of the diff); `--clear` removes it |
+| `sukkal fix-stage <PR> <files…>` | local only | Copy files at the PR's head into `SUKKAL_HOME` to write a fix in |
+| `sukkal fix-pr <PR> [--findings 2,3] [--dry-run]` | **GitHub** | Open a PR with the staged fix into the author's branch: a new branch `sukkal/fix-<PR>` built on GitHub. Never moves an existing branch; refuses fork PRs and a PR with new commits since the fix was staged |
 | `sukkal init [--force]` | repo files | Add templates to the current repo |
 | `sukkal doctor` | — | Check that everything Sukkal needs is in place |
 

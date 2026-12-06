@@ -342,3 +342,43 @@ still 0/0, $0.99.
 One bug found on the way: `skip_paths` in a repo's settings replaced the built-in list, so the settings
 template (which listed two examples) turned off skipping lockfiles, `node_modules/` and `dist/`. It now
 adds to the list.
+
+## Fix loop (Phase 10, 2026-12-06)
+
+`flows.py fix` opens fresh sandbox PRs with planted bugs, reviews them as the lead, and drives each
+side's Claude session turn by turn.
+
+**F1: the developer fixes the lead's comments** (`/sukkal:fix`, Wishlist PR, 6 findings posted and
+submitted; 4 of the 6 came with a committable suggestion from the checks):
+
+| Step | Result |
+|---|---|
+| Lists the open review comments, numbered, with "has a suggestion" | ✅ 6 of 6 |
+| After "all": fixes in the checkout, shows the diff, asks "Commit these fixes?" | ✅ nothing committed yet |
+| After "yes": one commit, no `Co-Authored-By`, **not pushed** | ✅ remote branch unchanged |
+| After the push: shows the replies, asks "Post these replies?" | ✅ no reply posted yet |
+| After "yes": "Fixed in `30203f2`." on each thread, none resolved | ✅ 6 replies |
+| The lead's re-review | ✅ incremental, **6/6 fixed** |
+
+**F2: the lead says "fix them all for me"** (gift cards PR, 4 findings): Sukkal asked before opening a
+fix PR, then opened `sukkal/fix-68` into the author's branch with three fixes. The expiry fix, the log
+fix and the new tests went into one PR because the tests only pass with the expiry fix. The
+idempotency finding needs a new table and a migration, so it posted that without a fix and said why.
+Nothing was pushed to the author's branch. After the author merged the fix PR, the re-review marked
+**3/4 fixed** (the fourth still open, as expected).
+
+**F3: suggestions** (coupons PR, 4 findings): three one-line fixes became committable suggestions
+(parameterized query, `//` for cents, log the user id). After the author committed them, the re-review
+marked **3/4 fixed**. The race condition was posted without a fix: it needs a lock the repo doesn't
+have yet, a design call.
+
+**Exit: 12 findings fixed and marked fixed by the re-review** (6 + 3 + 3), nothing committed, pushed,
+replied or opened without a yes.
+
+Two problems found on the way:
+- In the first F3 run, the lead got both suggestions and a fix PR for the same file. After the author
+  committed the suggestions, the fix PR had a merge conflict. Now `sukkal fix-pr --dry-run` warns when a
+  finding has a suggestion in a file the PR changes, and the skill moves that fix into the PR
+  (`sukkal suggest --clear`). Covered by a unit test; the rerun didn't need a fix PR.
+- The e2e driver itself waited for an exact question wording; Claude words it its own way, so the
+  driver now answers "yes" until the review is posted.

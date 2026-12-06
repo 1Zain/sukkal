@@ -51,6 +51,10 @@ set it up: say "set it up".
 Reply with the numbers you want (e.g. `1,3`), `all` or `none`. Sukkal creates a **pending** review on
 GitHub: only you can see it until you open it, edit anything you like, and submit.
 
+Want the author to get a ready fix? Add "fix 3": Sukkal adds a committable suggestion to that finding,
+or, for a bigger fix and after your yes, opens a PR into the author's branch (`sukkal/fix-<PR>`) that
+they can merge.
+
 ## 4. Make it yours
 
 - Too much noise? `/sukkal:review 123 --quick`, lower `max_comments`, or turn checks off in
@@ -65,6 +69,8 @@ GitHub: only you can see it until you open it, edit anything you like, and submi
 - `/sukkal:queue` — what's waiting for you, riskiest first. `/sukkal:queue digest` for a summary.
 - `/sukkal:self` — developers check their own branch (or `/sukkal:self 123` for their PR) before
   asking for review: what to fix, optional polish, and an offer to fix it. Nothing is posted.
+- `/sukkal:fix` — developers work through the open review comments on their PR: Sukkal fixes the ones
+  they pick, commits after a yes, and after they push replies "Fixed in `abc1234`" on each thread.
 - `/sukkal:insights` — what your reviews find, team-level.
 
 Next: [commands](commands.md) · [configuration](configuration.md) · [security & privacy](security.md)

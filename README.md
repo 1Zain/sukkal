@@ -64,6 +64,8 @@ Suggested verdict: Request changes
   PR for you to merge.
 - **Checks the task** — reads the linked ClickUp / Jira / Linear / Asana / monday.com / Azure DevOps /
   GitHub issue and shows what's done, missing or extra.
+- **Hands over a ready fix** — say "fix 2" when you post: the author gets a committable suggestion,
+  or a fix PR into their branch for bigger fixes. Never a push to their branch.
 - **Gets quieter over time** — learns from what you post, fix and reject, and mutes checks your team
   keeps ignoring.
 
@@ -72,12 +74,17 @@ Suggested verdict: Request changes
 ```
 /sukkal:self          # your branch, with uncommitted changes and new files
 /sukkal:self 123      # your pushed PR, with its CI status and open review comments
+/sukkal:fix           # fix the open review comments on your PR
 ```
 
 The same checks and rules your lead's review uses, so you fix things before anyone else looks. You get
 **Fix before review** (the lead's bar), **Polish** (optional: error handling, naming, docs) and a ready
 check, then Sukkal offers to fix what you pick. It commits only after you say yes and never pushes.
 Nothing is posted; `/sukkal:review` on your own PR does the same.
+
+After the review, `/sukkal:fix` lists the open comments (from your lead, a teammate or Sukkal), fixes
+the ones you pick, commits after your yes and never pushes. Once you push, it can reply
+"Fixed in `abc1234`" on each thread; the reviewer resolves them.
 
 ## Commands
 
@@ -87,6 +94,7 @@ Nothing is posted; `/sukkal:review` on your own PR does the same.
 | `/sukkal:post <PR> <numbers>` | Post picked findings as a pending review |
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a daily summary |
 | `/sukkal:self [PR]` | Developers check their own branch or PR before asking for review, and fix what they pick |
+| `/sukkal:fix [PR]` | Developers fix the open review comments on their PR, then reply "Fixed in …" |
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level insights: what reviews find and where |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |

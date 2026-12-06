@@ -54,11 +54,13 @@ class ReviewCommentTests(unittest.TestCase):
         nodes = [thread(True, "lead", "fixed already"),
                  thread(False, "dev", "note to self"),
                  thread(False, "lead", "**🟠 Major** Missing check <!-- sukkal:fp=abc123 -->"),
-                 thread(False, "lead", 'Use the key token="ghp_' + "a1B2" * 9 + '" here ' + "x" * 500)]
+                 thread(False, "lead", 'Use the key token="ghp_' + "a1B2" * 9 + '" here ' + "x" * 500),
+                 thread(False, "dev", "**🔴 Critical** Posted with --reviewer <!-- sukkal:fp=def456 -->")]
         data = {"repository": {"pullRequest": {"reviewThreads": {"nodes": nodes}}}}
         with mock.patch.object(gh, "graphql", return_value=data):
             items = context.open_review_comments("o/r", 4, "dev")
-        self.assertEqual(len(items), 2)
+        self.assertEqual(len(items), 3)  # the author's own Sukkal finding counts; their plain note doesn't
+        self.assertTrue(items[2]["from_sukkal"])
         self.assertEqual(items[0]["text"], "**🟠 Major** Missing check")
         self.assertTrue(items[0]["from_sukkal"])
         self.assertFalse(items[1]["from_sukkal"])

@@ -14,6 +14,7 @@ Show this, briefly:
 | `/sukkal:post <PR> <numbers>` | Post picked findings as a draft review you submit on GitHub |
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a short summary |
 | `/sukkal:self [PR]` | Developers check their own branch or PR: what to fix, optional polish, ready or not; offers to fix |
+| `/sukkal:fix [PR]` | Developers fix the open review comments on their PR; commits after a yes, never pushes; replies "Fixed in …" after the push |
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level review insights |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
@@ -24,4 +25,5 @@ Review options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `-
 
 Getting started: run `/sukkal:config` in your repo, merge the setup PR it opens, then
 `/sukkal:review <PR>`. Developers run `/sukkal:self` before asking for review; `/sukkal:review` on a
-PR you wrote does the same and posts nothing.
+PR you wrote does the same and posts nothing. After a review, developers run `/sukkal:fix`; leads say
+"fix 2" when posting to hand the author a ready fix.

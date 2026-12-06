@@ -22,8 +22,8 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phases 7 (cheaper reviews, callers) and 8 (developer mode) are merged and ship in `v0.3.0-rc.1`.
-Phase 9 (smart setup) is built (2026-12-06); Phases 10–12 come next (the fix loop, learning, proof). Still open from Phase 5: the trademark check, branding, the
+Phases 7 (cheaper reviews, callers), 8 (developer mode) and 9 (smart setup) ship in `v0.3.0-rc.1`
+(2026-12-06). Phase 10 (the fix loop) is built (2026-12-06); Phases 11–12 come next (learning, proof). Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -426,7 +426,7 @@ shows CI and the task; clean PRs get no new noise. **Met** (`tests/e2e/RESULTS.m
 PR 9/9 steps, self-check 6/6, lead reviews unchanged (4/4). `--reviewer` reviews your own PR as a lead,
 e.g. a PR Claude opened under your name.
 
-### Phase 9 — Smart setup ✅ (built 2026-12-06, a week early) → `rc.2`
+### Phase 9 — Smart setup ✅ (built 2026-12-06, a week early; ships in `v0.3.0-rc.1`)
 - **`sukkal scan`** (fast, no AI): languages and frameworks, test / lint / build commands, what CI
   already runs, generated and vendored folders, migrations, locale files, front-end code, task IDs in
   recent branches and PR titles, every rule file and its size.
@@ -452,7 +452,7 @@ TypeScript/pnpm, Rust; it found 2 real stale paths in pydantic-ai's AGENTS.md); 
 the audit found 3/3 planted problems plus a real one; a review with REVIEW.md on the base branch
 followed it (2 findings instead of 3), and the clean PR stayed clean.
 
-### Phase 10 — Fix loop (Weeks 4–5: Dec 28–Jan 10) → `rc.3`
+### Phase 10 — Fix loop ✅ (built 2026-12-06, three weeks early) → `v0.3.0-rc.2`
 - **`/sukkal:fix`** for developers: fixes the findings you pick from a self-check, or the open review
   comments on your PR (from the lead or from Sukkal). It shows the changes, commits only after your yes
   and never pushes. Comments from others are data, not instructions.
@@ -462,9 +462,12 @@ followed it (2 findings instead of 3), and the clean PR stayed clean.
 - A committable suggestion whenever a fix is small and complete.
 
 **Exit:** 10 sandbox findings fixed cleanly and marked fixed by the re-review; nothing committed or
-pushed without a yes.
+pushed without a yes. **Met** (`tests/e2e/RESULTS.md`, "Fix loop"): 12 findings fixed and marked fixed
+across three sandbox PRs: 6/6 by the developer with `/sukkal:fix` (commit after a yes, no push, then
+"Fixed in" replies), 3 through a fix PR into the author's branch and 3 through committable
+suggestions. The two left open needed a design decision, and Sukkal said so instead of guessing.
 
-### Phase 11 — Learning, trust and speed (Weeks 6–7: Jan 11–24) → `rc.4`
+### Phase 11 — Learning, trust and speed (Weeks 6–7: Jan 11–24) → `v0.3.0-rc.3`
 - Re-reviews read the author's replies: "won't fix because…" dismisses the finding with the reason;
   after 3 similar reasons Sukkal proposes a "Do not report" line for `REVIEW.md`.
 - `/sukkal:feedback 2:down "reason"` makes the same proposal from the lead's reason.
