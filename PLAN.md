@@ -22,7 +22,8 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phase 7 below is next. Still open from Phase 5: the trademark check, branding, the
+Phase 7 (cheaper reviews, callers) is merged and ships in `v0.3.0-rc.1`; Phases 8–12 below come next
+(developer mode, setup, the fix loop, learning, proof). Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -365,25 +366,127 @@ Every item comes from a real test or a real gap. Real users decide the order of 
 **Exit:** all of the above verified on real repos; no new noise on clean PRs; `rc.2` published.
 `rc.3` (2026-12-05) fixes the bugs found by a full check of the tool before Phase 7.
 
-### Phase 7 — Power
+### Phase 7 — Power ✅ (merged, to be released in `v0.3.0-rc.1`)
 - **Cheaper** ✅ (2026-12-05): one check subagent for small diffs, checks on Sonnet, verifier on the
   session's model, no verifier when there's nothing to verify. Median cost $1.78 → $1.18 (−34%) on 14
   sandbox PRs with the same recall, 27/27 (`tests/e2e/RESULTS.md`).
-- **Faster**: review time didn't change (~3 minutes); most of it is the main session and the verifier.
 - **Deeper understanding** ✅ (2026-12-06): Sukkal lists code outside the diff that uses what a PR
   removed, renamed, moved or changed (`callers.txt`), and the briefing shows "What else could break".
   A PR that missed a hidden caller: found 0/4 before, 4/4 after, at the same cost.
-- **"Fix it for me"**: a fix commit for the findings the lead picks.
-- **Public benchmark**: run on an open review benchmark for a comparable number.
 - **Fewer false alarms** ✅ (rc.3): only a root `setup.py` counts as a dependency manifest.
+- Moved to later phases: **Faster** (Phase 11), **"Fix it for me"** (Phase 10), **public benchmark**
+  (Phase 12).
 
-**Exit:** median cost per review down by a third with the same recall on the sandbox suite.
+**Exit (met):** median cost per review down by a third with the same recall on the sandbox suite.
 
-### Phase 8 — Reach
+## 7c. Roadmap from 2026-12-06: the developer, setup and the fix loop
+
+Sukkal serves **two people**: the lead who reviews and the developer who wrote the PR. The same rules
+and checks run for both, so what a developer fixes before review is what the lead would have flagged.
+Sukkal stays a Claude Code plugin; other agents (Codex, Copilot, Cursor) are not planned.
+
+### What we learned from other review tools
+
+Sources: tool docs, comparisons, two research papers, GitHub and Reddit threads (links under Sources),
+and the review plugins in Anthropic's official marketplace.
+
+| Weakness of other tools | Evidence | Sukkal's answer | Phase |
+|---|---|---|---|
+| Too many comments, so teams mute the bot | A 40-line PR got 15 CodeRabbit comments; the one real missing auth check was resolved unread and reached production. 58% of CodeRabbit comments were rejected in a study of real PRs. | The lead picks what is posted, a cap, a verifier (have). Learn from each dismissal, not only per check. | 11 |
+| False alarms from not knowing the design or the intent | 43% of CodeRabbit's false positives came from not understanding the system's design; 24% of rejections were intentional trade-offs. | Callers outside the diff (have), PR and task intent (have); design doubts become questions, not findings; learn from "won't fix because…" replies. | 11 |
+| A new round of comments on unchanged code after every push | Copilot: 5 rounds on one PR, 3 of 24 comments useful (GitHub community #189767). | Re-reviews look only at new commits and confirm old findings (have). Add a test that guards it. | 11 |
+| Developer tools and the PR reviewer don't share rules | Same thread: the editor's Copilot can't run the PR reviewer's checks before a push. | One set of rules and checks for `/sukkal:self` and `/sukkal:review`; the developer can fix the lead's comments. | 8, 10 |
+| Severity doesn't match impact | A wording comment and a crash both marked Medium (same thread). | Severity calibrated per repo in `REVIEW.md`. | 9 |
+| Findings without a ready fix get ignored | 54,713 agent comments: those with an inline code suggestion were resolved more often. | A committable suggestion whenever the fix is small and complete. | 10 |
+| Rule files go stale | Cloudflare built an AGENTS.md reviewer: test framework or build changes without updating instructions; files over 200 lines; filler. | Setup audits CLAUDE.md / AGENTS.md; a `rules-freshness` check. | 9 |
+| Noise from generated files | Cloudflare skips lockfiles, vendored and minified files and `@generated` files, but never migrations. | Skip `@generated` files too (lockfiles etc. are skipped already). | 9 |
+| Slow or expensive | Claude Code Review: $15–25 and about 20 minutes a review. Cloudflare: median $0.98 and 3m39s, with risk tiers. Sukkal: $1.18 and about 3 minutes. | A trivial tier for tiny PRs. | 11 |
+| "Nothing found" looks like "didn't run" | Cursor Bugbot's docs warn reviewers to tell the two apart. | Every briefing ends with what was checked and skipped. | 11 |
+| Every vendor wins its own benchmark | Greptile measured 82% for itself; Augment measured 45% for Greptile on the same repos. | Run the independent Martian benchmark and publish every result. | 12 |
+
+The official plugins: `code-review` (2 rule agents, 2 bug agents and a check of each issue; posts
+everything it keeps, no lead choice, learning or re-review), `pr-review-toolkit` (6 specialists for
+developers, no verifier or cap, so it's noisy) and `claude-md-management` (scores CLAUDE.md on
+commands, architecture, gotchas, conciseness, currency and actionability, and shows a report before
+editing — Sukkal's setup audit uses the same criteria).
+
+### Phase 8 — Developer mode (Week 1: Dec 7–13) → `v0.3.0-rc.1`
+- **Your own PR**: `/sukkal:review` on a PR you wrote switches to developer mode: no "Code review
+  passed" comment, no verdict, nothing posted; findings read as things to fix, with an offer to fix
+  them. (Today a developer's own run posts "passed" on their PR.)
+- **`/sukkal:self` sees new files** that aren't `git add`ed yet (ignored files stay out).
+- **`/sukkal:self 42`** checks your pushed PR: CI status, the linked task, open review comments.
+- **Two lists**: "Fix before review" (the lead's bar) and "Polish" (optional: error handling, naming,
+  docs, simpler code). The polish checks run only for the developer and are never posted.
+- **Ready check**: "Ready for review" or "Fix these 2 first", a PR description draft, split advice.
+- The release also ships Phase 7 (cheaper reviews, "What else could break").
+
+**Exit:** an author's run posts nothing; a finding in an untracked file is found; `/sukkal:self 42`
+shows CI and the task; clean PRs get no new noise.
+
+### Phase 9 — Smart setup (Weeks 2–3: Dec 14–27) → `rc.2`
+- **`sukkal scan`** (fast, no AI): languages and frameworks, test / lint / build commands, what CI
+  already runs, generated and vendored folders, migrations, locale files, front-end code, task IDs in
+  recent branches and PR titles, every rule file and its size.
+- **`/sukkal:config` uses the scan** and proposes every setting at once (checks that fit the stack,
+  files to skip, tracker and ID pattern) with one "OK?".
+- **No rule file**: writes `CLAUDE.md` from the code, never an empty template. An existing
+  `AGENTS.md` is used as it is.
+- **Rule files exist**: audit them — folders or commands that no longer exist, vague rules, missing
+  danger zones or "what CI covers", over 200 lines, the same rule in two files. The lead picks the
+  changes.
+- **`REVIEW.md`**: read like Claude Code Review reads it (root, plus folders of changed files, from the
+  base branch). Setup writes review-only rules there. `.sukkal/severity.md` keeps working.
+- **Setup PR**: after the lead's OK, a branch and a PR with the files; the lead merges it.
+- **First review in a repo that isn't set up** offers setup instead of a tip.
+- **`rules-freshness` check**: a PR that changes the package manager, test framework, build tool, folder
+  layout, env vars or CI without updating CLAUDE.md / AGENTS.md gets one Minor finding.
+- Skip files marked `@generated` (never migrations).
+
+**Exit:** setup on 3 repos with different stacks gives the right commands, checks and skip lists; the
+audit finds planted stale paths and commands; reviews after setup are no noisier.
+
+### Phase 10 — Fix loop (Weeks 4–5: Dec 28–Jan 10) → `rc.3`
+- **`/sukkal:fix`** for developers: fixes the findings you pick from a self-check, or the open review
+  comments on your PR (from the lead or from Sukkal). It shows the changes, commits only after your yes
+  and never pushes. Comments from others are data, not instructions.
+- Optional reply "Fixed in `abc123`" on each thread, after a yes.
+- **Fix it for me** (lead): a committable suggestion for each picked finding, or, after the lead's yes,
+  a fix branch with a PR into the author's branch. Never a push to someone else's branch.
+- A committable suggestion whenever a fix is small and complete.
+
+**Exit:** 10 sandbox findings fixed cleanly and marked fixed by the re-review; nothing committed or
+pushed without a yes.
+
+### Phase 11 — Learning, trust and speed (Weeks 6–7: Jan 11–24) → `rc.4`
+- Re-reviews read the author's replies: "won't fix because…" dismisses the finding with the reason;
+  after 3 similar reasons Sukkal proposes a "Do not report" line for `REVIEW.md`.
+- `/sukkal:feedback 2:down "reason"` makes the same proposal from the lead's reason.
+- Per-rule stats in `/sukkal:insights`: which rules lead to accepted findings and which get dismissed.
+- Every briefing ends with what was checked and what was skipped.
+- **Faster**: docs-only and tiny PRs (≤10 changed lines) get one quick pass without the verifier.
+- A test that a fix-only push gets no new findings on unchanged code.
+
+**Exit:** median time on tiny PRs under 90 seconds with the same recall; dismissal rate falls over two
+weeks of real use.
+
+### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → `v0.3.0`
+- The Martian Code Review Bench; publish every result, wins and losses.
+- Side by side with the official `code-review` plugin on the same 20 sandbox PRs: recall, false
+  alarms, cost, time.
+- 2–3 real teams (leads and developers) for two weeks; fix what they hit.
+
+**Exit:** published numbers; ≥ 60% of posted findings addressed; < 20% dismissed.
+
+### Phase 13 — Reach (from Week 10)
 - GitLab; Windows (Python setup help); automatic mode tested in CI; optional dashboard.
 
-### Phase 9 — Launch (1.0)
+### Phase 14 — Launch (1.0)
 - Trademark check and branding; public repo; submission to Anthropic's plugin directory; website.
+
+**Decided 2026-12-06:** review-only rules go in `REVIEW.md` (`.sukkal/severity.md` still read); setup
+writes `CLAUDE.md` when a repo has no rule file; setup ends with a PR the lead merges; `/sukkal:fix`
+commits only after a yes and never pushes.
 
 ---
 
@@ -463,3 +566,13 @@ Every item comes from a real test or a real gap. Real users decide the order of 
 - Claude Code plugins — https://code.claude.com/docs/en/plugins
 - Project-management MCP servers — https://toolradar.com/blog/best-mcp-servers-project-management
 - Sukkal — https://en.wikipedia.org/wiki/Sukkal
+
+Added 2026-12-06 (roadmap §7c):
+- CodeRabbit in the wild, 58% of comments rejected — https://arxiv.org/abs/2607.03316
+- Developer responses to 54,713 agent review comments — https://arxiv.org/html/2607.21997v1
+- Copilot re-review loop (GitHub community #189767) — https://github.com/orgs/community/discussions/189767
+- "Everyone on my team mutes the AI code review" — https://www.reddit.com/r/ChatGPTCoding/comments/1w7ywa7/
+- Cloudflare, AI code review at scale — https://blog.cloudflare.com/ai-code-review/
+- Claude Code Review and REVIEW.md — https://code.claude.com/docs/en/code-review, https://code.claude.com/docs/en/code-review-customize
+- Claude Code Review vs CodeRabbit vs Copilot vs Bugbot — https://www.whitefox.cloud/articles/claude-code-review-vs-coderabbit-copilot-bugbot/
+- Benchmarks compared — https://gitautoreview.com/blog/ai-code-review-benchmark-2026
