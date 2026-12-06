@@ -1,12 +1,13 @@
 ---
 name: project-rules
-description: The change follows the rules written in the project's CLAUDE.md and AGENTS.md
+description: The change follows the rules written in the project's CLAUDE.md, AGENTS.md and REVIEW.md
 severity: major
 needs: rules
 default: on
 ---
-The project's rule files (`docs/**/CLAUDE.md` and `docs/**/AGENTS.md` in the bundle) are the team's own
-standards, read from the base branch. A file in a folder applies to changes under that folder; the root
+The project's rule files (`docs/**/CLAUDE.md`, `docs/**/AGENTS.md` and `docs/**/REVIEW.md` in the
+bundle) are the team's own standards, read from the base branch. REVIEW.md's "always check" items are
+rules too. A file in a folder applies to changes under that folder; the root
 file applies everywhere. When two files disagree, the more specific folder file wins.
 
 1. List the rules that are about the code: architecture and layer boundaries, what belongs in this

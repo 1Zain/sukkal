@@ -24,6 +24,10 @@ don't list, search or guess paths in the review folder.
     moved, renamed or changed, with `file:line` and the line of code
   - `docs/**/CLAUDE.md` and `docs/**/AGENTS.md` — the project's own knowledge and rules (from the base
     branch). A file in a folder applies to changes under that folder.
+  - `docs/**/REVIEW.md` — the team's instructions for reviews only, in the same folders. They come before
+    your defaults: never report what they say to skip, use their meaning of each severity, and treat
+    their "always check" items as rules for `project-rules`. Their "Important" means `major` or
+    `critical` here.
 - `checks`: the check names to run
 - `mode`: `full`, `incremental` (the diff only has changes since the last review) or `local`
 - Optional: `task` (linked task text, for `task-fit`), `already_reported` (findings from earlier reviews:

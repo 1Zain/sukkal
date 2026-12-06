@@ -30,13 +30,15 @@ who wrote the change). For `author`, steps 1–5 are the same and step 6 comes f
 ## 1. Read the context
 
 `S context …` printed a JSON summary. Its `files` field lists **every file in the review bundle by full
-path**: `context`, `numbered_diff`, `severity`, `docs` (rule files), `checks` (one per check), `groups`
+path**: `context`, `numbered_diff`, `severity`, `docs` (rule files: CLAUDE.md, AGENTS.md, REVIEW.md), `checks` (one per check), `groups`
 (one numbered diff per group), `previous` (re-reviews) and `callers` (code outside the diff that uses
 what the PR changed, when there is any). Open them with the Read tool straight from
 those paths — there's nothing else to find, so never list or search the bundle folder.
 
 Read `files.context` for the full context: files, risk, CI status, checks plan, settings, previous
 review. Note every entry in `warnings`, and `impact.note` if it says callers couldn't be traced.
+If `docs` has a REVIEW.md, read it now: the team's review-only instructions (what to skip, what each
+severity means, caps such as "at most five Nits") apply to every step below.
 
 If `checks_to_run` is empty, skip to step 5 and say which checks were skipped and why.
 
@@ -113,7 +115,8 @@ summary (`high` > `medium` > `low`). Use the verifier's corrected version of eac
 
 Sort kept findings: severity (critical, major, minor, nit), then confidence (high first), new problems
 before `pre_existing` ones. Number them 1, 2, 3… in that order. The first `max_comments` are the main
-findings; the rest are "more findings" shown on one line each.
+findings; the rest are "more findings" shown on one line each. A cap in REVIEW.md (for example "at most
+five Nits") applies on top: drop what's past it.
 
 Polish findings (`"polish": true`, only when `role` is `author`) are ranked separately after the
 others and numbered on from the last problem; show at most `max_polish` of them.
@@ -138,6 +141,7 @@ Start here
   2. …                                      (core logic first; then data/migrations, API, UI; tests last)
 Skim
   <tests, renames, generated or mechanical files, and code that was only moved (context.moved_code)>
+  <"Not reviewed: <n> generated files (<first 2–3>)" when generated_files isn't empty>
 
 What else could break                      (from impact in the summary, when it lists anything)
   <name>() — <change> · used in <uses> places outside the diff: <first 2–3 of where>
@@ -172,7 +176,8 @@ Skipped checks: <name — reason>, …
 ```
 
 `setup_tip` appears once per repo, the first time it's reviewed without any Sukkal settings or rule
-files. Show it exactly, as the last line of the briefing (translated if `language.report` isn't English).
+files. Show it as the last line of the briefing (translated if `language.report` isn't English). If the
+lead then says "set it up" (or similar), read `${CLAUDE_PLUGIN_ROOT}/skills/config/SKILL.md` and follow it.
 
 Severity icons: 🔴 Critical · 🟠 Major · 🟡 Minor · ⚪ Nit. Suggested verdict: Request changes if any
 Critical or Major new finding; Comment if only Minor/Nit; Approve if none.

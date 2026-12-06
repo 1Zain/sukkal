@@ -76,6 +76,7 @@ def parse_file(chunk):
         status = "deleted"
     elif any(l.startswith("rename from ") for l in header):
         status = "renamed"
+    old_path = next((unquote(l[len("rename from "):]) for l in header if l.startswith("rename from ")), None)
     hunks, hunk, old_no, new_no = [], None, 0, 0
     for line in chunk.splitlines():
         match = HUNK.match(line)
@@ -97,7 +98,10 @@ def parse_file(chunk):
             hunk["lines"].append((" ", old_no, new_no, line[1:]))
             old_no += 1
             new_no += 1
-    return {"status": status, "hunks": hunks}
+    parsed = {"status": status, "hunks": hunks}
+    if old_path:
+        parsed["old_path"] = old_path
+    return parsed
 
 
 def parse(patch):

@@ -111,9 +111,17 @@ The files use a simple subset of YAML: nested keys, lists (`- item` or `[a, b]`)
 
 | File | Purpose |
 |---|---|
-| `CLAUDE.md` and `AGENTS.md` (root and any folder) | Project knowledge and rules. Folder files apply to changes under that folder. The `project-rules` check turns every rule about the code into a finding. |
+| `CLAUDE.md` and `AGENTS.md` (root and any folder) | Project knowledge and rules. Folder files apply to changes under that folder. The `project-rules` check turns every rule about the code into a finding, and `rules-freshness` notices when a PR makes them wrong. |
+| `REVIEW.md` (root and any folder) | Rules for reviews only, read the way [Claude Code Review](https://code.claude.com/docs/en/code-review-customize) reads it: what each severity means, what not to report, what to always check, caps like "at most five Nits". A root `REVIEW.md` can include files beside it with a line holding only `@file.md` (or `@.claude/skills/<name>/SKILL.md`). Folder files in test, example, generated or vendored folders are ignored. |
+| `.gitattributes` | Files marked `linguist-generated` aren't reviewed. |
 | `.sukkal/severity.md` | What Critical, Major, Minor and Nit mean in your repo |
 | `.sukkal/checks/*.md` | Your own checks — see [writing checks](writing-checks.md) |
+
+## Generated files
+
+Files that say they're generated in their first five lines (`@generated`, or Go's
+`// Code generated … DO NOT EDIT.`) and files `.gitattributes` marks `linguist-generated` are left out of
+reviews and listed under "Skim". Migrations are always reviewed, even when a tool wrote them.
 
 ## Learning
 

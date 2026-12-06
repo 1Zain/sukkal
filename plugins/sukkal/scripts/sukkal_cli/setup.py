@@ -1,11 +1,13 @@
-"""`sukkal init` (copy templates into a repo) and `sukkal doctor` (check the setup)."""
+"""`sukkal init` (copy templates into a repo), `sukkal doctor` (check the setup) and `sukkal setup-pr`
+(open a pull request with the setup files the lead approved)."""
 
 import os
 import shutil
 import subprocess
 import sys
+import tempfile
 
-from . import checks, config, gh, paths, yamlish
+from . import checks, config, gh, paths, scan, yamlish
 
 INIT_FILES = [
     ("config.yaml", ".sukkal/config.yaml"),
@@ -72,7 +74,7 @@ def doctor():
                 except yamlish.YamlError as err:
                     add(False, f"settings file has an error: {target}: {err}")
         if not any(os.path.isfile(os.path.join(root, name)) for name in ("CLAUDE.md", "AGENTS.md")):
-            add(False, "no CLAUDE.md or AGENTS.md: run `sukkal init` and describe your project, so reviews know it")
+            add(False, "no CLAUDE.md or AGENTS.md: run /sukkal:config to write one from the code, so reviews know the project")
         try:
             add(True, f"GitHub repo: {gh.current_repo()}")
         except gh.GhError as err:
@@ -87,3 +89,110 @@ def doctor():
         add(False, f"can't create {home}: {err}")
     add(bool(checks.builtin()), f"{len(checks.builtin())} built-in checks found")
     return results
+
+
+# ---------------------------------------------------------------- setup PR
+
+SETUP_BRANCH = "sukkal/setup"
+
+
+class SetupError(Exception):
+    pass
+
+
+def setup_file(path):
+    """Only these go into a setup PR: Sukkal's own settings and the rule files."""
+    name = path.rsplit("/", 1)[-1]
+    return path.startswith(".sukkal/") or name in scan.RULE_NAMES
+
+
+def staged_files(stage):
+    found = []
+    for folder, _dirs, names in os.walk(stage):
+        for name in names:
+            full = os.path.join(folder, name)
+            found.append(os.path.relpath(full, stage).replace(os.sep, "/"))
+    return sorted(found)
+
+
+def git_env(root, *args, env=None, input_text=None):
+    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env, input=input_text)
+    if result.returncode != 0:
+        raise SetupError(result.stderr.strip() or f"git {' '.join(args)} failed")
+    return result.stdout.strip()
+
+
+def default_branch(repo):
+    try:
+        info = gh.run_json(["repo", "view", repo, "--json", "defaultBranchRef"])
+        return (info.get("defaultBranchRef") or {}).get("name") or "main"
+    except gh.GhError:
+        return "main"
+
+
+def pr_body(changes, note=None):
+    lines = ["Sets up Sukkal reviews for this repository.", ""]
+    words = {"added": "Adds", "changed": "Updates"}
+    for path, status in changes:
+        lines.append(f"- {words[status]} `{path}`")
+    if note:
+        lines += ["", note]
+    lines += ["", "Sukkal reads these from a pull request's base branch, so they apply to reviews once this "
+                  "is merged. Nothing else in the repo changes."]
+    return "\n".join(lines)
+
+
+def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, dry_run=False):
+    """Commit the staged setup files on top of the base branch and open a PR. The commit is built with a
+    temporary index, so the local checkout (branch, files, staging area) is never touched."""
+    root = repo_root()
+    repo = gh.current_repo()
+    stage = stage or scan.stage_dir(root)
+    if not os.path.isdir(stage):
+        raise SetupError(f"nothing staged in {stage}: run /sukkal:config first")
+    files = staged_files(stage)
+    refused = [p for p in files if not setup_file(p)]
+    if refused:
+        raise SetupError("only .sukkal/ files and CLAUDE.md, AGENTS.md or REVIEW.md go in a setup PR; "
+                         "remove: " + ", ".join(refused))
+    if not files:
+        raise SetupError(f"nothing staged in {stage}")
+    base = base or default_branch(repo)
+    git_env(root, "fetch", "--quiet", "origin", f"refs/heads/{base}:refs/remotes/origin/{base}")
+    base_sha = git_env(root, "rev-parse", f"refs/remotes/origin/{base}^{{commit}}")
+    changes = []
+    with tempfile.TemporaryDirectory() as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
+        git_env(root, "read-tree", base_sha, env=env)
+        for path in files:
+            blob = git_env(root, "hash-object", "-w", os.path.join(stage, path))
+            try:
+                old = git_env(root, "rev-parse", f"{base_sha}:{path}")
+            except SetupError:
+                old = None
+            if old == blob:
+                continue
+            changes.append((path, "changed" if old else "added"))
+            git_env(root, "update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", env=env)
+        if not changes:
+            return {"repo": repo, "base": base, "changes": [], "note": f"{base} already has these files"}
+        tree = git_env(root, "write-tree", env=env)
+    message = "Set up Sukkal reviews\n\n" + "\n".join(
+        f"- {'Add' if s == 'added' else 'Update'} {p}" for p, s in changes)
+    commit = git_env(root, "commit-tree", tree, "-p", base_sha, input_text=message)
+    result = {"repo": repo, "base": base, "branch": branch, "commit": commit,
+              "changes": [{"path": p, "status": s} for p, s in changes]}
+    if dry_run:
+        return result
+    if git_env(root, "ls-remote", "--heads", "origin", f"refs/heads/{branch}"):
+        raise SetupError(f"the branch {branch} already exists on GitHub: merge or close its PR and delete it, "
+                         "or pass --branch with another name")
+    try:
+        git_env(root, "push", "--quiet", "origin", f"{commit}:refs/heads/{branch}")
+    except SetupError as err:
+        raise SetupError(f"couldn't push {branch} to {repo} ({err}). Copy the files from {stage} into the "
+                         "repo and open the PR yourself.") from err
+    url = gh.run(["pr", "create", "-R", repo, "--base", base, "--head", branch,
+                  "--title", title or "Set up Sukkal reviews", "--body", pr_body(changes, note)]).strip()
+    result["pr_url"] = url.splitlines()[-1] if url else None
+    return result

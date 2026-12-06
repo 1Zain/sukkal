@@ -7,6 +7,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Smart setup.** `/sukkal:config` now starts with `sukkal scan`, a fast read of the repo without AI:
+  languages, frameworks, test / lint / build commands, what CI runs, generated, vendored, migration and
+  locale folders, task IDs in recent branches and PR titles, and every rule file. Then:
+  - no `CLAUDE.md`: it writes one from the code (folders, real commands, conventions, danger zones),
+    never an empty template; an existing `AGENTS.md` is used as it is;
+  - rule files exist: it audits them (paths and commands that no longer exist, a package manager the
+    repo doesn't use, rules repeated across files, files over 200 lines, unfilled templates, vague
+    rules, missing danger zones) and you pick the changes;
+  - it proposes every setting at once (checks that fit the stack, files to skip, task tracker and ID
+    pattern) with one OK;
+  - it opens **one setup PR** (`sukkal setup-pr`) for you to merge. Proposed files wait in
+    `~/.sukkal/setup/` until you say OK, and the commit is built without touching your checkout.
+- **`REVIEW.md`**: review-only rules, read the way Claude Code Review reads it — the root file plus
+  folder files for changed paths, from the base branch, with `@file` includes. Setup writes one with
+  "don't report what CI already checks". `.sukkal/severity.md` keeps working.
+- **`rules-freshness` check** (on): a PR that changes the package manager, test or build tools, CI, env
+  vars, or deletes or renames a path that `CLAUDE.md` / `AGENTS.md` names, without updating them, gets
+  one Minor finding with the new text.
+- **Generated files are skipped**: files marked `@generated` or `Code generated … DO NOT EDIT` in their
+  first lines, and `linguist-generated` files in `.gitattributes`. Migrations are always reviewed.
+- The first review of a repo that isn't set up offers setup: say "set it up".
 - **Developer mode.** Developers check their own work with the same rules and checks as the lead:
   `/sukkal:self` for the local branch, `/sukkal:self 123` for a pushed PR (with its CI status and open
   review comments). The answer is a to-do list: **Fix before review** (the lead's bar), **Polish**
