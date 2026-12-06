@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/1Zain/sukkal/actions/workflows/ci.yml/badge.svg)](https://github.com/1Zain/sukkal/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.3.0--rc.2-orange.svg)
+![Version](https://img.shields.io/badge/version-0.3.0--rc.3-orange.svg)
 
 > **The team lead's vizier.** It reads, checks and prepares; the lead decides.
 
@@ -11,9 +11,9 @@ Sukkal is a code review assistant for **team leaders and reviewers**, built as a
 what matters, and respond in minutes — and you decide what gets posted. **Developers** use the same
 rules on their own work before asking for review.
 
-> **Status:** 0.3.0-rc.2 — release candidate: the fix loop, developer mode and smart setup. Tested
-> end to end on 51 pull requests ([results](tests/e2e/RESULTS.md)) and on real repositories. See the
-> [changelog](CHANGELOG.md).
+> **Status:** 0.3.0-rc.3 — release candidate: learning from replies, quick reviews of small PRs, the
+> fix loop, developer mode and smart setup. Tested end to end on 51 pull requests
+> ([results](tests/e2e/RESULTS.md)) and on real repositories. See the [changelog](CHANGELOG.md).
 
 ## The name
 
