@@ -55,6 +55,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   $1.18 (−34%) and all 27 planted problems were still found.
 
 ### Fixed
+- `skip_paths` in a repo's (or your own) settings replaced the built-in list, so the settings template,
+  which listed two examples, stopped skipping lockfiles, `node_modules/`, `dist/` and minified files.
+  `skip_paths` now adds to the built-in list; `!pattern` takes a built-in pattern out.
 - A developer running `/sukkal:review` on their own PR got a "✅ Code review passed" comment posted on
   it, which looks like someone else reviewed it. `sukkal pass` now refuses on your own PR unless you
   reviewed it with `--reviewer`.

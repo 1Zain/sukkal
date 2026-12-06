@@ -22,9 +22,8 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phases 7 (cheaper reviews, callers) and 8 (developer mode) are merged and ship in `v0.3.0-rc.1`;
-Phases 9–12 below come next
-(developer mode, setup, the fix loop, learning, proof). Still open from Phase 5: the trademark check, branding, the
+Phases 7 (cheaper reviews, callers) and 8 (developer mode) are merged and ship in `v0.3.0-rc.1`.
+Phase 9 (smart setup) is built (2026-12-06); Phases 10–12 come next (the fix loop, learning, proof). Still open from Phase 5: the trademark check, branding, the
 public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -427,7 +426,7 @@ shows CI and the task; clean PRs get no new noise. **Met** (`tests/e2e/RESULTS.m
 PR 9/9 steps, self-check 6/6, lead reviews unchanged (4/4). `--reviewer` reviews your own PR as a lead,
 e.g. a PR Claude opened under your name.
 
-### Phase 9 — Smart setup (Weeks 2–3: Dec 14–27) → `rc.2`
+### Phase 9 — Smart setup ✅ (built 2026-12-06, a week early) → `rc.2`
 - **`sukkal scan`** (fast, no AI): languages and frameworks, test / lint / build commands, what CI
   already runs, generated and vendored folders, migrations, locale files, front-end code, task IDs in
   recent branches and PR titles, every rule file and its size.
@@ -447,7 +446,11 @@ e.g. a PR Claude opened under your name.
 - Skip files marked `@generated` (never migrations).
 
 **Exit:** setup on 3 repos with different stacks gives the right commands, checks and skip lists; the
-audit finds planted stale paths and commands; reviews after setup are no noisier.
+audit finds planted stale paths and commands; reviews after setup are no noisier. **Met**
+(`tests/e2e/RESULTS.md`, "Smart setup"): `sukkal scan` right on 7 public repos (Python, Go,
+TypeScript/pnpm, Rust; it found 2 real stale paths in pydantic-ai's AGENTS.md); setup on a new repo 9/9,
+the audit found 3/3 planted problems plus a real one; a review with REVIEW.md on the base branch
+followed it (2 findings instead of 3), and the clean PR stayed clean.
 
 ### Phase 10 — Fix loop (Weeks 4–5: Dec 28–Jan 10) → `rc.3`
 - **`/sukkal:fix`** for developers: fixes the findings you pick from a self-check, or the open review

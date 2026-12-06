@@ -191,6 +191,17 @@ class SetupPrTests(Repo):
         self.gh[2].assert_not_called()
 
 
+class SkipPathsTests(unittest.TestCase):
+    def test_repo_skip_paths_add_to_the_built_in_list(self):
+        built_in = config.resolve()["skip_paths"]
+        cfg = config.resolve(repo={"skip_paths": ["src/gen/**", "!*.min.js"]}, personal={"skip_paths": "docs/**"})
+        self.assertIn("package-lock.json", cfg["skip_paths"])
+        self.assertIn("src/gen/**", cfg["skip_paths"])
+        self.assertIn("docs/**", cfg["skip_paths"])
+        self.assertNotIn("*.min.js", cfg["skip_paths"])
+        self.assertEqual(len(cfg["skip_paths"]), len(built_in) + 1)
+
+
 class ReviewMdTests(unittest.TestCase):
     def test_review_md_paths_follow_code_review(self):
         wanted = context.rule_doc_paths(["services/billing/pay.py", "tests/unit/test_pay.py"])

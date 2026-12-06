@@ -79,9 +79,9 @@ checks:                        # on/off per check; unlisted checks use their own
   style: off
   payments: on                 # your own check in .sukkal/checks/payments.md
 
-skip_paths:                    # globs never reviewed; `*.lock` matches in any folder
-  - "*.lock"
-  - "src/generated/**"
+skip_paths:                    # more globs never reviewed, added to the built-in list
+  - "src/generated/**"         # (lockfiles, build output, vendor/, minified files)
+  - "!**/dist/**"              # a leading ! reviews a built-in pattern again
 
 task_tracker:
   tool: none                   # clickup | jira | linear | asana | monday | azure-devops | github | none

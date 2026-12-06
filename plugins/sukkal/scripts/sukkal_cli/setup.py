@@ -158,7 +158,7 @@ def setup_pr(stage=None, base=None, branch=SETUP_BRANCH, title=None, note=None, 
     if not files:
         raise SetupError(f"nothing staged in {stage}")
     base = base or default_branch(repo)
-    git_env(root, "fetch", "--quiet", "origin", f"refs/heads/{base}:refs/remotes/origin/{base}")
+    git_env(root, "fetch", "--quiet", "origin", f"+refs/heads/{base}:refs/remotes/origin/{base}")
     base_sha = git_env(root, "rev-parse", f"refs/remotes/origin/{base}^{{commit}}")
     changes = []
     with tempfile.TemporaryDirectory() as tmp:
