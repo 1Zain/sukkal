@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `callers.txt` in the review bundle) and report callers the change breaks: old arguments, imports of a
   removed name, code that relies on an old return value. The briefing lists them. Any language; local
   `git grep` in a clone, else the base commit downloaded from GitHub and read in memory. `callers: off`
-  turns it off.
+  turns it off. On a sandbox PR that updated the obvious caller and missed a nightly job, reviews
+  found the crash 0 times in 4 before and 4 times in 4 after, at the same cost.
 - New settings: `callers`, `models` (`checks` and `verifier`, each `sonnet`, `opus`, `haiku` or `inherit`) and
   `runners: auto` (now the `standard` default).
 

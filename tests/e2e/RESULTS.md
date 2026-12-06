@@ -260,3 +260,27 @@ diff could catch it. With `*.css` and friends added and the CSS properties named
 
 Where the money goes now: in the "after" runs, Sonnet (check runners) was $1.86 of the first run's $15.70; the rest is the
 main session and the verifier on the session's model.
+
+## What else could break — callers outside the diff (Phase 7, 2026-12-06)
+
+Five new sandbox PRs (R1–R5) change a function that other code uses. Before = `main` with cheaper
+reviews; after = the same plus caller tracing (`callers.txt`).
+
+| Test | Before | After |
+|---|---|---|
+| **R5: the PR updates the obvious caller and misses a nightly job** (4 runs each, in and out of a clone) | **0/4** | **4/4** |
+| R1–R3: the only caller is in a file `CLAUDE.md` names (in a clone) | 3/3 | 3/3 |
+| R1–R3, reviewed from outside a clone | 3/3 | 3/3 |
+| Older PRs A1, A10, A12, A21: planted problems found | 11/11 | 11/11 |
+| Clean PRs B3, B6, R4 (a move, an extraction, a full rename): serious false alarms | 0 | 0 |
+| Median cost, 10 PRs | $1.24 | $1.26 |
+
+R1–R3 were caught without the feature because the sandbox is tiny and its `CLAUDE.md` names
+`api/refunds.py` next to `services/payments.py`, so the reviewer guessed where the caller was. R5 is the
+realistic case: a caller nothing points to. Without the list the reviewer never looked at it (one run
+warned about "any other callers" without naming one); with it, every run reported the crash in
+`jobs/reconcile.py` as Critical.
+
+Tracing adds about 1–2 seconds in a clone (`git grep`) and 2–3 seconds outside one (the base commit is
+downloaded and read in memory; Django's 3,000 code files took 2.7 s). GitHub's code search wasn't used:
+it returned nothing for private repositories.
