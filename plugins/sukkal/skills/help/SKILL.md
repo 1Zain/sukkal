@@ -13,7 +13,7 @@ Show this, briefly:
 | `/sukkal:review <PR>` | Briefing + verified findings for a PR; you pick what to post |
 | `/sukkal:post <PR> <numbers>` | Post picked findings as a draft review you submit on GitHub |
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a short summary |
-| `/sukkal:self` | Authors check their branch before asking for review |
+| `/sukkal:self [PR]` | Developers check their own branch or PR: what to fix, optional polish, ready or not; offers to fix |
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level review insights |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
@@ -23,4 +23,5 @@ Review options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `-
 `--lang ar`, `--full` (ignore the previous review), `--max 3`.
 
 Getting started: run `/sukkal:config` in your repo, fill in `CLAUDE.md`, merge it, then
-`/sukkal:review <PR>`.
+`/sukkal:review <PR>`. Developers run `/sukkal:self` before asking for review; `/sukkal:review` on a
+PR you wrote does the same and posts nothing.

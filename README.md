@@ -8,7 +8,8 @@
 
 Sukkal is a code review assistant for **team leaders and reviewers**, built as a
 [Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
-what matters, and respond in minutes — and you decide what gets posted.
+what matters, and respond in minutes — and you decide what gets posted. **Developers** use the same
+rules on their own work before asking for review.
 
 > **Status:** 0.2.0-rc.3 — release candidate. Tested end to end on 51 pull requests
 > ([results](tests/e2e/RESULTS.md)) and on real repositories. See the [changelog](CHANGELOG.md).
@@ -62,6 +63,18 @@ Suggested verdict: Request changes
 - **Gets quieter over time** — learns from what you post, fix and reject, and mutes checks your team
   keeps ignoring.
 
+### For developers
+
+```
+/sukkal:self          # your branch, with uncommitted changes and new files
+/sukkal:self 123      # your pushed PR, with its CI status and open review comments
+```
+
+The same checks and rules your lead's review uses, so you fix things before anyone else looks. You get
+**Fix before review** (the lead's bar), **Polish** (optional: error handling, naming, docs) and a ready
+check, then Sukkal offers to fix what you pick. It commits only after you say yes and never pushes.
+Nothing is posted; `/sukkal:review` on your own PR does the same.
+
 ## Commands
 
 | Command | What it does |
@@ -69,7 +82,7 @@ Suggested verdict: Request changes
 | `/sukkal:review <PR>` | Briefing + verified findings; you pick what to post |
 | `/sukkal:post <PR> <numbers>` | Post picked findings as a pending review |
 | `/sukkal:queue` | PRs waiting for you, riskiest first; `digest` for a daily summary |
-| `/sukkal:self` | Authors check their own branch before asking for review |
+| `/sukkal:self [PR]` | Developers check their own branch or PR before asking for review, and fix what they pick |
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level insights: what reviews find and where |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |

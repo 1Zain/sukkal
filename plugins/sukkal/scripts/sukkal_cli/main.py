@@ -76,11 +76,27 @@ def cmd_file(args):
         print(f"{number_:>{width}}  {lines[number_ - 1]}")
 
 
+def self_check(data, findings_file):
+    """True when the findings come from an author's own check (role in the findings, or in the bundle's
+    context.json next to the findings file). Those are never saved."""
+    role = data.get("role")
+    if role is None and findings_file:
+        bundle_context = os.path.join(os.path.dirname(os.path.abspath(findings_file)), "context.json")
+        if os.path.isfile(bundle_context):
+            with open(bundle_context, encoding="utf-8") as f:
+                role = json.load(f).get("role")
+    return role == "author"
+
+
 def cmd_save(args):
     repo, number = (args.repo or gh.current_repo(), args.pr) if args.pr.startswith("local-") \
         else resolve_pr(args.pr, args.repo)
     raw = open(args.file, encoding="utf-8").read() if args.file else sys.stdin.read()
-    run = state.save_run(repo, number, json.loads(raw))
+    data = json.loads(raw)
+    if self_check(data, args.file):
+        sys.exit("sukkal: this was a check of your own work, so nothing is saved. To review your own PR as "
+                 "a reviewer, run the review with --reviewer.")
+    run = state.save_run(repo, number, data)
     out({"saved": len(run["findings"]), "repo": repo, "pr": number, "lines_corrected": run["lines_corrected"],
          "findings": [dict({"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"],
                             "where": f"{f['path']}:{f.get('line')}"},

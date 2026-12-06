@@ -28,6 +28,10 @@ don't list, search or guess paths in the review folder.
 - `mode`: `full`, `incremental` (the diff only has changes since the last review) or `local`
 - Optional: `task` (linked task text, for `task-fit`), `already_reported` (findings from earlier reviews:
   don't report them again), `dismissed` (findings the lead rejected: never report them or close variants).
+- Optional `polish`: checks run only for a developer checking their own work. Their findings are
+  optional suggestions, never posted: severity `minor` or `nit` at most, and add `"polish": true`.
+  Report only what a careful senior colleague would really suggest (an error that would pass silently,
+  a confusing name, a missing doc for a new option), not taste.
 
 ## How to work
 

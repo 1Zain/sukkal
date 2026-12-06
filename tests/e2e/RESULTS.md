@@ -284,3 +284,20 @@ warned about "any other callers" without naming one); with it, every run reporte
 Tracing adds about 1–2 seconds in a clone (`git grep`) and 2–3 seconds outside one (the base commit is
 downloaded and read in memory; Django's 3,000 code files took 2.7 s). GitHub's code search wasn't used:
 it returned nothing for private repositories.
+
+## Developer mode (Phase 8, 2026-12-06)
+
+The sandbox PRs are opened under the tester's account, so they double as "your own PR". The batch
+runner, `review_any.py` and the re-review flow now pass `--reviewer` to keep reviewing them as a lead.
+
+| Flow | Result |
+|---|---|
+| `/sukkal:review` on your own PR with planted bugs (A1) | ✅ "You wrote this PR … nothing will be posted", **✋ Fix 3 first** with the inverted admin check (Critical) and the pagination bug; a Polish list; nothing saved or posted |
+| `/sukkal:review` on your own clean PR (B3) | ✅ no findings; "Fix 1 first" only for the failing sandbox CI; nothing saved or posted |
+| `/sukkal:self <PR>` | ✅ the pushed PR with CI status; "check out `e2e/A1` and run `/sukkal:self`" because the branch isn't checked out |
+| `/sukkal:self` on a local branch (J) | ✅ 6/6 — the new file that was never `git add`ed is reviewed (SQL injection found), ready line, offer to fix, no edits without asking |
+| Lead review with `--reviewer` (A1, A4, B3) | ✅ 4/4 planted problems, $1.27–1.44 a review, as before |
+
+The first run found one bug: the model saved findings for its own PR although the skill said not to.
+`sukkal save` now refuses a self-check (it reads the role from the findings or the bundle), and the
+second run saved nothing (`flows.py own`: 9/9).

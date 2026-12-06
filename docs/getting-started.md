@@ -58,7 +58,8 @@ GitHub: only you can see it until you open it, edit anything you like, and submi
 ## 5. Every day
 
 - `/sukkal:queue` — what's waiting for you, riskiest first. `/sukkal:queue digest` for a summary.
-- `/sukkal:self` — authors can check their own branch before asking for review.
+- `/sukkal:self` — developers check their own branch (or `/sukkal:self 123` for their PR) before
+  asking for review: what to fix, optional polish, and an offer to fix it. Nothing is posted.
 - `/sukkal:insights` — what your reviews find, team-level.
 
 Next: [commands](commands.md) · [configuration](configuration.md) · [security & privacy](security.md)

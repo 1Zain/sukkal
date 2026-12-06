@@ -48,7 +48,8 @@ def run_one(manifest, run, timeout, force):
     home = os.path.join(RESULTS, "home", run["id"])
     shutil.rmtree(home, ignore_errors=True)
     os.makedirs(home, exist_ok=True)
-    prompt = f"/sukkal:review {manifest['repo']}#{run['pr']} {run['flags']}".strip()
+    # The sandbox PRs are opened under the tester's own account: review them as a reviewer.
+    prompt = f"/sukkal:review {manifest['repo']}#{run['pr']} --reviewer {run['flags']}".strip()
     cmd = ["claude", "--plugin-dir", PLUGIN, "-p", prompt, "--output-format", "json",
            "--allowedTools"] + ALLOWED
     env = dict(os.environ, SUKKAL_HOME=home)

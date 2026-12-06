@@ -7,7 +7,7 @@
 | `/sukkal:review <PR> [options]` | Briefing + verified findings. You pick what to post. |
 | `/sukkal:post <PR> <numbers>` | Post picked findings from the last review as a pending review |
 | `/sukkal:queue [digest] [--repo o/r]` | PRs waiting for you, riskiest and oldest first |
-| `/sukkal:self [--base main]` | Check your own branch (including uncommitted changes) before review |
+| `/sukkal:self [PR] [--base main]` | Check your own work before review: your branch (with uncommitted changes and new files) or your pushed PR. Problems to fix, optional polish, ready or not; offers to fix |
 | `/sukkal:feedback <PR> 1:up 2:down` | Teach Sukkal what was useful; `stats`; `reset <check>` |
 | `/sukkal:insights [--baseline]` | Team-level insights: what reviews find, where, review times |
 | `/sukkal:rules` | Turn your repeated past review comments into written rules |
@@ -28,6 +28,12 @@
 | `--comments-lang en` | Language of posted comments |
 | `--max 3` | Show at most 3 main findings |
 | `--full` | Review the whole PR again instead of only new commits |
+| `--author` | Check the PR as its author (what `/sukkal:self <PR>` does): nothing is posted |
+| `--reviewer` | Review a PR you wrote as a reviewer — for example one Claude opened under your name |
+
+On a PR you wrote, `/sukkal:review` works like `/sukkal:self`: you get what to fix and a ready check,
+and nothing is posted — not even the "Code review passed" comment, which would look like someone else
+reviewed it. Add `--reviewer` to review your own PR the usual way.
 | `--since <sha>` | Review only changes after this commit |
 | `--auto` | Automatic mode for CI: one summary comment, no questions |
 

@@ -176,6 +176,7 @@ def save_run(repo, pr, run):
         "lines_corrected": moved,
         "checks": run.get("checks") or [],
         "language": run.get("language"),
+        "role": run.get("role"),
         "findings": normalize_findings(findings),
         "carried": run.get("carried") or [],
         "posted": [],

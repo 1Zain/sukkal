@@ -1,7 +1,7 @@
 ---
 name: review
-description: Review a GitHub pull request for a team lead — a briefing first (what, risk, where to start), then a few verified findings with file:line evidence. Nothing is posted until the lead picks findings. Use when asked to review a PR.
-argument-hint: "<PR number or URL> [--quick|--deep] [--only a,b] [--skip a,b] [--task ID] [--lang xx] [--full] [--auto]"
+description: Review a GitHub pull request for a team lead — a briefing first (what, risk, where to start), then a few verified findings with file:line evidence. Nothing is posted until the lead picks findings. On a PR you wrote, it becomes a self-check that posts nothing. Use when asked to review a PR.
+argument-hint: "<PR number or URL> [--quick|--deep] [--only a,b] [--skip a,b] [--task ID] [--lang xx] [--full] [--auto] [--author|--reviewer]"
 allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Bash(sukkal show *) Bash(sukkal save *) Bash(sukkal feedback *) Bash(sukkal pass *) Bash(gh pr view *) Bash(gh issue view *) Bash(git log *) Bash(git show *) Bash(git blame *) Read Grep Glob Edit(~/.sukkal/**)
 ---
 
@@ -33,9 +33,18 @@ Only if that reports that `sukkal` isn't found, run
 If it fails, show the lead the error in one line with the likely fix (e.g. `gh auth login`, pass a PR
 URL, check the number) and stop.
 
+If the summary's `role` is `author`, the person asking wrote this PR: this run is a self-check. Never
+run `sukkal save`, `sukkal post` or `sukkal pass` in it (see "Your own PR" below).
+
 ## 2. Run the pipeline
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–6 exactly.
+
+**Your own PR.** If the summary's `role` is `author`, the person asking wrote this PR. Start the
+briefing with "You wrote this PR, so this is a self-check: nothing will be posted." Then write the
+briefing and finish as `${CLAUDE_PLUGIN_ROOT}/skills/review/author.md` says, and skip sections 3–5
+below: nothing is saved or posted, and no "Code review passed" comment. (To review your own PR as a
+reviewer — say, one Claude opened under your name — run `/sukkal:review <PR> --reviewer`.)
 
 ## 3. Save the findings
 
@@ -44,7 +53,7 @@ Save the ranked findings **in the same order as their numbers**, so number 1 is 
 1. With the **Write** tool, write this JSON to `<bundle>/findings.json` (`bundle` from step 1's summary):
 
    ```json
-   {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>",
+   {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>", "role": "<role>",
     "checks": [<checks_to_run>], "language": "<language.comments>",
     "findings": [ {…finding 1…}, {…finding 2…} ],
     "carried": [ {"fp": "<old fp>", "status": "fixed|open|dismissed"} ]}
