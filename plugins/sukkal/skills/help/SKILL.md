@@ -17,11 +17,11 @@ Show this, briefly:
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level review insights |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
-| `/sukkal:config` | Set up Sukkal in a repo |
+| `/sukkal:config` | Set up Sukkal in a repo: writes or audits `CLAUDE.md`, adds `REVIEW.md`, opens a setup PR |
 
 Review options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `--task CU-123`,
 `--lang ar`, `--full` (ignore the previous review), `--max 3`.
 
-Getting started: run `/sukkal:config` in your repo, fill in `CLAUDE.md`, merge it, then
+Getting started: run `/sukkal:config` in your repo, merge the setup PR it opens, then
 `/sukkal:review <PR>`. Developers run `/sukkal:self` before asking for review; `/sukkal:review` on a
 PR you wrote does the same and posts nothing.

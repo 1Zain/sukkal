@@ -115,6 +115,8 @@ the review passed with optional suggestions. If a later review of the same PR fi
 - **`none`**: fine — nothing is posted.
 - **"N was wrong / not useful"**: run `sukkal feedback <pr> --repo <repo> N:down` so Sukkal learns.
   "N was useful" → `N:up`.
+- **"set it up"** (after the briefing offered setup): read `${CLAUDE_PLUGIN_ROOT}/skills/config/SKILL.md`
+  and follow it.
 
 ## Automatic mode (`--auto`)
 

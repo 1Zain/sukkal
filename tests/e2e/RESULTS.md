@@ -301,3 +301,44 @@ runner, `review_any.py` and the re-review flow now pass `--reviewer` to keep rev
 The first run found one bug: the model saved findings for its own PR although the skill said not to.
 `sukkal save` now refuses a self-check (it reads the role from the findings or the bundle), and the
 second run saved nothing (`flows.py own`: 9/9).
+
+## Smart setup (Phase 9, 2026-12-06)
+
+**`sukkal scan` on public repos** (no AI, under 2 s each):
+
+| Repo | Stack it found | Commands | CI covers | Audit |
+|---|---|---|---|---|
+| pallets/flask | Python, uv, Flask, pytest, Ruff, mypy, Pyright | `uv run pytest`, `uv run ruff check .`, tox | test, lint, format | — (no rule files) |
+| gin-gonic/gin | Go, Gin, testify | `make test`, `go test ./...`, `golangci-lint run` | test, lint, security | — ; suggests skipping `*.pb.go`, the concurrency check |
+| t3-oss/create-t3-app | TypeScript, pnpm | `pnpm run lint`, `typecheck`, `format`, `build` | lint, typecheck, format, build | — ; suggests accessibility (104 front-end files) |
+| rails/rails-new | Rust, cargo | `cargo test`, `clippy`, `fmt --check` | test, build | — |
+| pydantic/pydantic-ai | Python, uv, pytest, Ruff, mypy | `make test`, `make lint`, `make typecheck` | test, lint, typecheck, format | 3 files over 200 lines; **2 real stale paths** (`tests/menu_script.py` is now `tests/pax/menu_script.py`) |
+| openai/openai-agents-python | Python, uv | `make tests`, `make lint`, `make typecheck` | all six | clean (CLAUDE.md is a link to AGENTS.md: fine) |
+| modelcontextprotocol/python-sdk | Python, uv, FastAPI, Pydantic | `uv run pytest`, `uv run pyright` | test, lint, typecheck, format | clean (CLAUDE.md is `@AGENTS.md`) |
+
+The first runs flagged a CLAUDE.md that is a symlink to AGENTS.md as dozens of repeated rules, and
+model names like `org/model-4.1` as missing paths. Links and identical copies are now recognized, and
+only paths with a folder are checked.
+
+**`/sukkal:config` on the sandbox** (`flows.py setup`, two fresh clones each time):
+
+| Step | Result |
+|---|---|
+| New repo (no CLAUDE.md, no `.sukkal/`): CLAUDE.md written from the code | ✅ 52 lines: the real folders, `pytest` / `npm test` / `ruff check .` with what CI runs, money in cents, all SQL through `db/repo.py`, i18n through `t()`; two inferred lines marked `<!-- check -->` |
+| REVIEW.md | ✅ "Do not report: anything CI already checks (`ruff check .`, `pytest`, `npm test`)" |
+| Settings | ✅ i18n check on (locale files); no task IDs → tracker left off |
+| Nothing written before the OK | ✅ repo unchanged, no branch pushed |
+| After "Yes, open the PR" | ✅ one PR with only `CLAUDE.md`, `REVIEW.md`, `.sukkal/config.yaml`; the checkout untouched |
+| Repo already set up (has `.sukkal/severity.md` with a "never report" list) | ✅ no REVIEW.md, to avoid repeating it, with the reason |
+| Audit of a CLAUDE.md with 3 planted problems | ✅ 3/3: `utils/currency.py` (→ `utils/money.py`), `npm run e2e`, `make lint`; plus a real one: it says CI runs prettier, and it doesn't. Nothing changed before the lead picks |
+
+Setup costs $2.07 for a new repo (both turns) and about $1.50 for an audit.
+
+**Reviews after setup:** the A1 change (#62) reviewed against a base branch with a REVIEW.md that says
+"access-control bugs are Major" and "don't report thin tests": both planted bugs found, the access bug
+at Major instead of Critical, no tests finding (2 findings instead of 3), $1.31. The clean PR (B3) is
+still 0/0, $0.99.
+
+One bug found on the way: `skip_paths` in a repo's settings replaced the built-in list, so the settings
+template (which listed two examples) turned off skipping lockfiles, `node_modules/` and `dist/`. It now
+adds to the list.

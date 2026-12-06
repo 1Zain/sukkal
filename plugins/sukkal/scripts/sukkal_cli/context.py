@@ -1,18 +1,19 @@
 """Gather everything a review needs into a bundle directory the review agents read from.
 
-Review rules (config, CLAUDE.md, severity, custom checks) are read from the PR's *base*
-branch, so a pull request can't weaken its own review by editing them.
+Review rules (config, CLAUDE.md, AGENTS.md, REVIEW.md, severity, custom checks) are read from the PR's
+*base* branch, so a pull request can't weaken its own review by editing them.
 """
 
 import json
 import os
+import posixpath
 import re
 import shutil
 import subprocess
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from . import checks, config, diff, gh, impact, paths, risk, state, yamlish
+from . import checks, config, diff, gh, impact, paths, risk, scan, state, yamlish
 
 PR_FIELDS = ("number,title,body,url,author,baseRefName,headRefName,headRefOid,baseRefOid,isDraft,"
              "additions,deletions,changedFiles,labels,statusCheckRollup,reviewDecision,createdAt,state")
@@ -44,8 +45,13 @@ def git(*args, cwd=None):
 
 # ---------------------------------------------------------------- repo files
 
-# Files where teams write rules for AI tools: Claude Code's CLAUDE.md and the shared AGENTS.md.
-RULE_FILES = ("CLAUDE.md", "AGENTS.md")
+# Files where teams write rules for AI tools: Claude Code's CLAUDE.md, the shared AGENTS.md, and
+# REVIEW.md for review-only rules (read like Claude Code Review reads it).
+RULE_FILES = ("CLAUDE.md", "AGENTS.md", "REVIEW.md")
+MAX_INCLUDES = 8
+MAX_REVIEW_BYTES = 150_000
+INCLUDE_LINE = re.compile(r"^@(\S+)$")
+SKILL_INCLUDE = re.compile(r"^\.claude/skills/[^/\s]+/SKILL\.md$")
 
 
 def is_rule_doc(path):
@@ -53,13 +59,40 @@ def is_rule_doc(path):
 
 
 def rule_doc_paths(changed):
-    """Rule files that apply to the changed files: at the root and in every parent folder."""
+    """Rule files that apply to the changed files: at the root and in every parent folder. A REVIEW.md
+    inside test, example, generated or vendored folders doesn't count, as in Claude Code Review."""
     wanted = set(RULE_FILES)
     for path in changed:
         parts = path.split("/")[:-1]
         for depth in range(1, len(parts) + 1):
-            wanted |= {"/".join(parts[:depth]) + "/" + name for name in RULE_FILES}
+            folder = parts[:depth]
+            names = RULE_FILES if not any(p.lower() in scan.NOT_RULES_DIRS for p in folder) \
+                else ("CLAUDE.md", "AGENTS.md")
+            wanted |= {"/".join(folder) + "/" + name for name in names}
     return wanted
+
+
+def expand_includes(text, read):
+    """Lines of the root REVIEW.md that are only `@file` (a file beside it, or
+    `.claude/skills/<name>/SKILL.md`) are replaced by that file: one level, at most 8 files and 150 KB."""
+    out, fenced, count = [], False, 0
+    size = len(text.encode("utf-8"))
+    for line in text.splitlines():
+        if scan.FENCE.match(line):
+            fenced = not fenced
+        match = None if fenced else INCLUDE_LINE.match(line.strip())
+        name = match.group(1) if match else None
+        if name and count < MAX_INCLUDES and ("/" not in name or SKILL_INCLUDE.match(name)):
+            body = read(name)
+            if body is not None and size + len(body.encode("utf-8")) <= MAX_REVIEW_BYTES:
+                if name.endswith("SKILL.md") and body.startswith("---"):
+                    body = body.split("\n---", 1)[-1].lstrip("-\n")
+                count += 1
+                size += len(body.encode("utf-8"))
+                out.append(f"<!-- from {name} -->\n{body.rstrip()}\n<!-- end of {name} -->")
+                continue
+        out.append(line)
+    return "\n".join(out) + ("\n" if text.endswith("\n") else "")
 
 
 def remote_repo_files(repo, ref, changed):
@@ -72,7 +105,7 @@ def remote_repo_files(repo, ref, changed):
     except gh.GhError:
         existing, truncated = set(), True
     if truncated:  # a very big repo: ask for the files we need by name, and list the custom checks
-        candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | wanted_docs
+        candidates = {".sukkal/config.yaml", ".sukkal/severity.md", ".gitattributes"} | wanted_docs
         try:
             listing = gh.api(f"repos/{repo}/contents/.sukkal/checks?ref={ref}") or []
             candidates |= {item["path"] for item in listing
@@ -80,20 +113,23 @@ def remote_repo_files(repo, ref, changed):
         except gh.GhError:
             pass
     else:
-        candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/")}
+        candidates = {p for p in existing if p in wanted_docs or p.startswith(".sukkal/") or p == ".gitattributes"}
     files = {}
     for path in sorted(candidates):
         if path.startswith(".sukkal/") and not (path.endswith(".md") or path.endswith(".yaml")):
             continue
-        text = gh.api_raw(f"repos/{repo}/contents/{path}", ref=ref)
+        text = gh.api_raw(f"repos/{repo}/contents/{quote(path)}", ref=ref)
         if text is not None:
             files[path] = text
+    if "REVIEW.md" in files:
+        files["REVIEW.md"] = expand_includes(
+            files["REVIEW.md"], lambda name: gh.api_raw(f"repos/{repo}/contents/{quote(name)}", ref=ref))
     return files
 
 
 def local_repo_files(root, changed):
     files = {}
-    candidates = {".sukkal/config.yaml", ".sukkal/severity.md"} | rule_doc_paths(changed)
+    candidates = {".sukkal/config.yaml", ".sukkal/severity.md", ".gitattributes"} | rule_doc_paths(changed)
     checks_dir = os.path.join(root, ".sukkal", "checks")
     if os.path.isdir(checks_dir):
         candidates |= {f".sukkal/checks/{n}" for n in os.listdir(checks_dir) if n.endswith(".md")}
@@ -102,6 +138,16 @@ def local_repo_files(root, changed):
         if os.path.isfile(full):
             with open(full, encoding="utf-8") as f:
                 files[path] = f.read()
+
+    def read(name):
+        full = os.path.join(root, name)
+        if not os.path.isfile(full):
+            return None
+        with open(full, encoding="utf-8", errors="replace") as f:
+            return f.read()
+
+    if "REVIEW.md" in files:
+        files["REVIEW.md"] = expand_includes(files["REVIEW.md"], read)
     return files
 
 
@@ -258,8 +304,13 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
     ctx["bundle"] = root
     ctx["files_in_bundle"] = {"diff": write("diff.patch", patch), "numbered_diff": write("diff.txt", diff.annotate(patch)),
                               "severity": write("severity.md", severity_text)}
-    ctx["files_in_bundle"]["docs"] = [write(os.path.join("docs", p), t) for p, t in sorted(repo_files.items())
-                                      if is_rule_doc(p)]
+    docs, seen = [], set()
+    for path, text in sorted(repo_files.items()):
+        # CLAUDE.md is often a link to (or a copy of) AGENTS.md: send the text once.
+        if is_rule_doc(path) and (os.path.dirname(path), text) not in seen:
+            seen.add((os.path.dirname(path), text))
+            docs.append(write(os.path.join("docs", path), text))
+    ctx["files_in_bundle"]["docs"] = docs
     ctx["files_in_bundle"]["checks"] = {}
     for name, check in check_defs.items():
         target = os.path.join(root, "checks", f"{name}.md")
@@ -267,6 +318,10 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
             shutil.copyfile(check["path"], target)
         else:
             write(os.path.join("checks", f"{name}.md"), repo_files.get(check["path"], check["body"]))
+        if name == "rules-freshness" and ctx.get("rules_drift"):
+            with open(target, "a", encoding="utf-8") as f:
+                f.write("\n## What Sukkal noticed\n\n" + "".join(
+                    f"- {h['doc']}:{h['line']} names `{h['mentions']}`; {h['change']}\n" for h in ctx["rules_drift"]))
         ctx["files_in_bundle"]["checks"][name] = target
     ctx["files_in_bundle"]["groups"] = []
     for index, text in enumerate(groups_patch, 1):
@@ -317,11 +372,123 @@ def pr_search(repo, base_sha, head_sha, local_checkout):
     return impact.ArchiveSearch(repo, base_sha or "HEAD"), head_text
 
 
+GENERATED_MARK = re.compile(scan.GENERATED_MARK)
+TOP_LINES = 5
+
+
+def top_from_patch(parsed_file):
+    """The first lines of the new file when the diff shows them, else None."""
+    for hunk in parsed_file["hunks"]:
+        if hunk["new_start"] <= 1:
+            return "\n".join(t for k, _o, n, t in hunk["lines"] if k in ("+", " ") and n is not None and n <= TOP_LINES)
+    return None
+
+
+def generated_files(parsed, repo_files, top=None):
+    """Changed files that say they're generated (`@generated`, Go's "Code generated … DO NOT EDIT") in their
+    first lines, or that .gitattributes marks `linguist-generated`. Migrations are always reviewed."""
+    marked = scan.attribute_patterns(repo_files.get(".gitattributes"), "linguist-generated")
+    never = (checks.builtin().get("migrations") or {}).get("applies_to") or []
+    found = []
+    for path, parsed_file in parsed.items():
+        if parsed_file["status"] == "deleted" or paths.matches_any(path, never) or paths.is_doc_file(path):
+            continue
+        if paths.matches_any(path, marked):
+            found.append(path)
+            continue
+        text = top_from_patch(parsed_file)
+        if text is None and top is not None:
+            try:
+                text = top(parsed_file.get("old_path", path))
+            except Exception:  # noqa: BLE001 — not knowing just means the file is reviewed
+                text = None
+        if text and GENERATED_MARK.search(text):
+            found.append(path)
+    return found
+
+
+LOCKFILE_MANAGERS = {"package-lock.json": "npm", "yarn.lock": "yarn", "pnpm-lock.yaml": "pnpm",
+                     "bun.lockb": "bun", "bun.lock": "bun", "poetry.lock": "poetry", "uv.lock": "uv",
+                     "Pipfile.lock": "pipenv", "pdm.lock": "pdm"}
+MANAGER_COMMAND = {"npm": r"\bnpm (run|test|install|ci)\b", "yarn": r"\byarn\b", "pnpm": r"\bpnpm\b",
+                   "bun": r"\bbun\b", "poetry": r"\bpoetry\b", "uv": r"\buv (run|sync|pip)\b",
+                   "pipenv": r"\bpipenv\b", "pdm": r"\bpdm\b"}
+
+
+def manager_switch(parsed):
+    """(old managers, new managers, manifest path) when the PR swaps one lockfile for another."""
+    added, removed = set(), set()
+    for path, parsed_file in parsed.items():
+        manager = LOCKFILE_MANAGERS.get(path.rsplit("/", 1)[-1])
+        if manager and parsed_file["status"] == "added":
+            added.add(manager)
+        elif manager and parsed_file["status"] == "deleted":
+            removed.add(manager)
+    manifest = next((p for p in ("package.json", "pyproject.toml") if p in parsed), None)
+    if added and removed - added and manifest:
+        return removed - added, added, manifest
+    return None
+
+
+def rules_drift(parsed, repo_files):
+    """What this PR makes wrong in CLAUDE.md / AGENTS.md when it doesn't update them: paths it deletes or
+    renames, and commands for a package manager it replaces. Hints for the rules-freshness check."""
+    switch = manager_switch(parsed)
+    gone = {}
+    for path, parsed_file in parsed.items():
+        if parsed_file["status"] == "deleted":
+            gone[path] = None
+        elif parsed_file.get("old_path"):
+            gone[parsed_file["old_path"]] = path
+    hints = []
+    if not gone and not switch:
+        return hints
+    for doc, text in sorted(repo_files.items()):
+        if doc.rsplit("/", 1)[-1] not in ("CLAUDE.md", "AGENTS.md") or doc in parsed:
+            continue
+        doc_dir = doc.rsplit("/", 1)[0] if "/" in doc else ""
+        for number, token, kind in scan.code_spans(text):
+            if switch and any(re.search(MANAGER_COMMAND[m], token) for m in switch[0]):
+                hints.append({"doc": doc, "line": number, "mentions": token, "path": switch[2],
+                              "change": f"this PR moves from {', '.join(sorted(switch[0]))} to "
+                                        f"{', '.join(sorted(switch[1]))} (lockfiles)"})
+                continue
+            if kind != "inline" or not scan.looks_like_path(token):
+                continue
+            clean = scan.strip_dot(token).rstrip("/")
+            for base in ([doc_dir] if doc_dir else []) + [""]:
+                full = posixpath.normpath(posixpath.join(base, clean)) if base else clean
+                hit = next((g for g in gone if g == full or (token.endswith("/") and g.startswith(full + "/"))), None)
+                if hit:
+                    hints.append({"doc": doc, "line": number, "mentions": token, "path": gone[hit] or hit,
+                                  "change": f"{hit} renamed to {gone[hit]}" if gone[hit] else f"{hit} deleted"})
+                    break
+    return hints[:10]
+
+
+def add_freshness_check(available, cfg, flags, to_run, skipped, drift, muted, has_rules):
+    """Run rules-freshness on the files behind the hints, even when no file it watches changed."""
+    name = "rules-freshness"
+    if not drift or name not in available or not has_rules or any(c["name"] == name for c in to_run):
+        return to_run, skipped
+    switches = cfg.get("checks") or {}
+    on = config.enabled(switches[name]) if name in switches else available[name]["default"]
+    only, skip = flags.get("only") or [], flags.get("skip") or []
+    if (only and name not in only) or (not only and (not on or name in muted)) or name in skip:
+        return to_run, skipped
+    files = sorted({h["path"] for h in drift})
+    skipped = [s for s in skipped if s["name"] != name]
+    return to_run + [{"name": name, "files": files}], skipped
+
+
 def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=None, warnings=(),
                     search=None, head_text=None):
     parsed = diff.parse(patch)
     skip = cfg.get("skip_paths") or []
-    reviewed = [p for p in parsed if not paths.matches_any(p, skip)]
+    generated = generated_files({p: f for p, f in parsed.items() if not paths.matches_any(p, skip)}, repo_files,
+                                getattr(search, "top", None))
+    drift = rules_drift(parsed, repo_files)
+    reviewed = [p for p in parsed if not paths.matches_any(p, skip) and p not in generated]
     skipped_files = [p for p in parsed if p not in reviewed]
     patch = diff.filter_patch(patch, lambda p: p in reviewed)
     parsed = {p: parsed[p] for p in reviewed}
@@ -335,6 +502,8 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     has_rules = any(is_rule_doc(p) for p in repo_files)
     to_run, skipped_checks = checks.plan(available, cfg, flags, reviewed, has_task=bool(meta.get("task")),
                                          muted=muted, has_rules=has_rules)
+    to_run, skipped_checks = add_freshness_check(available, cfg, flags, to_run, skipped_checks,
+                                                 [h for h in drift if h["path"] in reviewed], muted, has_rules)
     polish = polish_checks(available, cfg, flags, reviewed, to_run, muted, has_rules) \
         if meta.get("role") == "author" else []
     to_run = to_run + polish
@@ -357,6 +526,7 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
                                             "runners", "models", "task_tracker", "checks", "learning",
                                             "on_pass", "author")},
         "stats": st, "risk": assessment, "files": files, "skipped_files": skipped_files,
+        "generated_files": generated, "rules_drift": drift,
         "moved_code": diff.detect_moves(parsed),
         "checks": {"run": to_run, "skipped": skipped_checks, "groups": groups, "muted": muted,
                    "polish": [c["name"] for c in polish]},
@@ -371,8 +541,9 @@ def plan_and_bundle(repo, number, flags, cfg, patch, repo_files, meta, previous=
     return ctx, root
 
 
-SETUP_TIP = ("💡 Tip: this repo has no Sukkal settings and no CLAUDE.md or AGENTS.md. Run `/sukkal:config` "
-             "(about 2 minutes) so reviews follow your team's rules and can check linked tasks.")
+SETUP_TIP = ("This repo isn't set up for Sukkal yet (no CLAUDE.md, AGENTS.md, REVIEW.md or Sukkal settings), "
+             "so reviews don't know its commands, rules or task tracker. Say \"set it up\" or run "
+             "`/sukkal:config`: about 2 minutes, and it ends in a PR you merge.")
 
 
 def setup_tip(repo, repo_files, cfg):
@@ -572,6 +743,8 @@ def summary(ctx):
         "min_confidence": ctx["config"]["confidence"],
         "on_pass": config.pass_mode(ctx["config"].get("on_pass")),
         "setup_tip": ctx.get("setup_tip"),
+        "generated_files": ctx.get("generated_files", [])[:10],
+        "rules_drift": len(ctx.get("rules_drift") or []),
         "warnings": ctx["warnings"],
     } | ({"review_comments": len(ctx.get("review_comments") or []),
           "new_files": len(ctx.get("new_files") or []),

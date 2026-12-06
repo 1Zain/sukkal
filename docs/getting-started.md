@@ -23,13 +23,18 @@ Open Claude Code in your repository and run:
 /sukkal:config
 ```
 
-It checks your setup, adds the templates, asks a few questions (review depth, languages, task
-tracker, extra checks) and can draft your `CLAUDE.md` from the code. If your repo already keeps its
-rules for AI tools in `AGENTS.md`, Sukkal reads that instead.
+It scans the repo (languages, frameworks, test and lint commands, what CI runs, generated folders,
+task IDs in your branches), then:
 
-Then **edit `CLAUDE.md`**. This is the most important step: it's how Sukkal knows your architecture,
-conventions and danger zones. Commit and merge it into your default branch — Sukkal reads its rules
-from the PR's base branch.
+- **No `CLAUDE.md`?** It writes one from the code: your folders, real commands, conventions and danger
+  zones. Never an empty template. If you keep rules in `AGENTS.md`, Sukkal uses that.
+- **Already have one?** It audits it: paths and commands that no longer exist, vague rules, missing danger
+  zones, rules repeated across files, files over 200 lines. You pick the changes.
+- **`REVIEW.md`**: review-only rules, such as "don't report what CI already checks".
+- **Settings**: checks that fit your stack, files to skip, your task tracker — all in one proposal.
+
+Say OK and it opens **one setup PR**. Your checkout isn't touched. Read it, edit anything, and merge it:
+Sukkal reads its rules from a PR's base branch, so they apply once the PR is merged.
 
 ## 3. Review a pull request
 
@@ -40,8 +45,8 @@ from the PR's base branch.
 You get a briefing first — what the PR does, its risk, how long it will take, where to start reading —
 then a short, numbered list of verified findings. Nothing is posted yet.
 
-No setup at all? Reviews still work with built-in defaults; the first review of such a repo ends with a
-one-time tip pointing to `/sukkal:config`.
+No setup at all? Reviews still work with built-in defaults; the first review of such a repo offers to
+set it up: say "set it up".
 
 Reply with the numbers you want (e.g. `1,3`), `all` or `none`. Sukkal creates a **pending** review on
 GitHub: only you can see it until you open it, edit anything you like, and submit.

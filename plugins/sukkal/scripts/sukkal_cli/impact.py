@@ -5,6 +5,7 @@ repository for their names. A heuristic that works for any language: it matches 
 compile anything, so a use may be another thing with the same name. The check runners decide.
 """
 
+import os
 import re
 import subprocess
 import tarfile
@@ -169,6 +170,22 @@ class LocalSearch:
         return hits
 
 
+    def top(self, path, lines=5):
+        """The first lines of `path` at `ref` (or in the working tree), or None."""
+        if self.ref:
+            result = subprocess.run(["git", "show", f"{self.ref}:{path}"], cwd=self.root, capture_output=True)
+            if result.returncode != 0:
+                return None
+            text = result.stdout[:4096].decode("utf-8", "replace")
+        else:
+            try:
+                with open(os.path.join(self.root, path), encoding="utf-8", errors="replace") as f:
+                    text = f.read(4096)
+            except OSError:
+                return None
+        return "\n".join(text.splitlines()[:lines])
+
+
 class _Capped:
     """A stream that stops after `limit` bytes."""
 
@@ -217,6 +234,11 @@ class ArchiveSearch:
         if not files and proc.returncode:
             raise SearchError(f"couldn't download the repository ({stderr.splitlines()[-1] if stderr else 'gh failed'})")
         self.files = files
+
+    def top(self, path, lines=5):
+        """The first lines of `path`, only if the archive is already downloaded."""
+        text = (self.files or {}).get(path)
+        return "\n".join(text.splitlines()[:lines]) if text is not None else None
 
     def uses(self, name):
         if self.files is None:

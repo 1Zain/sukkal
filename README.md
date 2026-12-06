@@ -58,6 +58,9 @@ Suggested verdict: Request changes
   set `on_pass: ask` or `off` to change that.
 - **Fits your team** — every check is a markdown file; settings are layered (org → repo → you → flags)
   and read from the base branch.
+- **Sets itself up** — `/sukkal:config` scans the repo, writes `CLAUDE.md` from the code (or audits the
+  one you have for stale paths and commands), adds `REVIEW.md` for review-only rules, and opens one setup
+  PR for you to merge.
 - **Checks the task** — reads the linked ClickUp / Jira / Linear / Asana / monday.com / Azure DevOps /
   GitHub issue and shows what's done, missing or extra.
 - **Gets quieter over time** — learns from what you post, fix and reject, and mutes checks your team
@@ -86,7 +89,7 @@ Nothing is posted; `/sukkal:review` on your own PR does the same.
 | `/sukkal:feedback <PR> 2:down` | Teach Sukkal what was useful or wrong |
 | `/sukkal:insights` | Team-level insights: what reviews find and where |
 | `/sukkal:rules` | Turn your repeated review comments into written rules |
-| `/sukkal:config` | Set up Sukkal in a repo |
+| `/sukkal:config` | Set up Sukkal in a repo: writes or audits `CLAUDE.md`, adds `REVIEW.md`, opens a setup PR |
 
 Options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `--task CU-123`, `--lang ar`,
 `--max 3`, `--full`. See [docs/commands.md](docs/commands.md).
@@ -121,7 +124,7 @@ Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md
 plugins/sukkal/                   # the plugin users install
 ├── skills/                       # /sukkal:* commands (review/pipeline.md is the shared pipeline)
 ├── agents/                       # check-runner and verifier subagents
-├── checks/                       # 20 built-in checks (markdown)
+├── checks/                       # 22 built-in checks (markdown)
 ├── bin/sukkal                    # command line, on Claude Code's PATH while the plugin is enabled
 ├── scripts/sukkal_cli/           # the command line's code (Python standard library only)
 ├── scripts/baseline.py           # review baseline metrics

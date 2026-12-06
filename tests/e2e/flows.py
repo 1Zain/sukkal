@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Interactive e2e flows driven step by step: re-review (G), author self-check (J), rule mining (H4),
-your own PR (O).
+your own PR (O), smart setup (S).
 
-Usage: flows.py rereview | self | rules | own
+Usage: flows.py rereview | self | rules | own | setup [new]
 Writes tests/e2e/results/flow-<name>.json with every step's outcome.
 """
 
@@ -222,6 +222,114 @@ def own_pr():
     log.append({"own_pr": text[:5000], "clean": text2[:3000], "self_pr": text3[:4000]})
 
 
+SETUP_TOOLS = ["Bash(sukkal doctor)", "Bash(sukkal scan *)", "Bash(sukkal setup-pr)", "Bash(sukkal setup-pr *)",
+               "Bash(sukkal checks *)", "Bash(sukkal config *)", "Read", "Grep", "Glob", "Write", "Edit"]
+
+
+def claude_in(cwd, prompt, home, allowed, resume=None):
+    env = dict(os.environ, SUKKAL_HOME=home)
+    args = ["claude", "--plugin-dir", PLUGIN, "-p", prompt, "--output-format", "json", "--allowedTools"] + allowed
+    if resume:
+        args[3:3] = ["--resume", resume]
+    code, out, err = sh(args, cwd=cwd, env=env)
+    try:
+        return json.loads(out)
+    except json.JSONDecodeError:
+        return {"result": out, "error": err[-1000:], "exit": code}
+
+
+def clone(base, name, change=None):
+    path = os.path.join(base, name)
+    sh(["git", "clone", "-q", f"https://github.com/{REPO}.git", path], cwd=base)
+    if change:
+        change(path)
+        sh(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", f"e2e: {name}"], cwd=path)
+    return path
+
+
+def staged(home, name):
+    root = os.path.join(home, "setup")
+    found = [d for d in os.listdir(root) if d.startswith(name + "-")] if os.path.isdir(root) else []
+    return os.path.join(root, found[0]) if found else None
+
+
+def read_text(path):
+    return open(path).read() if path and os.path.isfile(path) else ""
+
+
+def setup_flow(only=None):
+    """Phase 9: /sukkal:config on a repo with no rule files writes CLAUDE.md from the code and opens a setup
+    PR only after the OK; on a repo whose CLAUDE.md went stale, the audit finds what was planted."""
+    base, home = os.path.join(RESULTS, "setup"), os.path.join(RESULTS, "home", "flow-S")
+    for path in (base, home):
+        sh(["rm", "-rf", path])
+        os.makedirs(path)
+    spent = 0.0
+
+    # A repo that was never set up: no CLAUDE.md, AGENTS.md, REVIEW.md or .sukkal/ folder.
+    repo = clone(base, "no-rules", lambda p: sh(["git", "rm", "-rq", "CLAUDE.md", ".sukkal"], cwd=p))
+    head = sh(["git", "rev-parse", "HEAD"], cwd=repo)[1].strip()
+    out = claude_in(repo, "/sukkal:config", home, SETUP_TOOLS)
+    spent += out.get("total_cost_usd", 0)
+    text, session = out.get("result", ""), out.get("session_id")
+    stage = staged(home, "no-rules")
+    claude_md = read_text(os.path.join(stage, "CLAUDE.md") if stage else None)
+    facts = [w for w in ("api/", "services/", "db/", "pytest", "npm test", "locales") if w in claude_md]
+    step("S1 writes CLAUDE.md from the code (folders and real commands)", len(facts) >= 5, f"{facts}")
+    step("S1 no empty template, under 200 lines",
+         claude_md and "Sukkal template" not in claude_md and "Two or three sentences" not in claude_md
+         and len(claude_md.splitlines()) <= 200, f"{len(claude_md.splitlines())} lines")
+    review_md = read_text(os.path.join(stage, "REVIEW.md") if stage else None)
+    step("S1 REVIEW.md says not to report what CI checks", "ci" in review_md.lower() and
+         any(w in review_md.lower() for w in ("lint", "ruff")), review_md[:200])
+    cfg = read_text(os.path.join(stage, ".sukkal", "config.yaml") if stage else None)
+    step("S1 turns on i18n for the locale files", re.search(r"i18n:\s*on", cfg) is not None)
+    status = sh(["git", "status", "--porcelain"], cwd=repo)[1]
+    step("S1 nothing written in the repo", status.strip() == "", status[:200])
+    branch = sh(["git", "ls-remote", "--heads", "origin", "sukkal/setup"], cwd=repo)[1]
+    step("S1 asks before opening the PR", not branch.strip() and "?" in text[-600:], text[-300:])
+
+    out = claude_in(repo, "Yes, open the PR", home, SETUP_TOOLS, resume=session)
+    spent += out.get("total_cost_usd", 0)
+    text2 = out.get("result", "")
+    prs = gh_json(["pr", "list", "-R", REPO, "--head", "sukkal/setup", "--json", "number,url,files"]) or []
+    files = sorted(f["path"] for f in prs[0]["files"]) if prs else []
+    step("S2 opens one setup PR", len(prs) == 1, prs[0]["url"] if prs else text2[-300:])
+    step("S2 the PR has only setup files", files and set(files) <= {"CLAUDE.md", "REVIEW.md", ".sukkal/config.yaml"},
+         f"{files}")
+    same = sh(["git", "rev-parse", "HEAD"], cwd=repo)[1].strip() == head
+    status = sh(["git", "status", "--porcelain"], cwd=repo)[1]
+    step("S2 the checkout is untouched", same and status.strip() == "", status[:200])
+    for pr in prs:
+        sh(["gh", "pr", "close", str(pr["number"]), "-R", REPO, "--delete-branch"])
+    if only == "new":
+        log.append({"cost_usd": round(spent, 2), "setup_first": text[:5000], "setup_pr": text2[:3000],
+                    "claude_md": claude_md, "review_md": review_md, "config": cfg})
+        print(f"cost ${spent:.2f}")
+        return
+
+    # A repo whose CLAUDE.md went stale: a moved helper, a script and a make target that don't exist.
+    def stale(path):
+        claude_path = os.path.join(path, "CLAUDE.md")
+        text = open(claude_path).read().replace("`utils/money.py`", "`utils/currency.py`")
+        text = text.replace("- Web tests: `npm test`", "- Web tests: `npm test`\n- End-to-end tests: `npm run e2e`\n"
+                                                        "- Lint locally: `make lint`")
+        open(claude_path, "w").write(text)
+    repo = clone(base, "stale-rules", stale)
+    out = claude_in(repo, "/sukkal:config", home, SETUP_TOOLS)
+    spent += out.get("total_cost_usd", 0)
+    text3 = out.get("result", "")
+    found = [w for w in ("currency.py", "e2e", "make lint") if w in text3]
+    step("S3 the audit finds the planted stale path and commands", len(found) == 3, f"{found}")
+    step("S3 suggests where the helper moved", "utils/money.py" in text3)
+    status = sh(["git", "status", "--porcelain"], cwd=repo)[1]
+    branch = sh(["git", "ls-remote", "--heads", "origin", "sukkal/setup"], cwd=repo)[1]
+    step("S3 changes nothing before the lead picks", status.strip() == "" and not branch.strip())
+    log.append({"cost_usd": round(spent, 2), "setup_first": text[:5000], "setup_pr": text2[:3000],
+                "claude_md": claude_md, "review_md": review_md, "config": cfg, "audit": text3[:5000]})
+    print(f"cost ${spent:.2f}")
+
+
 THEMES = [
     ("Please use format_cents from utils/money.py here instead of formatting money by hand.", "money"),
     ("We only log ids. Please don't log the email or name of the user here.", "logging"),
@@ -275,7 +383,8 @@ def added_lines(patch):
 
 if __name__ == "__main__":
     name = sys.argv[1]
-    {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr}[name]()
+    flows = {"rereview": rereview, "self": self_check, "rules": rules, "own": own_pr, "setup": setup_flow}
+    flows[name](*sys.argv[2:3])
     with open(os.path.join(RESULTS, f"flow-{name}.json"), "w") as f:
         json.dump(log, f, indent=2, ensure_ascii=False)
     print(f"\n{sum(1 for s in log if s.get('ok'))}/{sum(1 for s in log if 'ok' in s)} steps passed")

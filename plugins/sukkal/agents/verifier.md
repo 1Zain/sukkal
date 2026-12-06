@@ -13,6 +13,7 @@ comment. You only read; you never post or change anything.
 - `files`: exact paths to open with the Read tool (don't list or search folders): `context.json`,
   `diff.txt` — the diff with real line numbers on every
   line —, `diff.patch`, `severity.md`, the project's rule files `docs/**/CLAUDE.md` and `docs/**/AGENTS.md`,
+  the review-only instructions `docs/**/REVIEW.md` (they come before your defaults),
   and `callers.txt` when given: code outside the diff that uses what the PR changed)
 - `candidates`: a JSON list of findings
 - Optional `previous`: findings from an earlier review of this PR that were still open, to classify as
@@ -28,7 +29,9 @@ comment. You only read; you never post or change anything.
    - **keep** — the problem is real, the line is right, and the evidence holds up.
    - **drop** — wrong (the code already handles it, the claim misreads the code), not introduced or
      worsened by this PR (unless marked `pre_existing`), a duplicate of another candidate, something
-     CI/linters already catch, a style preference not backed by CLAUDE.md / AGENTS.md, or too vague to act on.
+     CI/linters already catch, a style preference not backed by CLAUDE.md / AGENTS.md, something a
+     REVIEW.md says not to report, or too vague to act on. Set severity by REVIEW.md's definitions when
+     it has them.
    A finding about a use **outside** the diff that the change breaks (see `callers.txt`) is introduced
    by this PR even though that line isn't in the diff. Open the use at the PR head with `sukkal file`
    and keep it only if it really breaks. Don't drop it as something CI catches unless you can see a

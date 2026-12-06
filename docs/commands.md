@@ -11,7 +11,7 @@
 | `/sukkal:feedback <PR> 1:up 2:down` | Teach Sukkal what was useful; `stats`; `reset <check>` |
 | `/sukkal:insights [--baseline]` | Team-level insights: what reviews find, where, review times |
 | `/sukkal:rules` | Turn your repeated past review comments into written rules |
-| `/sukkal:config [show]` | Set up Sukkal in a repo, or show the resolved settings |
+| `/sukkal:config [show]` | Set up Sukkal in a repo: scans the code, proposes every setting at once, writes or audits `CLAUDE.md`, adds `REVIEW.md`, and opens a setup PR you merge. `show` prints the resolved settings |
 | `/sukkal:help` | This list |
 
 `<PR>` can be `123`, `#123`, `owner/repo#123` or a PR URL.
@@ -62,6 +62,8 @@ shell use `<plugin folder>/bin/sukkal`).
 | `sukkal comments [--author login] [--days 180]` | — | Past review comments, for rule mining |
 | `sukkal checks` | — | All checks and whether each is on |
 | `sukkal config [options]` | — | Resolved settings |
+| `sukkal scan [--stage] [--offline]` | local only | What the repo is made of: languages, frameworks, commands, what CI runs, generated / vendored / migration folders, task IDs, rule files and the problems a script can see in them. `--stage` prepares the folder setup writes its proposals to |
+| `sukkal setup-pr [--base main] [--branch name] [--dry-run]` | **GitHub** | Commit the staged setup files on top of the default branch and open a PR. Only `.sukkal/` files and `CLAUDE.md` / `AGENTS.md` / `REVIEW.md` are allowed; your checkout is not touched |
 | `sukkal init [--force]` | repo files | Add templates to the current repo |
 | `sukkal doctor` | — | Check that everything Sukkal needs is in place |
 

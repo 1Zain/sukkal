@@ -11,7 +11,11 @@
   review finds no problems, Sukkal comments "✅ Code review passed" (`on_pass`; set it to `ask` or `off`).
   It never approves, requests changes or submits unless you explicitly pass `--event`.
 - **Write locally**: review bundles and state in `~/.sukkal/` (or `$SUKKAL_HOME`), and template files
-  when you run `sukkal init`.
+  when you run `sukkal init`. Setup writes its proposed files to `~/.sukkal/setup/`, never into your
+  repo, until you say OK.
+- **Setup PR**: after your OK, `sukkal setup-pr` pushes one branch (`sukkal/setup`) with only Sukkal
+  settings and rule files, and opens a PR. It builds the commit without touching your checkout, and
+  never merges.
 
 ## Where your code goes
 

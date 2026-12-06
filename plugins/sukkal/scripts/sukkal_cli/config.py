@@ -48,17 +48,34 @@ def defaults():
     return load_yaml_file(paths.DEFAULTS_FILE)
 
 
+def skip_paths(base, layers):
+    """`skip_paths` adds to the layers before it instead of replacing them, so a repo that skips one
+    folder still skips lockfiles and build output. `!pattern` takes a pattern out."""
+    patterns = [str(p) for p in base or []]
+    for layer in layers:
+        value = (layer or {}).get("skip_paths") or []
+        for pattern in (split_list(value) if isinstance(value, str) else value):
+            pattern = str(pattern).strip()
+            if pattern.startswith("!"):
+                patterns = [p for p in patterns if p != pattern[1:].strip()]
+            elif pattern and pattern not in patterns:
+                patterns.append(pattern)
+    return patterns
+
+
 def resolve(org=None, repo=None, personal=None, flags=None):
     """Combine every layer. A profile only fills settings no user layer set explicitly."""
     base = defaults()
     user = {}
-    for layer in (org, repo, personal, (flags or {}).get("config")):
+    layers = (org, repo, personal, (flags or {}).get("config"))
+    for layer in layers:
         user = deep_merge(user, layer or {})
     profile = user.get("profile") or base.get("profile") or "standard"
     if profile not in PROFILES:
         raise FlagError(f"unknown profile {profile!r}; use quick, standard or deep")
     cfg = deep_merge(deep_merge(base, PROFILES[profile]), user)
     cfg["profile"] = profile
+    cfg["skip_paths"] = skip_paths(base.get("skip_paths"), layers)
     cfg["on_pass"] = pass_mode(cfg.get("on_pass"))
     cfg["models"] = models(cfg.get("models"))
     if cfg.get("runners") not in RUNNER_STYLES:

@@ -1,7 +1,8 @@
 """`sukkal` command line. The skills call it; people can run it too.
 
-Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor.
-Commands that write to GitHub: post (pending review or summary comment). Local writes: save, feedback, init.
+Read-only commands: context, diff, file, show, queue, insights, comments, checks, config, doctor, scan.
+Commands that write to GitHub: post (pending review or summary comment), pass, setup-pr (a branch and a PR
+with the approved setup files). Local writes: save, feedback, init.
 """
 
 import argparse
@@ -9,7 +10,7 @@ import json
 import os
 import sys
 
-from . import __version__, checks, config, context, diff, gh, insights, paths, post, queue, setup, state, yamlish
+from . import __version__, checks, config, context, diff, gh, insights, paths, post, queue, scan, setup, state, yamlish
 
 
 def out(data):
@@ -235,6 +236,21 @@ def cmd_doctor(_args):
     sys.exit(1 if problems else 0)
 
 
+def cmd_scan(args):
+    try:
+        out(scan.scan(offline=args.offline, stage=args.stage))
+    except scan.ScanError as err:
+        sys.exit(f"sukkal: {err}")
+
+
+def cmd_setup_pr(args):
+    try:
+        out(setup.setup_pr(stage=args.stage, base=args.base, branch=args.branch, note=args.note,
+                           dry_run=args.dry_run))
+    except (setup.SetupError, RuntimeError) as err:
+        sys.exit(f"sukkal: {err}")
+
+
 def build_parser():
     parser = argparse.ArgumentParser(prog="sukkal", description="Sukkal — the team lead's vizier.")
     parser.add_argument("--version", action="version", version=f"sukkal {__version__}")
@@ -323,6 +339,20 @@ def build_parser():
     p = sub.add_parser("config", help="show the resolved settings")
     p.add_argument("rest", nargs=argparse.REMAINDER)
     p.set_defaults(func=cmd_config)
+
+    p = sub.add_parser("scan", help="what this repo is made of: stack, commands, CI, rule files (read-only)")
+    p.add_argument("--offline", action="store_true", help="don't ask GitHub (no repo name or PR titles)")
+    p.add_argument("--stage", action="store_true",
+                   help="also prepare an empty folder in SUKKAL_HOME for the setup files")
+    p.set_defaults(func=cmd_scan)
+
+    p = sub.add_parser("setup-pr", help="open a PR with the staged setup files (writes to GitHub)")
+    p.add_argument("--stage", help="folder with the files (default: the one `scan --stage` made)")
+    p.add_argument("--base", help="branch to merge into (default: the repo's default branch)")
+    p.add_argument("--branch", default=setup.SETUP_BRANCH)
+    p.add_argument("--note", help="one more line for the PR description")
+    p.add_argument("--dry-run", action="store_true", help="build the commit but don't push or open the PR")
+    p.set_defaults(func=cmd_setup_pr)
 
     p = sub.add_parser("init", help="add Sukkal's templates to this repo")
     p.add_argument("--force", action="store_true", help="overwrite existing files")

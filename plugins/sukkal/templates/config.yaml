@@ -18,9 +18,9 @@ checks:                        # turn checks on or off; custom checks live in .s
   performance: on
   style: off
 
-skip_paths:                    # files Sukkal never reviews (glob patterns)
-  - "**/*.lock"
-  - "src/generated/**"
+skip_paths: []                 # more files Sukkal never reviews, added to the built-in list
+                               # (lockfiles, build output, vendor/, minified files), e.g.
+                               # - "src/generated/**"   · "!pattern" reviews a built-in one again
 
 task_tracker:
   tool: none                   # clickup | jira | linear | asana | monday | azure-devops | github | none
