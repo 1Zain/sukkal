@@ -18,13 +18,14 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.2.0 release candidates (2026-12-05)
+## Status — 0.3.0 release candidates (2026-12-07)
 
-Phases 0–6 are implemented and released as `v0.2.0-rc.3` (see `CHANGELOG.md`). Tested end to end on a
-51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp workspace.
-Phases 7 (cheaper reviews, callers), 8 (developer mode) and 9 (smart setup) ship in `v0.3.0-rc.1`
-(2026-12-06). Phase 10 (the fix loop) is built (2026-12-06); Phases 11–12 come next (learning, proof). Still open from Phase 5: the trademark check, branding, the
-public launch, GitLab support and the optional web UI. The license is decided: Apache-2.0.
+Phases 0–11 are built; the latest release is `v0.3.0-rc.3` (2026-12-06, see `CHANGELOG.md`). Tested end
+to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp
+workspace. Phase 12 (proof) is under way: the benchmarks and the Martian follow-up are merged but not yet
+released; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab, automatic mode and
+the optional web UI to Phase 13; the trademark check, branding and the public launch to Phase 14. The
+license is decided: Apache-2.0.
 
 Differences from the original design below:
 - Two subagents (`check-runner`, `verifier`) instead of four: gathering is done by the `sukkal` command
@@ -220,7 +221,7 @@ sukkal/                              # repo root = marketplace
 ├── docs/
 ├── tests/
 ├── CLAUDE.md                        # guide for working on this repo
-├── README.md  CHANGELOG.md  CONTRIBUTING.md  (LICENSE before launch)
+├── README.md  CHANGELOG.md  CONTRIBUTING.md  LICENSE
 └── PLAN.md
 ```
 
@@ -340,6 +341,9 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 **Exit:** dismissed-finding rate trends down month over month · at least 5 mined rules adopted.
 
 ### Phase 5 — Public launch & community
+> Moved on 2026-12-07: GitLab, automatic mode and the web UI to Phase 13; the trademark check, branding
+> and the public launch to Phase 14. No website for now.
+
 - **Trademark check** on the name; choose the final license.
 - Make the repo **public**: README with demo, install guide, docs site (e.g. GitHub Pages), CONTRIBUTING guide, issue templates.
 - **Community check library**: anyone can contribute checks for their stack (Django, Rails, React, Go, …).
@@ -504,14 +508,38 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 **Exit:** published numbers; ≥ 60% of posted findings addressed; < 20% dismissed.
 
 ### Phase 13 — Reach (from Week 10)
-- GitLab; Windows (Python setup help); automatic mode tested in CI; optional dashboard.
+- GitLab; Windows (Python setup help); automatic mode tested in CI.
+- Optional dashboard: a web page for the review queue, team insights and settings. A settings change
+  opens a PR to the same config files; it never keeps its own copy.
 
-### Phase 14 — Launch (1.0)
-- Trademark check and branding; public repo; submission to Anthropic's plugin directory; website.
+### Phase 14 — Open-source launch (1.0)
+Sukkal becomes a global open-source project: anyone can open issues and send pull requests.
+- **Open-source readiness check**: review the whole repo against open-source best practice, show the
+  owner the gaps, then fix them to a high standard.
+  - Already there: LICENSE (Apache-2.0), CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and PR
+    templates, CODEOWNERS, Dependabot, CI and release workflows.
+  - To check or add: labels for newcomers ("good first issue", "help wanted"); safe CI for pull
+    requests from forks (no secrets, read-only tokens); branch protection and required checks; how
+    contributors sign off their work (DCO or CLA); who decides what (maintainers, governance); where to
+    ask for help (support page, Discussions); a written release process; a supply-chain score (OpenSSF
+    Scorecard).
+- **Trademark check** on the name.
+- **Branding with a Sumerian theme**: cuneiform type or real Sumerian motifs, using only fonts and art
+  whose licenses allow open-source use, with the name readable in Latin letters. Show the owner 2–3
+  directions with previews; the owner chooses, comments, and approves the final version.
+- Make the repo public; submit to Anthropic's plugin directory.
+- No website for now; maybe later. The README and `docs/` are the home page.
+
+**Exit:** public repo that passes the readiness check · branding approved by the owner · first pull
+request from an outside contributor merged.
 
 **Decided 2026-12-06:** review-only rules go in `REVIEW.md` (`.sukkal/severity.md` still read); setup
 writes `CLAUDE.md` when a repo has no rule file; setup ends with a PR the lead merges; `/sukkal:fix`
 commits only after a yes and never pushes.
+
+**Decided 2026-12-07:** Sukkal launches as a global open-source project that takes issues and pull
+requests from anyone; no website for now; the branding uses a Sumerian theme, and the owner approves
+every branding choice.
 
 ---
 
@@ -549,7 +577,7 @@ commits only after a yes and never pushes.
 
 1. **Test repos and early users**: which 2–3 repos, and who tries it first?
 2. **Tracker first**: ClickUp + Jira, or another pair?
-3. **License** for the public launch: MIT or Apache-2.0?
+3. ~~**License** for the public launch: MIT or Apache-2.0?~~ Decided: Apache-2.0.
 4. **Default language** for reports: English, with any language as an option?
 
 ---
