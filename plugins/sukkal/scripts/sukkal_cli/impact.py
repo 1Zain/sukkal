@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import tarfile
+import time
 
 from . import gh, paths, risk, state
 
@@ -212,6 +213,16 @@ class ArchiveSearch:
         self.repo, self.ref, self.files = repo, ref, None
 
     def load(self):
+        for attempt in range(gh.RETRIES + 1):
+            try:
+                self._download()
+                return
+            except SearchError as err:
+                if attempt == gh.RETRIES or not gh.should_retry(["api", "tarball"], str(err)):
+                    raise
+                time.sleep(min(0.5 * 2 ** attempt, 4))
+
+    def _download(self):
         try:
             proc = subprocess.Popen(["gh", "api", f"repos/{self.repo}/tarball/{self.ref}"],
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)

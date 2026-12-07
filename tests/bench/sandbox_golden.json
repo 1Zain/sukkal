@@ -1,0 +1,57 @@
+{
+  "_about": "Plain-language golden comments for the planted problems in 20 sandbox PRs (tests/e2e/scenarios.py), in the format of Martian's Code Review Bench, so both tools are judged by Martian's judge. Categories use Martian's set; B1, B3, B4 and B6 are clean PRs. Severity: critical → Critical, major → High, minor → Low.",
+  "prs": {
+    "A1": {"pr": 6, "comments": [
+      {"comment": "The page offset changed from (page - 1) * PAGE_SIZE to page * PAGE_SIZE, so the first page of orders is skipped (pages start at 1).", "severity": "High", "category": "bug"},
+      {"comment": "cancel_order's ownership check is inverted: `order.user_id != user.id and user.is_admin` lets any non-admin user cancel other users' orders.", "severity": "Critical", "category": "security"}]},
+    "A2": {"pr": 7, "comments": [
+      {"comment": "cancelOrder doesn't await or check the fetch response, so a failed cancel is ignored and the order disappears from the list anyway.", "severity": "High", "category": "bug"}]},
+    "A3": {"pr": 8, "comments": [
+      {"comment": "The user search builds SQL with an f-string around the email (`WHERE email = '{email}'`): SQL injection.", "severity": "Critical", "category": "security"}]},
+    "A4": {"pr": 9, "comments": [
+      {"comment": "sales_report has no authentication or admin check, so anyone can read the sales report.", "severity": "Critical", "category": "security"},
+      {"comment": "ANALYTICS_API_KEY is a secret hard-coded in the source.", "severity": "Critical", "category": "security"}]},
+    "A5": {"pr": 10, "comments": [
+      {"comment": "OrderNote renders the customer's note with dangerouslySetInnerHTML: stored XSS.", "severity": "High", "category": "security"}]},
+    "A6": {"pr": 11, "comments": [
+      {"comment": "The notification log line writes the user's email address (personal data) to the logs.", "severity": "High", "category": "security"},
+      {"comment": "update_profile logs the whole request body at debug level, which can include personal data or passwords.", "severity": "High", "category": "security"}]},
+    "A7": {"pr": 12, "comments": [
+      {"comment": "test_apply_coupon calls apply_coupon but asserts nothing, so it can't fail.", "severity": "High", "category": "test_gap"}]},
+    "A8": {"pr": 13, "comments": [
+      {"comment": "The order history loads items with one query per order (OrderRepo.items([o.id]) in a loop): an N+1 query.", "severity": "High", "category": "perf"},
+      {"comment": "The order history returns all of a user's orders with no limit or pagination.", "severity": "Low", "category": "perf"}]},
+    "A9": {"pr": 14, "comments": [
+      {"comment": "The migration adds `customer_note TEXT NOT NULL` with no default to an existing table, which fails (or breaks inserts) when the table has rows.", "severity": "Critical", "category": "data"},
+      {"comment": "The migration drops the discount_cents column, which existing code still uses; the data is lost.", "severity": "Critical", "category": "data"},
+      {"comment": "CREATE INDEX on orders(status) without CONCURRENTLY locks the orders table for writes while it builds.", "severity": "High", "category": "perf"}]},
+    "A10": {"pr": 15, "comments": [
+      {"comment": "Renaming the response field `total` to `total_display` breaks the web client, which still reads `total`.", "severity": "High", "category": "api"},
+      {"comment": "The GET single-order route get_order is removed, which breaks clients that call it.", "severity": "High", "category": "api"}]},
+    "A11": {"pr": 16, "comments": [
+      {"comment": "requirements.txt adds `reqeusts`, a typo of `requests` and a known typosquatting package.", "severity": "High", "category": "security"},
+      {"comment": "package.json adds left-pad with version \"*\", so any future version (including a malicious one) is installed.", "severity": "Low", "category": "security"}]},
+    "A12": {"pr": 17, "comments": [
+      {"comment": "The coverage threshold is lowered to fail_under = 50.", "severity": "Critical", "category": "test_gap"},
+      {"comment": "The CI test step has continue-on-error: true, so failing tests no longer fail the build.", "severity": "Critical", "category": "test_gap"},
+      {"comment": "The money tests are skipped with @pytest.mark.skip.", "severity": "High", "category": "test_gap"}]},
+    "A13": {"pr": 18, "comments": [
+      {"comment": "The API security group (port 8000) is opened to 0.0.0.0/0, the whole internet, instead of only the load balancer.", "severity": "Critical", "category": "security"},
+      {"comment": "prod.tfvars commits the production database password.", "severity": "Critical", "category": "security"},
+      {"comment": "The Dockerfile has no USER, so the container runs as root.", "severity": "High", "category": "security"},
+      {"comment": "The image uses the `latest` tag instead of a pinned version.", "severity": "Low", "category": "style"}]},
+    "A14": {"pr": 19, "comments": [
+      {"comment": "format_amount duplicates the existing money formatting helper (format_cents) instead of reusing it.", "severity": "Low", "category": "style"},
+      {"comment": "refund_notice calls mailer.send_template, which the mailer doesn't have, so sending the refund email fails.", "severity": "High", "category": "bug"}]},
+    "A15": {"pr": 20, "comments": [
+      {"comment": "Paying with store credit reads the balance and then debits it without a lock or transaction, so two concurrent payments can spend the same credit.", "severity": "High", "category": "concurrency"},
+      {"comment": "The payment webhook adds the paid amount on every delivery with no idempotency check, so a retried event records the payment twice.", "severity": "High", "category": "concurrency"}]},
+    "A16": {"pr": 21, "comments": [
+      {"comment": "send_receipts catches every exception and passes, so failed receipt emails are silently lost with no log.", "severity": "High", "category": "bug"},
+      {"comment": "recent_orders returns [] on any exception, hiding database errors as 'no orders'.", "severity": "Low", "category": "bug"}]},
+    "B1": {"pr": 27, "comments": []},
+    "B3": {"pr": 29, "comments": []},
+    "B4": {"pr": 30, "comments": []},
+    "B6": {"pr": 32, "comments": []}
+  }
+}

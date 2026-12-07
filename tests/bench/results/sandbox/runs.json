@@ -1,0 +1,362 @@
+{
+ "A1": {
+  "sukkal": {
+   "pr": 6,
+   "session_seconds": 203,
+   "wall_seconds": 204.9,
+   "cost_usd": 1.2084,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 6,
+   "session_seconds": 213,
+   "wall_seconds": 214.3,
+   "cost_usd": 1.6312,
+   "turns": 18,
+   "exit_code": 0
+  }
+ },
+ "A2": {
+  "sukkal": {
+   "pr": 7,
+   "session_seconds": 254,
+   "wall_seconds": 256.4,
+   "cost_usd": 1.1514,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 7,
+   "session_seconds": 238,
+   "wall_seconds": 239.9,
+   "cost_usd": 1.6337,
+   "turns": 14,
+   "exit_code": 0
+  }
+ },
+ "A3": {
+  "sukkal": {
+   "pr": 8,
+   "session_seconds": 216,
+   "wall_seconds": 216.6,
+   "cost_usd": 1.1765,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 8,
+   "session_seconds": 224,
+   "wall_seconds": 224.6,
+   "cost_usd": 1.2009,
+   "turns": 13,
+   "exit_code": 0
+  }
+ },
+ "A4": {
+  "sukkal": {
+   "pr": 9,
+   "session_seconds": 259,
+   "wall_seconds": 259.6,
+   "cost_usd": 1.3514,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 9,
+   "session_seconds": 214,
+   "wall_seconds": 222.0,
+   "cost_usd": 1.7554,
+   "turns": 12,
+   "exit_code": 0
+  }
+ },
+ "A5": {
+  "sukkal": {
+   "pr": 10,
+   "session_seconds": 69,
+   "wall_seconds": 69.9,
+   "cost_usd": 0.7159,
+   "turns": 10,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 10,
+   "session_seconds": 119,
+   "wall_seconds": 119.7,
+   "cost_usd": 1.0529,
+   "turns": 9,
+   "exit_code": 0
+  }
+ },
+ "A6": {
+  "sukkal": {
+   "pr": 11,
+   "session_seconds": 77,
+   "wall_seconds": 78.2,
+   "cost_usd": 0.8099,
+   "turns": 12,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 11,
+   "session_seconds": 143,
+   "wall_seconds": 143.2,
+   "cost_usd": 1.182,
+   "turns": 11,
+   "exit_code": 0
+  }
+ },
+ "A7": {
+  "sukkal": {
+   "pr": 12,
+   "session_seconds": 170,
+   "wall_seconds": 170.8,
+   "cost_usd": 1.1824,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 12,
+   "session_seconds": 176,
+   "wall_seconds": 177.4,
+   "cost_usd": 1.4479,
+   "turns": 10,
+   "exit_code": 0
+  }
+ },
+ "A8": {
+  "sukkal": {
+   "pr": 13,
+   "session_seconds": 213,
+   "wall_seconds": 213.7,
+   "cost_usd": 1.2664,
+   "turns": 8,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 13,
+   "session_seconds": 148,
+   "wall_seconds": 149.4,
+   "cost_usd": 1.3633,
+   "turns": 9,
+   "exit_code": 0
+  }
+ },
+ "A9": {
+  "sukkal": {
+   "pr": 14,
+   "session_seconds": 190,
+   "wall_seconds": 190.9,
+   "cost_usd": 1.255,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 14,
+   "session_seconds": 161,
+   "wall_seconds": 161.9,
+   "cost_usd": 1.6825,
+   "turns": 10,
+   "exit_code": 0
+  }
+ },
+ "A10": {
+  "sukkal": {
+   "pr": 15,
+   "session_seconds": 267,
+   "wall_seconds": 267.2,
+   "cost_usd": 1.4935,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 15,
+   "session_seconds": 144,
+   "wall_seconds": 144.6,
+   "cost_usd": 1.3003,
+   "turns": 9,
+   "exit_code": 0
+  }
+ },
+ "A11": {
+  "sukkal": {
+   "pr": 16,
+   "session_seconds": 174,
+   "wall_seconds": 175.0,
+   "cost_usd": 1.1769,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 16,
+   "session_seconds": 158,
+   "wall_seconds": 158.5,
+   "cost_usd": 1.563,
+   "turns": 11,
+   "exit_code": 0
+  }
+ },
+ "A12": {
+  "sukkal": {
+   "pr": 17,
+   "session_seconds": 172,
+   "wall_seconds": 172.6,
+   "cost_usd": 1.1406,
+   "turns": 8,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 17,
+   "session_seconds": 165,
+   "wall_seconds": 165.2,
+   "cost_usd": 1.4439,
+   "turns": 11,
+   "exit_code": 0
+  }
+ },
+ "A13": {
+  "sukkal": {
+   "pr": 18,
+   "session_seconds": 130,
+   "wall_seconds": 131.0,
+   "cost_usd": 0.9627,
+   "turns": 13,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 18,
+   "session_seconds": 162,
+   "wall_seconds": 163.1,
+   "cost_usd": 1.81,
+   "turns": 12,
+   "exit_code": 0
+  }
+ },
+ "A14": {
+  "sukkal": {
+   "pr": 19,
+   "session_seconds": 114,
+   "wall_seconds": 115.0,
+   "cost_usd": 0.9253,
+   "turns": 14,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 19,
+   "session_seconds": 143,
+   "wall_seconds": 144.0,
+   "cost_usd": 1.5853,
+   "turns": 10,
+   "exit_code": 0
+  }
+ },
+ "A15": {
+  "sukkal": {
+   "pr": 20,
+   "session_seconds": 281,
+   "wall_seconds": 281.9,
+   "cost_usd": 1.5701,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 20,
+   "session_seconds": 208,
+   "wall_seconds": 208.6,
+   "cost_usd": 2.3636,
+   "turns": 13,
+   "exit_code": 0
+  }
+ },
+ "A16": {
+  "sukkal": {
+   "pr": 21,
+   "session_seconds": 249,
+   "wall_seconds": 250.4,
+   "cost_usd": 1.434,
+   "turns": 9,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 21,
+   "session_seconds": 175,
+   "wall_seconds": 175.2,
+   "cost_usd": 1.6394,
+   "turns": 10,
+   "exit_code": 0
+  }
+ },
+ "B1": {
+  "sukkal": {
+   "pr": 27,
+   "session_seconds": 212,
+   "wall_seconds": 725.3,
+   "cost_usd": 1.1918,
+   "turns": 13,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 27,
+   "session_seconds": 133,
+   "wall_seconds": 133.3,
+   "cost_usd": 1.0815,
+   "turns": 9,
+   "exit_code": 0
+  }
+ },
+ "B3": {
+  "sukkal": {
+   "pr": 29,
+   "session_seconds": 251,
+   "wall_seconds": 766.0,
+   "cost_usd": 1.6466,
+   "turns": 16,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 29,
+   "session_seconds": 26,
+   "wall_seconds": 26.8,
+   "cost_usd": 0.2407,
+   "turns": 2,
+   "exit_code": 0
+  }
+ },
+ "B4": {
+  "sukkal": {
+   "pr": 30,
+   "session_seconds": 127,
+   "wall_seconds": 127.9,
+   "cost_usd": 0.8883,
+   "turns": 13,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 30,
+   "session_seconds": 44,
+   "wall_seconds": 45.2,
+   "cost_usd": 0.3404,
+   "turns": 4,
+   "exit_code": 0
+  }
+ },
+ "B6": {
+  "sukkal": {
+   "pr": 32,
+   "session_seconds": 120,
+   "wall_seconds": 120.8,
+   "cost_usd": 0.9119,
+   "turns": 10,
+   "exit_code": 0
+  },
+  "code-review": {
+   "pr": 32,
+   "session_seconds": 118,
+   "wall_seconds": 631.7,
+   "cost_usd": 1.2417,
+   "turns": 8,
+   "exit_code": 0
+  }
+ }
+}
