@@ -131,6 +131,7 @@ Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md
 - [Automatic mode (CI)](docs/automatic-mode.md)
 - [Measure your review baseline](docs/baseline.md)
 - [Security and privacy](docs/security.md)
+- [Benchmarks](docs/benchmarks.md): every result, wins and losses
 
 ## Repo layout
 

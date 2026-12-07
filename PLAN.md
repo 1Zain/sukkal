@@ -485,9 +485,15 @@ gets no new findings, and three reasons become a `REVIEW.md` PR after a yes. **T
 real use is not measured yet**; it moves to Phase 12 with the real teams.
 
 ### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → `v0.3.0`
-- The Martian Code Review Bench; publish every result, wins and losses.
-- Side by side with the official `code-review` plugin on the same 20 sandbox PRs: recall, false
-  alarms, cost, time.
+- ✅ The Martian Code Review Bench; publish every result, wins and losses. **A loss:** Core F2 38.2
+  against Claude Code's 42.5 under the same judge; Sukkal misses more plain bugs. See
+  [docs/benchmarks.md](docs/benchmarks.md).
+- ✅ Side by side with the official `code-review` plugin on the same 20 sandbox PRs: recall, false
+  alarms, cost, time. **A tie** on Core F2 (81.9 vs 82.2): Sukkal finds more (93% vs 83%), says more
+  (55% vs 78% precision), costs less ($1.18 vs $1.45) and takes a little longer (197 s vs 160 s).
+- Close the Martian gap: keep what the verifier drops in the bundle, then run the set again with the
+  `deep` profile (checks on the main model) to see whether the checks or the verifier lose the bugs.
+  Fix that, and publish the new run next to the old one.
 - 2–3 real teams (leads and developers) for two weeks; fix what they hit. Track the dismissal rate
   week by week (carried over from Phase 11).
 

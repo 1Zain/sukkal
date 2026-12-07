@@ -1,0 +1,1256 @@
+{
+ "https://github.com/keycloak/keycloak/pull/37038": {
+  "sukkal": [
+   {
+    "text": "Per-user canView filter removed from UsersResource.searchForUser lets QUERY_USERS-only admins list all users - searchForUserStream returns ALL users with no per-user authorization when GROUPS attribute is not set (broken access control, OWASP A01)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Removed canViewGlobal short-circuit adds per-group authorization evaluations for FGAP all-groups admins - all-groups-permission FGAP admins now pay N per-group store evaluations instead of 1",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "getGroupIdsWithViewPermission returns authorization resource UUIDs instead of group model IDs - hasPermission uses groupResource.getId() which never matches the per-group resource, causing per-group VIEW_MEMBERS/MANAGE_MEMBERS check to silently fall back to all-groups resource",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "getGroupIdsWithViewPermission stores UUIDs into UserModel.GROUPS instead of group model IDs - the user-search group filter expects group model IDs so the filter matches nothing",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "GroupPermissionsV2.canManage() (no-arg) grants global manage when only all-groups VIEW is granted - passes both VIEW and MANAGE scopes identical to canView(), causing potential view->manage privilege escalation inconsistent with per-group canManage(GroupModel) which correctly checks MANAGE only",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/keycloak/keycloak/pull/33832": {
+  "sukkal": [
+   {
+    "text": "Lines 114-115 in concatenatedRSToASN1DER create two ASN1Encoder instances and discard results - dead code/wasted allocations (copy-paste leftover)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "ASN1Decoder.readLength returns -1 for indefinite-length encoding (0x80), causing NegativeArraySizeException when read(-1) executes new byte[-1] - should throw IOException instead since DER forbids indefinite length",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "ASN1Decoder error paths (malformed input, indefinite length, oversized length, truncated input) have no test coverage - only happy-path round-trip tests exist",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/keycloak/keycloak/pull/40940": {
+  "sukkal": [
+   {
+    "text": "Concurrency test never joins the reader thread before asserting, so exceptions thrown in the thread can be missed, causing flaky passes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Unjoined reader thread may outlive the test method and interfere with other tests",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1": {
+  "sukkal": [
+   {
+    "text": "UsernameForm calls no-arg isConditionalPasskeysEnabled() but only the UserModel overload exists in UsernamePasswordForm, causing a compilation error",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "assertThat(findElement(...), nullValue()) in reauthenticationOfUserWithoutPasskey is dead code because findElement never returns null - it throws NoSuchElementException when element is absent, making the assertion misleading",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/getsentry/sentry/pull/93824": {
+  "sukkal": [
+   {
+    "text": "In join() (flusher.py:337-347), using 'break' when deadline is exceeded causes processes after the current index to never reach process.terminate(), leaving them without explicit hard-termination",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "_create_process_for_shard (singular, lines 127-132) is defined but never called - dead code, as all call sites use _create_process_for_shards (plural)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Inconsistent metric tag key in SpanFlusher.main: lines 185 and 195 use 'shard' but line 199 uses 'shards' (plural), splitting metric dimensions across dashboards",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5": {
+  "sukkal": [
+   {
+    "text": "fetch_error_details zips error_ids with get_multi dict values, which can misalign event IDs to wrong error data since dict values() order doesn't match error_ids order",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "TableWidgetVisualization in chart.tsx always renders empty columns and empty data, ignoring result.data and result.meta when feature flag is on",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "New FeedbackSummary component and useFeedbackSummary hook have no colocated .spec.tsx test despite having multiple code branches (feature-flag, pending, error states)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "analytics.record called before feature-flag check in preprod artifact assemble endpoint, recording spurious events for feature-disabled calls",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Logger-call assertion dropped when test_logs_request_data_if_option_enabled was replaced by test_basic, leaving browser_report_received log uncovered",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1": {
+  "sukkal": [
+   {
+    "text": "Negative queryset slice crashes Django ORM in OptimizedCursorPaginator at paginator.py:877-882 - when enable_advanced_features=True and cursor.offset < 0, start_offset is set to negative value and used in queryset slice, causing AssertionError since Django rejects negative slice indices",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "OptimizedCursorPaginator duplicates almost entire body of BasePaginator.get_result() (lines 845-911) instead of overriding only the changed part, meaning future fixes to BasePaginator.get_result() won't propagate to this copy",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No tests for the new OptimizedCursorPaginator class (~90 lines) or the new audit-log code path with ?optimized_pagination=true parameter",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "AttributeError when organization_context.member is None - non-superuser with member=None reaches organization_context.member.has_global_access and raises AttributeError, 500-ing the endpoint",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Comment at paginator.py:876 falsely claims Django ORM handles negative slicing automatically, which is incorrect and justifies the crashing code",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is empty (just 'Test 1') despite 3 modified files, 128 additions, and a new public query parameter",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/97529": {
+  "sukkal": [
+   {
+    "text": "Postgres test skipped (lines 35-38) with unconditional t.Skip but no linked tracking issue, leaving postgres code path permanently untested",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "BuildIndex no longer serializes concurrent builds of the same key - narrowed cacheMu lock allows two concurrent handleEvent calls for same not-yet-cached key to both miss cache and run builder, causing bleve.New to fail on same directory since it requires fresh directory",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "BuildIndex never re-reads b.cache[key] under the lock before writing, allowing double builds when concurrent goroutines race",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/getsentry/sentry/pull/80168": {
+  "sukkal": [
+   {
+    "text": "MetricAlertDetectorHandler cannot be instantiated because it subclasses StatefulDetectorHandler (which is abc.ABC with abstract methods counter_names, get_dedupe_value, get_group_key_values, and build_occurrence_and_event_data) but only contains 'pass' without implementing any of the abstract methods, causing TypeError when instantiated via group_type.detector_handler(self) at detector.py:86",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/getsentry/sentry/pull/77754": {
+  "sukkal": [
+   {
+    "text": "AssignmentSource.queued default uses timezone.now() which is evaluated once at import time, not per instance - should use field(default_factory=timezone.now) instead",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No round-trip test for to_dict -> from_dict serialization path used by Celery",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test covers deassign cycle-prevention branch (only assign cycle-prevention is tested)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "queued field is serialized and passed through Celery task kwargs but never read by any logic - dead data",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/getsentry/sentry/pull/95633": {
+  "sukkal": [
+   {
+    "text": "In OrderedQueueWorker.run, the finally block at line 149 always calls complete_offset even when result_processor raised an exception, causing failed message offsets to be committed and resulting in silent data loss",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Test test_thread_queue_parallel_error_handling is flaky because it only passes when the 1s commit loop has not fired within the poll window, masking the offset commit bug",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Dead 'except queue.ShutDown' handler at lines 142-143 is unreachable because queue.ShutDown is only raised by Queue.get() which is already wrapped by the outer try/except at lines 130-133",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "FixedQueuePool.wait_until_empty (lines 222-229) is dead code - never called by close(), terminate(), join(), shutdown() or any other code",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "FixedQueuePool.wait_until_empty uses unreliable spin-loop with time.sleep(0.01) and qsize() check that wouldn't reliably indicate work completion since qsize() drops to 0 once item is dequeued but before processing finishes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Integration tests (lines 1724, 1771, 1818, 1867) use time.sleep polling loops up to 50 iterations which can be flaky under CI load instead of using synchronization primitives like threading.Event",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2": {
+  "sukkal": [
+   {
+    "text": "Negative-offset branch crashes: Django QuerySet does not support negative slicing, causing ValueError when cursor.offset < 0 in OptimizedCursorPaginator.get_result since cursor.offset comes unclamped from user input",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR bundles unrelated audit-log pagination feature into a spans-buffer optimization PR with no explanation, making it hard to review and easy to slip changes through",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "New OptimizedCursorPaginator and the audit-log optimized branch have no tests, leaving the negative-offset crash and access gating (is_superuser/has_global_access) unexercised by CI",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "OptimizedCursorPaginator duplicates BasePaginator.get_result wholesale for a single call site instead of adding a parameter to BasePaginator",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Audit-log endpoint issues incompatible cursor tokens across its two paginator paths: OptimizedCursorPaginator.get_item_key returns int(floor/ceil) while DateTimePaginator encodes datetime-derived keys, causing wrong page results when toggling modes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Comments in cursors.py, paginator.py, and organization_auditlogs.py restate code and make false safety claims that Django ORM handles negative slicing automatically when it actually rejects it",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3": {
+  "sukkal": [
+   {
+    "text": "upsampled_count SnQL function is public (missing private=True), allowing callers to bypass the allowlist guard by calling yAxis=upsampled_count() directly via the API endpoint",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Stray git submodule gitlink 'sentry-repo' accidentally added at repo root, unrelated to the upsampling feature",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No unit test for is_errors_query_for_error_upsampled_projects function or its caching path (cache miss/hit behavior not isolated)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Test setUp uses Organization.objects.create instead of self.create_organization helper, violating project test conventions",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Upsampling transform is duplicated across three mutually exclusive branches instead of being computed once",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "invalidate_upsampling_cache is dead code with no callers, meaning allowlist changes stay stale up to 60s with no flush path",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is a placeholder ('Test 3') with no explanation of the ~480-line feature",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Comments narrate what the code does rather than explaining why (lines 218-226, 230-231)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/103633": {
+  "sukkal": [
+   {
+    "text": "Denial cache short-circuits DB requery for previously-denied resources, causing deny-then-grant staleness window of up to 30 seconds where granted access is not reflected",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Denial-precedence test sets permission-cache scope map value to false instead of true, so it doesn't actually prove denial cache takes precedence over an allowing permission cache",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "GetUserIdentifiers is resolved twice on permission cache miss in Check/List - once in getCachedIdentityPermissions and again in getUserPermissions",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Denial cache key uses raw request UserUID instead of resolved internal UID used by permCache, causing inconsistency where same user addressed by numeric ID vs UID gets separate denial entries",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test coverage for getCachedIdentityPermissions TypeAnonymous and TypeRenderService branches",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/getsentry/sentry/pull/67876": {
+  "sukkal": [
+   {
+    "text": "KeyError crash when integration metadata lacks 'sender' key - direct indexing on integration.metadata['sender']['login'] fails for ACTIVE Integration records without 'sender' in metadata, causing 500 error instead of intended failure page; should use .get('sender', {}).get('login') for safe access",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/keycloak/keycloak/pull/32918": {
+  "sukkal": [
+   {
+    "text": "Test cleanup registers wrong alias 'alias' instead of the created IDP alias 'idp-alias-' + i, leaving 20 IDPs uncleaned after the test",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Second cleanup in testCacheIDPForLogin uses hardcoded alias 'alias' instead of the actual alias 'idp-alias-20', leaving the IDP uncleaned",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "registerIDPLoginInvalidationOnUpdate calls getLoginPredicate() multiple times unnecessarily; should hoist to a local variable and reuse",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/94942": {
+  "sukkal": [
+   {
+    "text": "enableSqlExpressions has dead/inverted logic: computes `enabled := !IsEnabledGlobally(FlagSqlExpressions)` but both branches return false, making the feature flag read useless",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Maintainability risk: the confusing inverted/dead branch could lead a future maintainer to 'fix' it to `return enabled`, which would accidentally re-enable the CVE-2024-9264 vulnerable path when the flag is off",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/90939": {
+  "sukkal": [
+   {
+    "text": "Data-race fix has no concurrent test verifying behavior under parallel access - no test added that calls GetWebAssets concurrently from multiple goroutines with the race detector",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Missing second cache check after acquiring write lock - concurrent goroutines that pass nil-check before any holds the write lock will each redo the full asset load instead of returning the cached value (incomplete double-checked locking pattern)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/80329": {
+  "sukkal": [
+   {
+    "text": "Cleanup ticker reduced from 10 minutes to 1 minute (time.Minute * 10 to time.Minute * 1) - likely debugging artifact that increases DB load 10x and could worsen deadlock problems",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Routine operational messages logged at Error level (lines 534, 537, 554, 557, 576, 579) instead of Debug/Info - floods error dashboards and dumps full annotation ID lists on every cleanup cycle",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Hand-rolled O(n^2) ID-list string builder in SQLite path using repeated string concatenation via fmt.Sprintf instead of idiomatic strings.Builder with strconv.FormatInt or strings.Join",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/90045": {
+  "sukkal": [
+   {
+    "text": "Async legacy writes (Create, Delete, Update, DeleteCollection) inherit the request context and are cancelled when the HTTP handler returns, causing the fire-and-forget goroutines to see a cancelled context and silently drop the legacy mirror writes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "DeleteCollection goroutine calls recordStorageDuration instead of recordLegacyDuration on line 166, causing legacy DeleteCollection latency to be written to the wrong histogram (dual_writer_storage_duration_seconds instead of the legacy histogram)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Delete passes the object name as the 'kind' metric label instead of options.Kind on line 106, creating high-cardinality data and corrupting the kind label for storage-delete timings",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Mode 3 tests (TestMode3_Create, _Delete, _Update, _DeleteCollection) never wait for async legacy goroutines and never call AssertExpectations, so legacy write expectations are never verified and regressions that drop the legacy goroutine would still pass",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Delete stores the base logger (d.Log) in context on line 97 instead of the enriched logger (log) with name/kind/method fields, causing downstream klog.FromContext to lose those fields",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/106778": {
+  "sukkal": [
+   {
+    "text": "useAllRulerRuleAbilities hardcodes isFederated = false, causing federated (Mimir) rule groups to no longer be treated as immutable, incorrectly allowing edit/delete/pause abilities in the UI",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "New GrafanaRuleListItem omits returnTo parameter from view href, breaking the back-link navigation to return to the list from rule detail page",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Leftover '// duplicate' comment on useIsGrafanaPromRuleEditable call is a process annotation that doesn't belong in production code",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Redundant type-narrowing check (rule && type check) inside branch that already guarantees rule is GrafanaPromAlertingRuleDTO - the ternary should be a direct assignment",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/107534": {
+  "sukkal": [
+   {
+    "text": "Double interpolation when shard splitting delegates to runSplitQuery: applyTemplateVariables is called twice in the shard path (once in runShardSplitQuery at shardQuerySplitting.ts:52 and again in runSplitQuery at querySplitting.ts:299), causing addLabelToQuery to duplicate every adhoc label matcher in the final expr since it appends matchers without checking if they already exist",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test coverage for the shard-then-split delegation path with adhoc filters/variables: the shard test at shardQuerySplitting.test.ts:84 uses empty variables and no adhoc filters, so the duplicate-adhoc-filter bug from double-applying applyTemplateVariables is not exercised",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/grafana/grafana/pull/79265": {
+  "sukkal": [
+   {
+    "text": "No test for updating an existing device while at the device limit - the updateDevice happy path where an already-registered device is re-tagged while count is at the limit is never exercised, so a regression that wrongly rejects existing devices would not be caught",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "TOCTOU race condition in CreateOrUpdateDevice can let device limit be exceeded under concurrent requests - CountDevices read and INSERT are not in one DB transaction, so two concurrent anonymous requests can both observe count < limit and both insert",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "anonymousDeviceExpiration constant duplicated across anonstore/database.go and api/api.go packages - two sources of truth for the same 30-day value can drift apart",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9": {
+  "sukkal": [
+   {
+    "text": "No tests for the new FallbackLocaleList class or the ensure_loaded! method - fallback-chain edge cases (user locale == site locale, site locale == :en, nil handling) are untested",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "SiteSetting.default_locale is re-read on every I18n fallback lookup instead of once per request, causing repeated setting lookups on pages with many translation misses",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10": {
+  "sukkal": [
+   {
+    "text": "Migration crashes when embed_category site setting is unset or points to a nonexistent category - at db/migrate/20150818190757_create_embeddable_hosts.rb:9-11, if no embed_category row exists or category name doesn't match, result[0] is nil and nil['id'] raises NoMethodError",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Data migration uses raw string interpolation allowing SQL injection - at db/migrate/20150818190757_create_embeddable_hosts.rb:25, host value is interpolated directly into SQL string without using connection.quote() or parameterized insert",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No database index on embeddable_hosts.host column which is queried on every embed request - the lower(host) comparison in EmbeddableHost.record_for_host causes full table scans",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Delete action in embeddable-host.js.es6 component ignores errors - destroyRecord().then(...) has no .catch handler, so server errors are silently swallowed and the row stays visible",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "New CRUD controller actions (create, update, destroy) in Admin::EmbeddableHostsController and Admin::EmbeddingController have no functional tests - specs only assert class inheritance",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Fabricator file contents are swapped - category_fabricator.rb contains embeddable_host fabricator and embeddable_host_fabricator.rb contains category fabricators",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Test 'is false if embeddable_host is blank' no longer exercises that condition - the blank-hosts guard was removed from expandable_first_post? so test name doesn't match what it verifies",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Site settings embeddable_hosts and embed_category removed without deprecation path - external API callers referencing them will get errors after upgrade",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Migration is irreversible due to raw DELETE in def change - rake db:rollback will raise ActiveRecord::IrreversibleMigration; should use up/down or reversible{}",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is placeholder text 'Test 10' providing no context for a 36-file/576-line change",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7": {
+  "sukkal": [
+   {
+    "text": "Light-theme lightness for .custom-message-length in mobile modal has swapped values - should be 70%/30% but was set to 30%/70%, making light theme much darker than before",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Light-theme lightness for .reply-info link color has swapped values - should be 30%/70% but was set to 70%/30%, regressing the light-theme color",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Light-theme lightness for .post-action h3 in mobile topic-post is incorrect - should be 20%/80% but was set to 50%/50%",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Light-theme lightness for .name element in desktop/user.scss is incorrect - should be 30%/70% but was set to 50%/50%",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Light-theme lightness for .name element in mobile/user.scss is incorrect - should be 30%/70% but was set to 50%/50%",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8": {
+  "sukkal": [
+   {
+    "text": "totalPages calculation is one too high when user_count is an exact multiple of limit - Math.floor(user_count / limit) + 1 overcounts, showing phantom last page and enabling 'next' control that fetches empty page; should use Math.ceil(user_count / limit)",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Public groups members endpoint response changed from flat array to wrapped object with members/meta properties - breaking change for external/mobile clients parsing the old array shape",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is placeholder 'Test 8' for 672-line change across 16 files that reworks group-membership APIs, removes/adds routes, and changes public endpoint response shape - no statement of intent for reviewers",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "TODO comment about clearing input after adding members is unimplemented - usernames input is not reset after successful add",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3": {
+  "sukkal": [
+   {
+    "text": "BlockedEmail.should_block? increments match_count and saves to DB on every validation call, not just when registration is rejected, causing inflated statistics and unnecessary DB writes on each valid?/save/create call",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "EmailValidator spec only covers BlockedEmail.should_block? path and lacks test coverage for whitelist and blacklist branches, leaving those code paths vulnerable to undetected regressions",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5": {
+  "sukkal": [
+   {
+    "text": "Invalid vendor prefix `-ms-align-items` on line 121 does not exist in any browser or spec and is a no-op; `-ms-flex-align` on line 120 already handles IE10/11 alignment",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6": {
+  "sukkal": [
+   {
+    "text": "website_name is not in untrusted_attributes, allowing restricted viewers who cannot see `website` to still receive `website_name`, which exposes the same website host/path data",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "include_website_name guard method is missing the ? suffix, so ActiveModel::Serializers never invokes it and the website.present? guard is dead code - website_name is always serialized instead of being omitted when website is blank",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test verifies website_name is excluded from restricted-user responses - website_name is not in the untrusted_attributes test list, so nothing prevents regression where it leaks to restricted viewers",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4": {
+  "sukkal": [
+   {
+    "text": "force: true added to already-shipped create_top_topics migration causes DROP TABLE IF EXISTS, silently destroying existing top_topics data and breaking Rails' migration-immutability convention",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Invalid ERB syntax <%- end if %> in best.html.erb causes Ruby syntax error, crashing the embed view with ActionView::Template::Error on GET /embed/best",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1": {
+  "sukkal": [
+   {
+    "text": "Duplicate self.downsize definition silently overrides the four-argument version - the second definition at lines 149-151 overwrites the first at lines 145-147, leaving the 4-argument version as dead code",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Downsize loop ignores the return value of OptimizedImage.downsize - if ImageMagick fails, all 5 attempts burn on no-op shell-outs and the oversized file is passed to Upload.create_for",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No tests for the new auto-downsize behavior - the downsize loop at lines 63-70 has no accompanying test coverage for any branches",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Synchronous image downsizing runs up to 5 times in the request thread - shells out to ImageMagick synchronously in the controller action, potentially stalling requests for large images",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Client-side file-size gate hardcodes 10 MB instead of reading the site setting at line 182 - error message always shows 10240 KB regardless of configured limit",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "413 error handler hardcodes 10 MB in the message at line 246 instead of reading Discourse.SiteSettings.max_image_size_kb",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "API download cap hardcoded to 10 MB instead of reading SiteSetting.max_image_size_kb.kilobytes - ceiling can diverge from admin's configured limit",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is a placeholder ('Test 1') with no explanation of the changes to three files, hardcoded limits, retry loop, or signature changes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2": {
+  "sukkal": [
+   {
+    "text": "Nil crash in `unsubscribe` action: `TopicUser.find_by` returns nil when user has no TopicUser record, and line 107 calls `tu.notification_level` without nil guard, raising NoMethodError",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No controller test for the new `unsubscribe` action - missing specs for happy path, nil-TopicUser branch, and slug-mismatch redirect",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Topic-unsubscribe route loads full PostStream (all posts and stream data) just to display a simple confirmation page that only needs topic title and notification state",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PR description is empty ('Test 2') while the change spans 18 files adding a full per-topic email-unsubscribe flow, providing no context for reviewers",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/22532": {
+  "sukkal": [
+   {
+    "text": "New deleteCache mutation, cache-status query, and response enrichment have no tests - authorization branch (credential owned by another user) is entirely untested",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "updateManyByCredentialId called with an empty data object on every availability cache refresh causes unnecessary database writes (UPDATE SET updatedAt=now()) even though nothing reads SelectedCalendar.updatedAt",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "deleteCache handler throws plain Error instead of TRPCError, causing access-denied/not-found to return 500 INTERNAL_SERVER_ERROR instead of proper NOT_FOUND/UNAUTHORIZED status codes",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Cache timestamp formatted with hardcoded 'en-US' locale instead of using the user's locale from useLocale, breaking internationalization for non-English users",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Unrelated dev tooling (webhook test script + dev:cron change) bundled into a feature PR enlarges and muddies the diff",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/8330": {
+  "sukkal": [
+   {
+    "text": "Working-hours end time is computed from slotStartTime instead of slotEndTime (line 142), causing slots that end after working hours to not be filtered out",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Date-override all-day check uses === on Dayjs objects which compares object references instead of timestamps, always returning false and never marking slots as blocked",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test covers the working-hours boundary check in checkIfIsAvailable, leaving the slotStartTime/slotEndTime bug undetected",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/14943": {
+  "sukkal": [
+   {
+    "text": "No tests added for the new retry/delete logic - nothing verifies that retryCount increments on failed send, that reminder is deleted after two failures, or that successful send does not increment the counter",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "else-branch retryCount update can be double-incremented by the catch - if prisma.workflowReminder.update in else branch throws, catch block runs another update that also increments retryCount, potentially bumping it twice and deleting a reminder earlier than intended",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "deleteMany OR clause deletes reminders with retryCount > 1 regardless of method - missing method: WorkflowMethods.SMS filter on the retryCount branch could silently delete non-SMS reminders if other methods ever gain retryCount",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/22345": {
+  "sukkal": [
+   {
+    "text": "Public findMany method removed and replaced with getBaseConditions, but callers not updated in this PR - any production caller of InsightsBookingService.findMany() would fail to compile or throw at runtime",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Caching describe block with two tests deleted, but cachedAuthConditions/cachedFilterConditions caching logic in service remains untested with no replacement tests added",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Identical reduce-to-join pattern duplicated three times (lines 119-122, 171-174, 204-207) - should extract a joinSql(parts, operator) helper",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/11059": {
+  "sukkal": [
+   {
+    "text": "parseRefreshTokenResponse returns the Zod SafeParseReturnType object { success, data } instead of the parsed data, causing Google Calendar to store { success: true, data: {...} } as the credential key instead of the token object, breaking auth",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "credentialId (credential row PK) is passed as userId to refreshOAuthTokens in zoho-bigin instead of credential.userId, causing the sync endpoint to receive the wrong identifier",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No test coverage for the new security-sensitive credential-sync webhook endpoint, parseRefreshTokenResponse, or refreshOAuthTokens functions",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Missing refresh_token is replaced with the literal string 'refresh_token' which gets persisted, causing silent auth failures on the next refresh attempt",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "minimumTokenResponseSchema computed keys using z.string().toString() collapse to the same static key, breaking the intended schema validation behavior",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Webhook secret compared with non-constant-time !== operator instead of crypto.timingSafeEqual, creating potential timing attack vulnerability",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "File-move refactor of _utils/oauth mixed with credential-sync feature changes across 40+ files, making the substantive changes hard to isolate in review",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/7232": {
+  "sukkal": [
+   {
+    "text": "deleteScheduledEmailReminder and deleteScheduledSMSReminder are called without await inside forEach, causing the cancelled=true database update to never be awaited - in serverless handlers this may not commit, allowing reminder emails to be sent for cancelled bookings",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "One SendGrid cancel failure aborts the entire cancelled-reminder batch in the cron because the for-loop and Promise.all share a single try/catch - reminders after the failing one are skipped entirely and may never be cancelled if the error persists",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "New reminder-cancellation flow lacks test coverage - the cancelled field, deferred-cancel cron block, immediateDelete branch, and updated deleteScheduledEmailReminder/deleteScheduledSMSReminder signatures have no automated tests",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/14740": {
+  "sukkal": [
+   {
+    "text": "Permission logic uses && instead of || in isTeamAdminOrOwner check, denying access to plain team admins and plain owners who should be allowed",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "teamId ?? 0 fallback runs admin/owner queries against team 0 for non-team bookings",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "sendAddGuestsEmails receives raw guests array instead of uniqueGuests, causing pre-existing attendees filtered from uniqueGuests to wrongly receive new-booking confirmation emails",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No tests for the new addGuests handler covering authorization, dedup, and email dispatch functionality",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Redundant second DB query fetches organizer data when booking.user is already loaded with all needed fields in the first query",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "ZAddGuestsInputSchema is defined inside the component body and recreated on every render instead of being a module-level constant",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Hardcoded English 'Remove email' Tooltip not using the translation function t() despite other strings in the file being translated",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/10600": {
+  "sukkal": [
+   {
+    "text": "Core backup-code login and disable flows have no test coverage - no test submits a backup code to authenticate or disable 2FA, and the single-use consumption logic is untested",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Backup-code verification logic is duplicated between disable endpoint (apps/web/pages/api/auth/two-factor/totp/disable.ts) and login authorize (packages/features/auth/lib/next-auth-options.ts) - the same decrypt-and-match logic is copy-pasted and will drift over time",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "resetState() leaves stale backup codes in component state after dialog closes - backupCodes is not cleared",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "resetState() never revokes the blob URL for backup codes - the object URL created for download is only revoked on next setup, leaving it reachable in memory longer than needed",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/10967": {
+  "sukkal": [
+   {
+    "text": "updateEvent/deleteEvent else branch searches for falsy externalCalendarId it just tested, always returning undefined - selectedCalendar becomes undefined and calendarId falls back to 'primary' instead of using event.destinationCalendar's externalId",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "mainHostDestinationCalendar.integration accessed without null guard throws TypeError when destinationCalendar is empty - needs optional chaining on the property access",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Team destination calendars silently dropped: destinationCalendar initialized to null instead of empty array, so optional-chained push is a no-op for COLLECTIVE events where organizer has no calendar",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "loadUsers can return undefined (eventType.users) when hosts map to empty array, crashing users.some on the next line with TypeError - needs fallback to empty array",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No tests for the new multi-destination-calendar logic - missing coverage for COLLECTIVE multi-host create/reschedule/cancel and DB credential fallback path",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "N+1 queries in EventManager: credential fetched per destination calendar inside the loop in createAllCalendarEvents and updateCalendarAttendees - should batch fetch with single findMany",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "N+1 queries in handleCancelBooking: credential fetched per calendar reference inside the for..of loop over bookingCalendarReference - should batch fetch with single findMany",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Credential-from-DB fetching logic duplicated in three places (EventManager.ts:344-367, EventManager.ts:517-540, handleCancelBooking.ts:433-440) - should be extracted to a shared helper",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/calcom/cal.com/pull/8087": {
+  "sukkal": [
+   {
+    "text": "In vital/reschedule.ts:125, forEach callback converted to async causes calendar.deleteEvent to be initiated in a microtask instead of synchronously, and try/catch at lines 135-139 no longer catches errors from the async callback",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Second location with identical issue: async forEach callback at line 128 with await getCalendar causes deleteEvent (line 129) to run in unawaited microtask, and try/catch at lines 135-139 no longer catches errors",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "At line 556, async forEach callback with await getCalendar causes deleteEvent (lines 558-562) to be initiated in a microtask that the request handler never waits for before proceeding to sendRequestRescheduleEmail",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No tests added for the sync-to-async refactor of getCalendar and getVideoAdapters across 12 files in booking, cancellation and payment flows",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/keycloak/keycloak/pull/37429": {
+  "sukkal": [
+   {
+    "text": "Lithuanian translation files (messages_lt.properties for account and login) contain Italian text instead of Lithuanian",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Simplified-Chinese translation file (messages_zh_CN.properties) contains Traditional-Chinese text instead of Simplified Chinese",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "No happy-path test verifying that an anchor matching the English source exactly passes without error",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Duplicate-key test assertion weakened from Matchers.contains() to Matchers.hasItem(), allowing unexpected extra messages to pass undetected",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "PolicyFactory fields POLICY_SOME_HTML and POLICY_NO_HTML are instance fields but should be declared as private static final constants since they depend on no instance state",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   },
+   {
+    "text": "Method name 'santizeAnchors' is misspelled, should be 'sanitizeAnchors'",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ },
+ "https://github.com/keycloak/keycloak/pull/38446": {
+  "sukkal": [
+   {
+    "text": "Typo in authenticator config alias: 'suthenticator' should be 'authenticator' in the string 'delayed-suthenticator-config'",
+    "path": null,
+    "line": null,
+    "source": "extracted"
+   }
+  ]
+ }
+}

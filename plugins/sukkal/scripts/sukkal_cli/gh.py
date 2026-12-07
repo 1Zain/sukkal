@@ -1,22 +1,68 @@
 """Thin wrappers around the GitHub CLI (`gh`). All GitHub access goes through here."""
 
 import json
+import random
 import subprocess
+import time
 from functools import lru_cache
+
+RETRIES = 5
+# The request never left this machine, so trying again is safe even for a write.
+NOT_SENT = ("connection refused", "couldn't connect", "no such host", "network is unreachable",
+            "temporary failure in name resolution")
+# The request may have reached GitHub: try again only when it only reads.
+TRANSIENT = ("http 502", "http 503", "http 504", "connection reset", "i/o timeout", "tls handshake timeout",
+             "unexpected eof")
+READ_COMMANDS = {("pr", "view"), ("pr", "diff"), ("pr", "list"), ("pr", "checks"), ("issue", "view"),
+                 ("repo", "view")}
 
 
 class GhError(RuntimeError):
     pass
 
 
+def is_read(args):
+    """True when `gh <args>` only reads, so repeating it can't change anything."""
+    args = list(args)
+    if args[:1] == ["api"]:
+        if args[1:2] == ["graphql"]:
+            return not any(a.startswith("query=") and "mutation" in a.split("{", 1)[0] for a in args)
+        return api_method(args) == "GET"
+    return tuple(args[:2]) in READ_COMMANDS
+
+
+def api_method(args):
+    """The HTTP method `gh api <args>` uses: the one set with -X/--method, else POST when fields or a
+    body are sent (gh's own rule), else GET. An unreadable method counts as a write."""
+    for i, a in enumerate(args):
+        if a in ("-X", "--method"):
+            return args[i + 1].upper() if i + 1 < len(args) else "?"
+        if a.startswith("--method="):
+            return a.split("=", 1)[1].upper()
+        if a.startswith("-X"):
+            return a[2:].upper()
+    sends = any(a in ("-f", "-F", "--field", "--raw-field", "--input") or a[:2] in ("-f", "-F")
+                or a.startswith(("--field=", "--raw-field=", "--input=")) for a in args)
+    return "POST" if sends else "GET"
+
+
+def should_retry(args, stderr):
+    err = stderr.lower()
+    return any(s in err for s in NOT_SENT) or (is_read(args) and any(s in err for s in TRANSIENT))
+
+
 def run(args, input_text=None):
-    try:
-        result = subprocess.run(["gh"] + list(args), input=input_text, capture_output=True, text=True)
-    except FileNotFoundError:
-        raise GhError("the GitHub CLI (gh) is not installed: https://cli.github.com")
-    if result.returncode != 0:
+    for attempt in range(RETRIES + 1):
+        try:
+            result = subprocess.run(["gh"] + list(args), input=input_text, capture_output=True, text=True)
+        except FileNotFoundError:
+            raise GhError("the GitHub CLI (gh) is not installed: https://cli.github.com")
+        if result.returncode == 0:
+            return result.stdout
+        if attempt < RETRIES and should_retry(args, result.stderr):
+            time.sleep(min(0.5 * 2 ** attempt, 4) + random.random() / 2)  # a flaky network or GitHub hiccup
+            continue
         raise GhError(result.stderr.strip() or f"gh {' '.join(args)} failed")
-    return result.stdout
 
 
 def run_json(args, input_text=None):

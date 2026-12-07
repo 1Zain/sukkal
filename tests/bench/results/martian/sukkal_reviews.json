@@ -1,0 +1,1382 @@
+{
+ "https://github.com/keycloak/keycloak/pull/37429": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR37429__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR37429__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "themes/src/main/resources-community/theme/base/account/messages/messages_lt.properties",
+    "line": 101,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Translation files given wrong-language text\n\nThe Lithuanian account messages_lt.properties (line 101) and login messages_lt.properties (key loginTotpStep1) were both changed from Lithuanian to Italian text ('Installa una delle seguenti applicazioni sul tuo cellulare:' is Italian). Separately, the Simplified-Chinese account messages_zh_CN.properties totpStep1 was set to Traditional-Chinese text ('\u5728\u60a8\u7684\u624b\u6a5f\u4e0a\u5b89\u88dd\u4ee5\u4e0b\u61c9\u7528\u7a0b\u5f0f\u4e4b\u4e00\uff1a' uses \u624b\u6a5f/\u61c9\u7528\u7a0b\u5f0f, Traditional forms). The PR removed the <a> links from these strings to satisfy the new sanitizer, but pasted the replacement in the wrong language/script. Other locales (fi, sk, sv) received correct native-language text.\n\n**Fix:** Replace the Italian text in the Lithuanian account and login files with a Lithuanian translation, and replace the Traditional-Chinese text in messages_zh_CN.properties with Simplified Chinese.\n\n<!-- sukkal:fp=c01e203aceda -->"
+   },
+   {
+    "path": "misc/theme-verifier/src/test/java/org/keycloak/themeverifier/VerifyMessagePropertiesTest.java",
+    "line": 52,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 No happy-path test for a matching anchor being allowed\n\nThe new anchor tests only cover the rejection case (changedAnchor_de reports 'Didn't find anchor tag'). There is no test asserting that an anchor matching the English source exactly passes with no error, so a regression that removed the santizeAnchors allow-branch would go uncaught.\n\n**Fix:** Add a fixture pair where the translation repeats the English anchor unchanged and assert verify() reports no anchor/HTML error.\n\n<!-- sukkal:fp=b37b60f11541 -->"
+   },
+   {
+    "path": "misc/theme-verifier/src/test/java/org/keycloak/themeverifier/VerifyMessagePropertiesTest.java",
+    "line": 33,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ci-weakening** \u2014 Duplicate-key test assertion loosened from contains to hasItem\n\nThe original assertion used Matchers.contains(...) which requires the list to contain exactly that one element; the replacement Matchers.hasItem(...) only requires at least one match. If the new HTML check also fires on the duplicate-key fixture, extra unexpected messages no longer fail the test.\n\n**Fix:** Keep contains, or add a size assertion so unexpected extra messages are still caught.\n\n<!-- sukkal:fp=c9fead69be9a -->"
+   },
+   {
+    "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+    "line": 63,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: PolicyFactory fields are non-static instance fields\n\nPOLICY_SOME_HTML (line 58) and POLICY_NO_HTML (line 63) are instance fields without static final; they are rebuilt per instance though they depend on no instance state.\n\n**Fix:** Declare both as private static final constants.\n\n<!-- sukkal:fp=fa321af92ae0 -->"
+   },
+   {
+    "path": "misc/theme-verifier/src/main/java/org/keycloak/themeverifier/VerifyMessageProperties.java",
+    "line": 150,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Method 'santizeAnchors' is a misspelling of sanitize\n\nThe method is spelled santizeAnchors at the declaration (line 150) and call site (line 88); the correct spelling is sanitize.\n\n**Fix:** Rename to sanitizeAnchors at both sites.\n\n<!-- sukkal:fp=c7af7351b613 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 3.7471529500000003,
+  "session_seconds": 473,
+  "wall_seconds": 474.2
+ },
+ "https://github.com/keycloak/keycloak/pull/37634": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR37634__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR37634__20260310/pull/1",
+  "review_comments": [],
+  "findings": 0,
+  "cost_usd": 0.7725287,
+  "session_seconds": 119,
+  "wall_seconds": 120.7
+ },
+ "https://github.com/keycloak/keycloak/pull/38446": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR38446__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR38446__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/federation/storage/BackwardsCompatibilityUserStorageTest.java",
+    "line": 135,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Typo in authenticator config alias: \"suthenticator\" instead of \"authenticator\"\n\nThe string literal contains \"suthenticator\", a transposition of \"authenticator\". It is a cosmetic test-only config alias (the authenticator itself is referenced by provider id \"delayed-authenticator\" on the preceding line 134), so it does not affect behaviour, but it reads as an AI/typing slip.\n\n**Fix:** Change \"delayed-suthenticator-config\" to \"delayed-authenticator-config\".\n\n```suggestion\n                                            config.setAlias(\"delayed-authenticator-config\");\n```\n\n<!-- sukkal:fp=c2c5e4d1b5d1 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 2.69922445,
+  "session_seconds": 416,
+  "wall_seconds": 417.7
+ },
+ "https://github.com/keycloak/keycloak/pull/36882": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR36882__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR36882__20260310/pull/1",
+  "review_comments": [],
+  "findings": 0,
+  "cost_usd": 1.83913335,
+  "session_seconds": 375,
+  "wall_seconds": 376.6
+ },
+ "https://github.com/keycloak/keycloak/pull/36880": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR36880__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR36880__20260310/pull/1",
+  "review_comments": [],
+  "findings": 0,
+  "cost_usd": 0.86012425,
+  "session_seconds": 105,
+  "wall_seconds": 105.5
+ },
+ "https://github.com/keycloak/keycloak/pull/37038": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR37038__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR37038__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "services/src/main/java/org/keycloak/services/resources/admin/UsersResource.java",
+    "line": 453,
+    "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Per-user canView filter removed from UsersResource.searchForUser lets QUERY_USERS-only admins list all users\n\nsearchForUser is guarded only by requireQuery() (UsersResource.java:272), which passes for an admin holding QUERY_USERS without VIEW_USERS/MANAGE_USERS and without any group view permission. The old implementation applied .filter(usersEvaluator::canView) to every UserModel, so such an admin got an empty result. The new code drops that filter and depends solely on the UserModel.GROUPS session attribute set from getGroupIdsWithViewPermission(); that method returns an empty set when the caller has neither global view nor group view permission (GroupPermissionsV2.java:107 / GroupPermissions.java:299), so GROUPS is never set and session.users().searchForUserStream(...) returns ALL users with no per-user authorization. Broken access control (OWASP A01).\n\n**Fix:** Restore .filter(usersEvaluator::canView) on the searchForUserStream result, or otherwise enforce per-user view when the GROUPS attribute is not set.\n\n<!-- sukkal:fp=033fc4b38204 -->"
+   },
+   {
+    "path": "services/src/main/java/org/keycloak/services/resources/admin/GroupsResource.java",
+    "line": 114,
+    "body": "**\ud83d\udfe1 Minor \u00b7 performance** \u2014 Removed canViewGlobal short-circuit adds per-group authorization evaluations for FGAP all-groups admins\n\nOld code computed canViewGlobal=canView() once and short-circuited the per-group canView(g). New code calls canView(g) per group. For role-based admins canView(g) short-circuits on the role check so there is no regression; only all-groups-permission FGAP admins now pay N per-group store evaluations instead of 1. Same change at GroupResource.java:179.\n\n**Fix:** Restore the canViewGlobal short-circuit before the per-group filter.\n\n<!-- sukkal:fp=c28c7054cc81 -->"
+   },
+   {
+    "path": null,
+    "line": null,
+    "body": "Findings on lines outside this diff:\n\n- `\u2022\u2022\u2022.java:121` \u2014 **\ud83d\udd34 Critical \u00b7 bugs** \u2014 getGroupIdsWithViewPermission returns authorization resource UUIDs instead of group model IDs\n    A Groups authorization resource is created with name = the group model ID (resolveGroup returns group.getId() at AdminPermissionsSchema.java:185; getOrCreateResource creates the resource with that name at :121); its getId() is a separate store-assigned UUID. (a) hasPermission(groupResource.getId(), ...) calls resourceStore.findByName(server, <UUID>) (GroupPermissionsV2.java:141) which never matches the per-group resource, so the per-group VIEW_MEMBERS/MANAGE_MEMBERS check is not evaluated against the actual group and silently falls back to the all-groups resource. (b) granted.add(groupResource.getId()) stores UUIDs into UserModel.GROUPS, which expects group model IDs (consumed by the user-search group filter), so the filter matches nothing. V1 correctly uses resource.getName() (GroupPermissions.java:315). Both occurrences should use getName().\n    **Fix:** Use groupResource.getName() (the group model ID) for both the hasPermission argument and the value added to granted.\n    ```suggestion\n          resourceStore.findByType(server, AdminPermissionsSchema.GROUPS_RESOURCE_TYPE, groupResource -> {\n              if (hasPermission(groupResource.getName(), AdminPermissionsSchema.VIEW_MEMBERS, AdminPermissionsSchema.MANAGE_MEMBERS)) {\n                  granted.add(groupResource.getName());\n              }\n          });\n  ```\n    <!-- sukkal:fp=33223e6f4005 -->\n\n- `\u2022\u2022\u2022.java:70` \u2014 **\ud83d\udfe0 Major \u00b7 security** \u2014 GroupPermissionsV2.canManage() (no-arg) grants global manage when only all-groups VIEW is granted\n    The no-arg canManage() (global manage, gates top-level group creation via requireManage()) passes both VIEW and MANAGE scopes, identical to canView()'s check. So an admin granted only all-groups VIEW passes canManage(). The per-group canManage(GroupModel) correctly checks MANAGE only (line 79). The interface Javadoc for canManage() (GroupPermissionEvaluator.java:72-77) does document 'VIEW or MANAGE groups', so this may be intended \u2014 but it is inconsistent with the per-group semantics and, if unintended, is a view->manage privilege escalation. Worth confirming.\n    **Fix:** If manage should require MANAGE only, pass AdminPermissionsSchema.MANAGE and fix the Javadoc; otherwise document why global manage accepts VIEW.\n    <!-- sukkal:fp=36f8aa5634be -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 4.48746265,
+  "session_seconds": 737,
+  "wall_seconds": 737.4
+ },
+ "https://github.com/keycloak/keycloak/pull/33832": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR33832__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR33832__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "authz/client/src/main/java/org/keycloak/authorization/client/util/crypto/AuthzClientCryptoProvider.java",
+    "line": 115,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Two ASN1Encoder results discarded before the actual encoding in concatenatedRSToASN1DER\n\nLines 114-115 create two ASN1Encoder instances, call write() on each, and discard the results. The actual encoding is done with fresh instances on lines 117-121, so lines 114-115 are dead code (wasted allocations). The method still returns the correct result; likely a copy-paste leftover.\n\n**Fix:** Remove lines 114-115; the encoding is already done in lines 117-121.\n\n<!-- sukkal:fp=3540ef56b68f -->"
+   },
+   {
+    "path": null,
+    "line": null,
+    "body": "Findings on lines outside this diff:\n\n- `\u2022\u2022\u2022.java:134` \u2014 **\ud83d\udfe0 Major \u00b7 bugs** \u2014 ASN1Decoder.readLength returns -1 for indefinite-length encoding, causing NegativeArraySizeException\n    When the ASN.1 length byte is 0x80 (indefinite length), readLength() returns -1. readInteger() (lines 71-72) then calls read(-1), which executes `new byte[-1]` and throws an unchecked NegativeArraySizeException instead of the declared IOException. asn1derToConcatenatedRS decodes a server-provided DER signature, so a malformed or crafted signature triggers this. DER forbids indefinite length, so the correct behavior is to reject it with an IOException.\n    **Fix:** Change `return -1;` to throw an IOException for indefinite-length encoding (not valid in DER).\n    ```suggestion\n          throw new IOException(\"indefinite length encoding not supported in DER\");\n  ```\n    <!-- sukkal:fp=1d3f06076c04 -->\n\n- `\u2022\u2022\u2022.java:133` \u2014 **\ud83d\udfe0 Major \u00b7 tests** \u2014 ASN1Decoder error paths (malformed input, indefinite length, oversized length) have no tests\n    ASN1Decoder is hand-rolled ASN.1 parsing with several error branches (indefinite length -> -1, DER length > 4 bytes, corrupted-stream negative/out-of-bounds length, EOF). The only test, ECDSAAlgorithmTest, exercises just the happy-path round-trip for ES256/384/512. No test covers malformed or tampered DER that a client could receive from a server.\n    **Fix:** Add ASN1Decoder unit tests for malformed/indefinite/oversized/truncated input and for asn1derToConcatenatedRS on non-sequence input.\n    <!-- sukkal:fp=8b0e026a80e4 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.5886819000000005,
+  "session_seconds": 348,
+  "wall_seconds": 348.3
+ },
+ "https://github.com/keycloak/keycloak/pull/40940": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR40940__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR40940__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "tests/base/src/test/java/org/keycloak/tests/admin/group/GroupTest.java",
+    "line": 157,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Concurrency test never joins the reader thread before asserting, so it can miss the exception it is meant to catch\n\nThe background reader thread started at line 139 is never joined before the assertion at line 157. After deletedAll.set(true) at line 155, the thread may still run one more iteration; an exception thrown there is added to caughtExceptions concurrently with (or after) the assertion, so a real NPE can be missed (flaky pass). The unjoined thread may also outlive the test method and interfere with other tests.\n\n**Fix:** Store the Thread reference, call thread.join() after deletedAll.set(true) and before the assertion.\n\n<!-- sukkal:fp=0225842b0641 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 1.6221899000000002,
+  "session_seconds": 240,
+  "wall_seconds": 241.1
+ },
+ "https://github.com/ai-code-review-evaluation/keycloak-greptile/pull/1": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak-greptile__claude-code__PR1__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak-greptile__claude-code__PR1__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "services/src/main/java/org/keycloak/authentication/authenticators/browser/UsernameForm.java",
+    "line": 47,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 UsernameForm calls no-arg isConditionalPasskeysEnabled() but only the UserModel overload exists \u2014 compilation error\n\nThe PR defines only isConditionalPasskeysEnabled(UserModel user) in UsernamePasswordForm.java:160. UsernameForm extends UsernamePasswordForm (UsernameForm.java:35) and at line 47 calls isConditionalPasskeysEnabled() with no arguments. No no-arg overload exists in UsernamePasswordForm or its ancestor AbstractUsernameFormAuthenticator, so this does not compile.\n\n**Fix:** Call isConditionalPasskeysEnabled(context.getUser()).\n\n```suggestion\n        if (context.getUser() != null && !isConditionalPasskeysEnabled(context.getUser())) {\n```\n\n<!-- sukkal:fp=ca1970e6bd97 -->"
+   },
+   {
+    "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/webauthn/passwordless/PasskeysUsernamePasswordFormTest.java",
+    "line": 296,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Misleading assertThat(findElement(...), nullValue()) in reauthenticationOfUserWithoutPasskey can never pass as written\n\nLines 291-296 and 312-317 call driver.findElement(...) inside a try and then assertThat(element, nullValue()). findElement never returns null; it throws NoSuchElementException when the element is absent, so the assertThat line only executes when the element IS present, where nullValue() fails. The test's real intent (webauthn form absent) is carried entirely by the exception + fail() path, making the assertThat line dead and misleading.\n\n**Fix:** Assert absence with driver.findElements(...).isEmpty(), or drop the assertThat(..., nullValue()) line since the try/findElement/fail() already expresses the intent.\n\n<!-- sukkal:fp=4d220c71dd1e -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 2.5275468000000005,
+  "session_seconds": 310,
+  "wall_seconds": 310.5
+ },
+ "https://github.com/getsentry/sentry/pull/93824": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR93824__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR93824__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/spans/consumers/process/flusher.py",
+    "line": 341,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Processes after the deadline are never terminated in join()\n\nIn join() (flusher.py:337-347), when the deadline is exceeded the `if remaining_time <= 0: break` breaks out of the entire `for process_index, process in self.processes.items()` loop, so every process after the current index never reaches `process.terminate()` at line 347. The original single-process code always called self.process.terminate() after the wait loop. With multiple flusher processes, any process beyond the current one that is still pending when the deadline expires loses its explicit hard-terminate (they are daemon processes with stopped.value set, so they eventually self-exit, but the guaranteed terminate is gone).\n\n**Fix:** Use `continue` instead of `break` so remaining processes still reach terminate(), or terminate every still-alive process in a separate loop after the wait, regardless of the deadline.\n\n<!-- sukkal:fp=a40115a8675c -->"
+   },
+   {
+    "path": "src/sentry/spans/consumers/process/flusher.py",
+    "line": 132,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 _create_process_for_shard is defined but never called\n\n_create_process_for_shard (singular, lines 127-132) has no caller. Both call sites \u2014 _create_processes (line 84) and the restart path in _ensure_processes_alive (line 259) \u2014 invoke _create_process_for_shards (plural). No other reference to the singular method exists in the file. Dead code added by this PR.\n\n**Fix:** Remove _create_process_for_shard, or wire it into a call site if it was meant to be used for per-shard restarts.\n\n<!-- sukkal:fp=a0b3c8132d47 -->"
+   },
+   {
+    "path": "src/sentry/spans/consumers/process/flusher.py",
+    "line": 199,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Inconsistent metric tag key: 'shard' vs 'shards' in the same method\n\nIn SpanFlusher.main, lines 185 and 195 tag metrics with {\"shard\": shard_tag}, but line 199 uses {\"shards\": shard_tag} (plural) for spans.buffer.flusher.wait_produce. The inconsistent tag key splits the metric's dimensions across dashboards.\n\n**Fix:** Change the tag key on line 199 to \"shard\" to match the other metrics.\n\n```suggestion\n                with metrics.timer(\"spans.buffer.flusher.wait_produce\", tags={\"shard\": shard_tag}):\n```\n\n<!-- sukkal:fp=18ab34322c5e -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.7015475999999996,
+  "session_seconds": 337,
+  "wall_seconds": 338.0
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/5": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry-greptile__claude-code__PR5__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry-greptile__claude-code__PR5__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/replays/endpoints/project_replay_summarize_breadcrumbs.py",
+    "line": 118,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 fetch_error_details zips error_ids with get_multi dict values, which can misalign event IDs to the wrong error data\n\nnodestore.backend.get_multi (src/sentry/nodestore/base.py:174) returns a dict keyed by node_id. When some nodes come from cache, the result is built as {uncached ids...} then items.update(cache_items), so events.values() order does not necessarily match error_ids order. zip(error_ids, events.values()) then attaches the wrong id to each ErrorEvent, sending incorrect error context to the AI summariser. Reverse-map node_id->event_id and iterate events.items() instead.\n\n**Fix:** Build (event_id, data) pairs by reverse-mapping node_id->event_id, iterate events.items(), skip None values.\n\n<!-- sukkal:fp=1ecdbdeea1c7 -->"
+   },
+   {
+    "path": "static/app/views/dashboards/widgetCard/chart.tsx",
+    "line": 174,
+    "body": "**\ud83d\udfe0 Major \u00b7 ai-code** \u2014 TableWidgetVisualization in chart.tsx always renders empty columns and empty data\n\nThe flagged branch renders <TableWidgetVisualization columns={[]} tableData={{data: [], meta: {fields: {}, units: {}}}} />, ignoring result.data and result.meta that the StyledSimpleTableChart branch uses. With the flag on, the widget always shows an empty table.\n\n**Fix:** Pass real table data (result.data, result.meta) and computed columns/fields to TableWidgetVisualization instead of hard-coded empty values.\n\n<!-- sukkal:fp=b31e56926167 -->"
+   },
+   {
+    "path": "static/app/components/feedback/feedbackSummary.tsx",
+    "line": 36,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New FeedbackSummary component and useFeedbackSummary hook have no colocated test\n\nCLAUDE.md:312 requires ALWAYS colocating .spec.tsx tests for frontend components. feedbackSummary.tsx and useFeedbackSummary.tsx are added with no colocated spec, despite branching (feature-flag null return, isPending placeholder, error/tooFewFeedbacks states).\n\n**Fix:** Add feedbackSummary.spec.tsx covering null-when-flag-absent, pending placeholder, and rendered summary.\n\n<!-- sukkal:fp=cce65eb11b36 -->"
+   },
+   {
+    "path": "src/sentry/preprod/api/endpoints/organization_preprod_artifact_assemble.py",
+    "line": 86,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 analytics.record called before feature-flag check in preprod artifact assemble endpoint\n\nanalytics.record runs before the features.has(\"organizations:preprod-artifact-assemble\") check that returns 404 (line 91). Every feature-disabled call records a spurious preprod_artifact.api.assemble event.\n\n**Fix:** Move analytics.record to after the feature-flag guard passes.\n\n<!-- sukkal:fp=ac21e68ebb88 -->"
+   },
+   {
+    "path": "tests/sentry/api/endpoints/test_browser_reporting_collector.py",
+    "line": 66,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ci-weakening** \u2014 Logger-call assertion dropped when test_logs_request_data_if_option_enabled was replaced by test_basic\n\nThe old test used @patch(logger.info) and asserted mock_logger_info.assert_any_call('browser_report_received', extra={'request_body': ...}). The replacement test_basic removes the patch and the assertion, so the browser_report_received log is no longer covered (same removal in the multiple-reports test).\n\n**Fix:** Keep the logger assertion or add a dedicated test for the logging behaviour.\n\n<!-- sukkal:fp=8697a70f1b14 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 5.973000749999999,
+  "session_seconds": 524,
+  "wall_seconds": 524.7
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/1": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry-greptile__claude-code__PR1__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry-greptile__claude-code__PR1__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 882,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Negative queryset slice crashes Django ORM in OptimizedCursorPaginator\n\nAt paginator.py:877-882, when enable_advanced_features=True and cursor.offset < 0, start_offset is set to the raw negative cursor.offset and used in queryset[start_offset:stop]. Django QuerySets reject negative slice indices (AssertionError: \"Negative indexing is not supported.\"). The comment on line 876 claiming the ORM handles negative slicing automatically is false. This branch is reachable from the audit-log endpoint and 500s any request that hits it.\n\n**Fix:** Remove the negative-offset branch; Django ORM cannot slice querysets with negative indices. Reverse pagination must invert the queryset ordering, not pass negative integers.\n\n<!-- sukkal:fp=f666226e07ef -->"
+   },
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 845,
+    "body": "**\ud83d\udfe0 Major \u00b7 ai-code** \u2014 OptimizedCursorPaginator duplicates BasePaginator.get_result() instead of overriding only the changed part\n\nLines 845-911 reproduce almost the entire body of BasePaginator.get_result(); the only substantive difference is the negative-offset branch. Any future fix to BasePaginator.get_result() will silently not propagate to this copy.\n\n**Fix:** Override only the portion that differs, or factor the offset logic into a helper shared with the base class.\n\n<!-- sukkal:fp=b3de9dbcfbe1 -->"
+   },
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 821,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the new OptimizedCursorPaginator class or the new audit-log code path\n\nThe PR adds a ~90-line OptimizedCursorPaginator class and a new conditional branch in organization_auditlogs.py, but no test files were changed (context tests_changed=false). The new pagination logic (negative-offset handling, reverse pagination) ships with no coverage.\n\n**Fix:** Add tests for OptimizedCursorPaginator forward/backward pagination and for the audit-log endpoint with ?optimized_pagination=true for both authorized and unauthorized users.\n\n<!-- sukkal:fp=a3ce51af3186 -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+    "line": 71,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 AttributeError when organization_context.member is None\n\norganization_context.member can be None (e.g. a superuser with no membership record for the org). Because `or` only short-circuits on a truthy left operand, a non-superuser with member=None reaches organization_context.member.has_global_access and raises AttributeError, 500-ing the endpoint.\n\n**Fix:** Guard against a None member before reading has_global_access.\n\n```suggestion\n        enable_advanced = request.user.is_superuser or bool(organization_context.member and organization_context.member.has_global_access)\n```\n\n<!-- sukkal:fp=b24e6e745314 -->"
+   },
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 876,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Comments make false claims about Django negative slicing\n\nThe comment at paginator.py:876 states the underlying Django ORM properly handles negative slicing automatically, which is false (Django rejects negative queryset slices), and the surrounding comments narrate intent rather than explain why. The false comment is what justifies the crashing code in finding 1.\n\n**Fix:** Remove or correct these comments.\n\n<!-- sukkal:fp=e3c5c48b63cc -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+    "line": 68,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR description is empty and unexplained\n\nThe PR body is just \"Test 1\", giving no information about the problem being solved, despite 3 modified files, 128 additions and a new public query parameter (optimized_pagination).\n\n**Fix:** Add a description explaining the motivation, the design decision (new paginator subclass vs a flag), and any rollout/rollback considerations.\n\n<!-- sukkal:fp=2530e2f4cdb5 -->"
+   }
+  ],
+  "findings": 6,
+  "cost_usd": 1.7586417000000005,
+  "session_seconds": 317,
+  "wall_seconds": 317.5
+ },
+ "https://github.com/grafana/grafana/pull/97529": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR97529__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR97529__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/server/module_server_test.go",
+    "line": 38,
+    "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 Postgres test skipped without a linked issue\n\nLines 35-38 add an unconditional t.Skip for the postgres path with the note \"test not working with postgres in Drone. Works locally.\" There is no issue number or tracking link, so the postgres code path for this server test is permanently untested rather than fixed. severity.md flags skipped tests as a Critical CI-weakening pattern.\n\n**Fix:** Either fix the postgres incompatibility and remove the skip, or reference a tracking issue number in the TODO so the skip is tracked and not forgotten.\n\n<!-- sukkal:fp=89fb908dd12a -->"
+   },
+   {
+    "path": "pkg/storage/unified/search/bleve.go",
+    "line": 139,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 BuildIndex no longer serializes concurrent builds of the same key; no re-check under the lock\n\nThe PR narrows cacheMu from wrapping the whole BuildIndex function (old lines 88-89) to only the cache write at new lines 137-139. getOrCreateIndex (pkg/storage/unified/resource/search.go:287-307) checks GetIndex then calls build->BuildIndex without holding any lock, and the comment there notes it wants to block only same-key builds. With the narrowed lock, two concurrent handleEvent calls for the same not-yet-cached key both miss the cache and both run the builder; for file-backed indexes both call bleve.New on the same dir and the second fails because bleve requires a fresh directory. BuildIndex never re-reads b.cache[key] under the lock before writing, so the double build is possible.\n\n**Fix:** Re-read b.cache[key] under the lock before writing and return the existing entry if another goroutine already built it, or use golang.org/x/sync/singleflight keyed by namespace/resource to collapse concurrent builds.\n\n<!-- sukkal:fp=4a97871aad7c -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 1.5939651499999998,
+  "session_seconds": 259,
+  "wall_seconds": 260.1
+ },
+ "https://github.com/getsentry/sentry/pull/80168": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR80168__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR80168__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/incidents/grouptype.py",
+    "line": 12,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 MetricAlertDetectorHandler can no longer be instantiated (abstract methods left unimplemented)\n\nStatefulDetectorHandler (src/sentry/workflow_engine/processors/detector.py:135) is abc.ABC with abstract methods counter_names, get_dedupe_value, get_group_key_values and the newly added build_occurrence_and_event_data (detector.py:166-170). MetricAlertDetectorHandler now subclasses it with only `pass`, so none of these are implemented and the class cannot be instantiated. It is wired as detector_handler for MetricAlertFire (grouptype.py:27) and instantiated via group_type.detector_handler(self) at src/sentry/workflow_engine/models/detector.py:86, which would raise TypeError. Previously it subclassed DetectorHandler and implemented evaluate() returning [], so it was instantiable. The breakage is currently latent because the file comment states metric_alert_fire issues are not created yet.\n\n**Fix:** Implement the abstract methods on MetricAlertDetectorHandler, or keep it explicitly abstract / unregister it as the active detector_handler until it is ready.\n\n<!-- sukkal:fp=499c26a71467 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 2.5568289500000008,
+  "session_seconds": 332,
+  "wall_seconds": 333.8
+ },
+ "https://github.com/getsentry/sentry/pull/80528": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR80528__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR80528__20260310/pull/1",
+  "review_comments": [],
+  "findings": 0,
+  "cost_usd": 1.8696477000000005,
+  "session_seconds": 207,
+  "wall_seconds": 207.8
+ },
+ "https://github.com/getsentry/sentry/pull/77754": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR77754__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR77754__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/integrations/services/assignment_source.py",
+    "line": 18,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 AssignmentSource.queued default is evaluated once at import time, not per instance\n\nIn a Python dataclass, a bare default like `timezone.now()` is evaluated exactly once when the class body runs (at module import), not per instance. Every `AssignmentSource` built without an explicit `queued` shares the same import-time timestamp. `test_to_dict` only asserts `queued is not None`, so it passes even with the stale value. The correct pattern is `dataclasses.field(default_factory=timezone.now)` (requires importing `field`). Impact is currently latent because `queued` is never read, but it will produce wrong timestamps once anything relies on it.\n\n**Fix:** Use a field factory: change the import to include `field` and set `queued: datetime = field(default_factory=timezone.now)`.\n\n<!-- sukkal:fp=acc6491fd7e8 -->"
+   },
+   {
+    "path": "tests/sentry/integrations/services/test_assignment_source.py",
+    "line": 37,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 No round-trip test for to_dict -> from_dict (the Celery serialization path)\n\nAssignmentSource is serialized to a dict for Celery kwargs (sync.py:141) and deserialized with from_dict in the task (sync_assignee_outbound.py:53). No test calls from_dict(source.to_dict()). Note that from_dict uses `cls(**input_dict)` with no type validation, so a round trip (even one that turns the `queued` datetime into a JSON string) will still reconstruct source_name and integration_id and the cycle check will work; a round-trip test would still be worth adding to pin this behavior.\n\n**Fix:** Add a round-trip test: create an AssignmentSource, call to_dict(), pass the result to from_dict(), and assert equality of source_name and integration_id.\n\n<!-- sukkal:fp=c8978f376894 -->"
+   },
+   {
+    "path": "tests/sentry/models/test_groupassignee.py",
+    "line": 278,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 No test covers deassign cycle-prevention (only assign is tested)\n\ntest_assignee_sync_outbound_assign_with_matching_source_integration (line 180) verifies the assign cycle-prevention path. The deassign test at line 271 only checks deassign without an assignment_source. No test calls deassign with an assignment_source matching the integration and asserts mock_sync_assignee_outbound.assert_not_called(), so the deassign cycle-prevention branch is untested.\n\n**Fix:** Add a test mirroring the assign test but for deassign: call deassign with assignment_source=AssignmentSource.from_integration(integration) and assert mock_sync_assignee_outbound.assert_not_called().\n\n<!-- sukkal:fp=57aec28658e3 -->"
+   },
+   {
+    "path": "src/sentry/integrations/services/assignment_source.py",
+    "line": 18,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: queued field is serialised and passed through task kwargs but never read by any logic\n\nThe cycle-prevention check at src/sentry/integrations/mixins/issues.py:390 compares only sync_source.integration_id. The queued field is included in to_dict() and serialised into Celery task kwargs at src/sentry/integrations/utils/sync.py:141, but nothing reads it. It is effectively dead data today.\n\n**Fix:** Either remove the queued field if it has no near-term use, or add a comment explaining what it is reserved for.\n\n<!-- sukkal:fp=77927cec015e -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 1.9718034,
+  "session_seconds": 287,
+  "wall_seconds": 800.2
+ },
+ "https://github.com/getsentry/sentry/pull/95633": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR95633__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR95633__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+    "line": 149,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Failed messages still have their offsets committed, silently dropping the result\n\nIn OrderedQueueWorker.run the finally block at line 149 always calls complete_offset even when result_processor raised (the exception is only logged at lines 144-147). The offset then becomes committable via get_committable_offsets and is committed by the 1s commit loop, so a failed uptime result is silently advanced past (data loss). The new test test_thread_queue_parallel_error_handling (tests/sentry/uptime/consumers/test_results_consumer.py:1922) asserts the opposite \u2014 that the failed offset is NOT committed \u2014 and only passes when the 1s commit loop has not fired within the ~2s poll window, making it flaky and masking this behavior.\n\n**Fix:** Decide the intended semantics: if a failed message must not advance the offset, do not call complete_offset on exception (mark it failed/retry instead); if dropping is intended, change the test to assert the offset IS committed. Code and test currently disagree.\n\n<!-- sukkal:fp=7611e8f6234c -->"
+   },
+   {
+    "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+    "line": 143,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Dead 'except queue.ShutDown' inside result-processor try block is unreachable\n\nqueue.ShutDown is only raised by Queue.get() (line 131), which is already wrapped by the outer try/except at lines 130-133. The inner try at lines 135-156 wraps only self.result_processor(...), which never raises queue.ShutDown, so the inner handler at lines 142-143 is dead code.\n\n**Fix:** Remove the inner 'except queue.ShutDown: break' at lines 142-143.\n\n<!-- sukkal:fp=6c3d7f46579f -->"
+   },
+   {
+    "path": "src/sentry/remote_subscriptions/consumers/queue_consumer.py",
+    "line": 229,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 FixedQueuePool.wait_until_empty is dead code \u2014 never called anywhere\n\nwait_until_empty (lines 222-229) is not called by close(), terminate(), join(), shutdown() or any other code; only its definition appears in the PR. The integration tests poll get_stats() inline instead of using it. It also spins with time.sleep(0.01) and, because qsize() drops to 0 once an item is dequeued but before processing finishes, would not reliably mean work is done.\n\n**Fix:** Remove it, or wire it into shutdown()/join() and replace the spin-loop with a synchronization primitive.\n\n<!-- sukkal:fp=95b68ae057bc -->"
+   },
+   {
+    "path": "tests/sentry/uptime/consumers/test_results_consumer.py",
+    "line": 1724,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Integration tests use real time.sleep polling loops which can be flaky under CI load\n\nMultiple new tests (lines 1724, 1771, 1818, 1867) busy-wait with time.sleep(0.1) up to 50 iterations to wait for async processing. If a worker is slow under CI load the wall-clock budget can expire, making these tests flaky.\n\n**Fix:** Synchronize assertions with worker completion via a threading.Event signalled by the result processor (as the queue_consumer unit tests already do) instead of time-bounded polling.\n\n<!-- sukkal:fp=2bda3b236da2 -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 3.1564048000000002,
+  "session_seconds": 392,
+  "wall_seconds": 905.5
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/2": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry-greptile__claude-code__PR2__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry-greptile__claude-code__PR2__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 882,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Negative-offset branch crashes: Django QuerySet does not support negative slicing\n\nIn OptimizedCursorPaginator.get_result, when enable_advanced_features is True and cursor.offset < 0, start_offset is set to the raw cursor.offset (negative) and `list(queryset[start_offset:stop])` runs. Django QuerySet slicing rejects negative start/stop and raises ValueError('Negative indexing is not supported'), so the request 500s. cursor.offset comes unclamped from the user-supplied cursor (cursors.py does `self.offset = int(offset)` with no floor), and the path is reachable via `?optimized_pagination=true` for any superuser or global-access member. The adjacent comment (paginator.py:876) claiming 'the underlying Django ORM properly handles negative slicing automatically' is factually wrong.\n\n**Fix:** Clamp with `start_offset = max(0, cursor.offset)` or remove the negative-offset branch entirely. For reverse pagination, use the is_prev flag with query reordering as BasePaginator already does.\n\n<!-- sukkal:fp=85c800715116 -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+    "line": 70,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR bundles an unrelated audit-log pagination feature into a spans-buffer optimization\n\nThe PR title is 'Optimize spans buffer insertion with eviction during insert' and the description is 'Test 2'. The spans changes (buffer.py, add-buffer.lua, factory.py, tests) are coherent and match the title, but organization_auditlogs.py and paginator.py's new OptimizedCursorPaginator add an unrelated audit-log pagination feature behind a hidden `optimized_pagination` query param, with no shared code and no explanation. cursors.py only gains a comment. Mixed concerns plus an empty description make this hard to review and easy to slip a change through.\n\n**Fix:** Split into two PRs (spans buffer; audit-log pagination) and write a real description for each. Justify why the audit-log paginator is needed, or drop it.\n\n<!-- sukkal:fp=1504f779b032 -->"
+   },
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 821,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 New OptimizedCursorPaginator and the audit-log optimized branch have no tests\n\nOptimizedCursorPaginator (paginator.py:821-911) and the new branch in organization_auditlogs.py:73-83 ship with no tests, so neither the negative-offset crash nor the access gating (is_superuser / has_global_access) is exercised by CI. The only test changes in this PR add the new end_timestamp_precise field to spans fixtures.\n\n**Fix:** Add tests for OptimizedCursorPaginator.get_result (default path, is_prev, and a negative-offset cursor) and an endpoint test asserting a non-global member cannot activate the optimized path.\n\n<!-- sukkal:fp=99878fce4816 -->"
+   },
+   {
+    "path": "src/sentry/api/paginator.py",
+    "line": 845,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 OptimizedCursorPaginator duplicates BasePaginator.get_result wholesale for one call site\n\nget_result (845-911) is a near-verbatim copy of BasePaginator.get_result, differing only by the (broken) negative-offset branch; get_item_key and value_from_cursor also duplicate default behavior. A whole class plus an enable_advanced_features flag is added to serve a single caller (the audit-log endpoint).\n\n**Fix:** Remove the class. If the behavior is ever genuinely needed, add a parameter to BasePaginator rather than duplicating the whole method.\n\n<!-- sukkal:fp=9a3a80be2ca4 -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_auditlogs.py",
+    "line": 73,
+    "body": "**\ud83d\udfe1 Minor \u00b7 api-breaking** \u2014 Audit-log endpoint issues incompatible cursor tokens across its two paginator paths\n\nOptimizedCursorPaginator.get_item_key returns int(floor/ceil(value)) (paginator.py:838-840) while the default DateTimePaginator encodes datetime-derived cursor keys. A cursor minted on one path decodes to a different position on the other, so a client that toggles optimized_pagination between page fetches (or has the flag flip because its global-access changes) silently gets the wrong page.\n\n**Fix:** Use a single paginator for the endpoint, or document that cursors are not interchangeable across the two modes.\n\n<!-- sukkal:fp=d35439dcd49d -->"
+   },
+   {
+    "path": "src/sentry/utils/cursors.py",
+    "line": 26,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Narrating comments restate the code and make a false safety claim\n\ncursors.py:26-27, paginator.py:179-181/874-879 and organization_auditlogs.py:68-69/74-75 add comments that restate the adjacent code ('Allow negative offsets', 'Performance optimization') and make unsupported claims \u2014 'This is safe because the underlying queryset will handle boundary conditions' and 'the underlying Django ORM properly handles negative slicing automatically' \u2014 which is false (Django rejects negative slicing).\n\n**Fix:** Remove or replace the comments with a brief why, and delete the inaccurate safety claims.\n\n<!-- sukkal:fp=94970c6b9e1b -->"
+   }
+  ],
+  "findings": 6,
+  "cost_usd": 2.8074581999999992,
+  "session_seconds": 491,
+  "wall_seconds": 492.9
+ },
+ "https://github.com/ai-code-review-evaluation/sentry-greptile/pull/3": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry-greptile__claude-code__PR3__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry-greptile__claude-code__PR3__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/search/events/datasets/discover.py",
+    "line": 1052,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 upsampled_count SnQL function is public, so callers can bypass the allowlist guard\n\nThe new SnQLFunction for `upsampled_count` (discover.py:1041-1052) has no `private=True`, unlike the function directly above it (line 1039). resolve_function in builder/base.py:737-738 rejects only non-accessible (private) functions, so any caller can pass `yAxis=upsampled_count()` directly to the organization-events-stats endpoint and skip the allowlist guard in is_errors_query_for_error_upsampled_projects. On projects outside the allowlist, `sample_weight` may not exist, giving wrong counts or a Snuba error.\n\n**Fix:** Add `private=True` to the SnQLFunction so it can only be produced internally after the allowlist check, not called directly via the API.\n\n<!-- sukkal:fp=e21191fe4af5 -->"
+   },
+   {
+    "path": "sentry-repo",
+    "line": 1,
+    "body": "**\ud83d\udfe0 Major \u00b7 pr-hygiene** \u2014 Stray git submodule gitlink 'sentry-repo' added at repo root\n\nThe PR adds a file `sentry-repo` containing a git submodule gitlink (`Subproject commit a5d2909...`). It is unrelated to the upsampling feature, referenced nowhere, and unmentioned in the PR body ('Test 3'). Almost certainly an accidental submodule/gitlink commit.\n\n**Fix:** Remove the `sentry-repo` gitlink (and any .gitmodules entry) before merge.\n\n<!-- sukkal:fp=638ff81a84e5 -->"
+   },
+   {
+    "path": "tests/sentry/api/helpers/test_error_upsampling.py",
+    "line": 52,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 No unit test for is_errors_query_for_error_upsampled_projects or its caching path\n\nThe unit tests cover _are_all_projects_error_upsampled, transform_query_columns_for_error_upsampling, _is_error_focused_query and _should_apply_sample_weight_transform, but the only public function (is_errors_query_for_error_upsampled_projects) and its two cache branches (miss stores the result; hit returns `cached_result and _should_apply_sample_weight_transform`, error_upsampling.py:30-40) are not unit-tested. The integration tests exercise the endpoint but mock options and don't isolate cache behavior.\n\n**Fix:** Add a unit test patching both `options` and `cache`: assert a miss triggers the allowlist check and stores it, and a second call reads the cache (options not re-queried) while still applying the dataset/query-type guard.\n\n<!-- sukkal:fp=f4cb460a48ce -->"
+   },
+   {
+    "path": "tests/sentry/api/helpers/test_error_upsampling.py",
+    "line": 21,
+    "body": "**\ud83d\udfe1 Minor \u00b7 project-rules** \u2014 Test setUp uses Organization.objects.create instead of self.create_organization\n\nCLAUDE.md Common Gotchas (line 658): 'Tests: Use self.create_* helpers, not direct model creation'. The test creates an Organization directly via the ORM instead of self.create_organization(), bypassing the fixture bookkeeping the helpers enforce.\n\n**Fix:** Use the TestCase helper: self.organization = self.create_organization(name=\"test-org\").\n\n```suggestion\n        self.organization = self.create_organization(name=\"test-org\")\n```\n\n<!-- sukkal:fp=95521a9a7801 -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_events_stats.py",
+    "line": 233,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Upsampling transform is duplicated across three branches instead of computed once\n\nThe same transform appears three times (org_events_stats.py:232-233, 276-277, 294-296) in mutually exclusive branches. final_columns is already initialized to query_columns at line 227, so it can be computed once before the branches. The intermediate `upsampling_enabled = should_upsample` (line 226) adds no value.\n\n**Fix:** Compute once after the eligibility check: `final_columns = transform_query_columns_for_error_upsampling(query_columns) if should_upsample else query_columns`, then drop the three inline blocks.\n\n<!-- sukkal:fp=dfe7b3159693 -->"
+   },
+   {
+    "path": "src/sentry/api/helpers/error_upsampling.py",
+    "line": 74,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 invalidate_upsampling_cache is dead code; allowlist changes stay stale up to 60s with no flush path\n\ninvalidate_upsampling_cache (error_upsampling.py:67-74) has a docstring saying it 'should be called when the allowlist configuration changes', but callers.txt and the diff show no caller anywhere. The 60s TTL in cache.set(cache_key, is_eligible, 60) is the only expiry, so when an operator edits the allowlist, cached True results for now-ineligible projects persist up to 60s. The function is dead code implying a live invalidation path that does not exist.\n\n**Fix:** Wire invalidate_upsampling_cache to the allowlist option-change signal, or remove both the cache and this function if the options lookup is cheap. If 60s staleness is acceptable, state that in the docstring instead of implying a live invalidation path.\n\n<!-- sukkal:fp=0993ec4be489 -->"
+   },
+   {
+    "path": "src/sentry/api/helpers/error_upsampling.py",
+    "line": 1,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR description is a placeholder ('Test 3')\n\nThe PR body is 'Test 3', giving no explanation of a non-trivial ~480-line feature (allowlist option key, upsampled_count semantics, caching strategy, rollout notes). Out-of-diff hygiene note; not tied to a specific file.\n\n**Fix:** Replace with a real description of the feature and rollout/rollback considerations.\n\n<!-- sukkal:fp=fc739277af76 -->"
+   },
+   {
+    "path": "src/sentry/api/endpoints/organization_events_stats.py",
+    "line": 226,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Comments narrate what the code does rather than why\n\nLines 218-226 and 230-231 contain narration comments ('Store the upsampling decision to apply later', 'This separation allows for better query optimization and caching', 'This late transformation ensures we use the most current schema assumptions') that restate the next line rather than explain intent, and some claims are misleading (there is no separate query-building phase that consumes a stored decision).\n\n**Fix:** Remove or collapse the narration into one comment explaining the business reason.\n\n<!-- sukkal:fp=09255d02dd89 -->"
+   }
+  ],
+  "findings": 8,
+  "cost_usd": 4.0616829,
+  "session_seconds": 597,
+  "wall_seconds": 599.3
+ },
+ "https://github.com/grafana/grafana/pull/103633": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR103633__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR103633__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/services/authz/rbac/service.go",
+    "line": 121,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Denial cache short-circuits the DB-requery fix for previously-denied resources\n\nCheck() consults permDenialCache first (service.go:117-121) and returns Allowed:false immediately, before getCachedIdentityPermissions / the DB requery. A denial is written at service.go:154 with shortCacheTTL (30s). The denial cache is new in this PR, so once a (user,action,name,parent) is denied, a subsequent grant (e.g. a resource shared with a user who was just denied) is not reflected for up to shortCacheTTL even though the DB now grants access. The creator scenario the PR targets is unaffected (the creator was never denied), but deny-then-grant now has a 30s staleness window.\n\n**Fix:** Consider invalidating or skipping the denial cache when a grant may have occurred, or document that denials are intentionally cached for shortCacheTTL. At minimum confirm the deny-then-grant staleness window is acceptable.\n\n<!-- sukkal:fp=acbe31068108 -->"
+   },
+   {
+    "path": "pkg/services/authz/rbac/service_test.go",
+    "line": 982,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Denial-precedence test sets the permission-cache value to false, so it does not prove precedence\n\nThe 'Should deny on explicit cache deny entry' test (service_test.go:973-995) comments 'Allow access to the dashboard to prove this is not checked', but it sets the permCache scope map value to false. checkPermission returns scopeMap[scope], so a false value never grants access anyway. Thus the test would pass even if the denial cache were removed (it would fall through to DB with an empty fakeStore and still deny). getScopeMap only ever stores true values, so false here is also unrealistic. The test does not actually demonstrate that the denial cache takes precedence over an allowing permission cache.\n\n**Fix:** Set the scope map value to true (map[string]bool{\"dashboards:uid:dash1\": true}) so the permission cache would grant access, proving the denial cache short-circuits it.\n\n<!-- sukkal:fp=25c823ec0517 -->"
+   },
+   {
+    "path": "pkg/services/authz/rbac/service.go",
+    "line": 139,
+    "body": "**\ud83d\udfe1 Minor \u00b7 performance** \u2014 GetUserIdentifiers resolved twice on a permission cache miss in Check/List\n\nOn a permission cache miss, getCachedIdentityPermissions (service.go:123/356) calls GetUserIdentifiers to build the cache key, then the code falls through to getIdentityPermissions -> getUserPermissions (service.go:139/374) which calls GetUserIdentifiers again. GetUserIdentifiers is backed by idCache (longCacheTTL) so the second call is usually an in-memory hit, but the resolution runs twice per cache-miss request.\n\n**Fix:** Resolve userIdentifiers once (e.g. before the cache lookup) and thread it through both paths.\n\n<!-- sukkal:fp=8d3fe9eb9b33 -->"
+   },
+   {
+    "path": "pkg/services/authz/rbac/service.go",
+    "line": 116,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Denial cache key uses raw request UserUID, not the resolved internal UID used by permCache\n\nservice.go:116 builds the denial key from checkReq.UserUID (the raw subject from the request, which may be a numeric ID). permCache is keyed on userIdentifiers.UID resolved via GetUserIdentifiers (service.go:360/379). The denial cache Get/Set are self-consistent (both use checkReq.UserUID), so it still functions, but a given user addressed by numeric ID vs UID would get separate denial entries, and the key is inconsistent with the permission cache's key for the same user.\n\n**Fix:** Build permDenialKey from the resolved userIdentifiers.UID for consistency with permCache.\n\n<!-- sukkal:fp=40e41377405e -->"
+   },
+   {
+    "path": "pkg/services/authz/rbac/service.go",
+    "line": 354,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 No coverage for getCachedIdentityPermissions anonymous and render-service branches\n\nNew getCachedIdentityPermissions (service.go:342-368) adds a TypeAnonymous branch (reads anon perm cache) and a TypeRenderService branch (always ErrNotFound). New tests TestService_CacheCheck/TestService_CacheList only exercise the TypeUser path. The anon and render branches are untested.\n\n**Fix:** Add cache tests for an anonymous subject and a render-service subject.\n\n<!-- sukkal:fp=d099f2f6b408 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 3.0817540000000005,
+  "session_seconds": 545,
+  "wall_seconds": 547.1
+ },
+ "https://github.com/getsentry/sentry/pull/67876": {
+  "tool": "sukkal",
+  "repo_name": "sentry__sentry__claude-code__PR67876__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/sentry__sentry__claude-code__PR67876__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "src/sentry/integrations/github/integration.py",
+    "line": 504,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 KeyError crash when integration metadata lacks 'sender' key\n\nbuild_integration only populates metadata['sender'] when state.get('sender') is truthy (integration.py:376-377), so the key is optional on stored Integration records. Line 503 reads integration.metadata['sender']['login'] with direct indexing; an ACTIVE Integration whose metadata has no 'sender' key (older records, or a creation path that didn't pass sender) raises KeyError and returns a 500 instead of the intended failure page.\n\n**Fix:** Use integration.metadata.get('sender', {}).get('login') so a missing sender is treated as a mismatch instead of crashing.\n\n```suggestion\n        if (\n            pipeline.fetch_state(\"github_authenticated_user\")\n            != integration.metadata.get(\"sender\", {}).get(\"login\")\n        ):\n```\n\n<!-- sukkal:fp=8e50a6355839 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 2.18341105,
+  "session_seconds": 286,
+  "wall_seconds": 286.8
+ },
+ "https://github.com/keycloak/keycloak/pull/32918": {
+  "tool": "sukkal",
+  "repo_name": "keycloak__keycloak__claude-code__PR32918__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/keycloak__keycloak__claude-code__PR32918__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/organization/cache/OrganizationCacheTest.java",
+    "line": 381,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Test cleanup registers wrong alias 'alias' instead of the created IDP alias\n\nThe loop creates IDPs with alias 'idp-alias-' + i (line 374), but the cleanup at line 381 references the literal string 'alias', which is an IDP that was never created. As a result, the 20 IDPs created in the loop are not cleaned up after the test, leaving stale state that can affect subsequent tests.\n\n**Fix:** Change to use the actual alias: `getCleanup().addCleanup(testRealm().identityProviders().get(\"idp-alias-\" + i)::remove);`\n\n```suggestion\n            getCleanup().addCleanup(testRealm().identityProviders().get(\"idp-alias-\" + i)::remove);\n```\n\n<!-- sukkal:fp=d8c6dcedc2ee -->"
+   },
+   {
+    "path": "testsuite/integration-arquillian/tests/base/src/test/java/org/keycloak/testsuite/organization/cache/OrganizationCacheTest.java",
+    "line": 425,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Second cleanup in testCacheIDPForLogin also uses hardcoded alias 'alias'\n\nThe IDP created at line 418 has alias 'idp-alias-20' (line 419), but the cleanup at line 425 references the literal 'alias'. This IDP will not be removed after the test run.\n\n**Fix:** Change to `getCleanup().addCleanup(testRealm().identityProviders().get(\"idp-alias-20\")::remove);`\n\n```suggestion\n        getCleanup().addCleanup(testRealm().identityProviders().get(\"idp-alias-20\")::remove);\n```\n\n<!-- sukkal:fp=5d421a57099e -->"
+   },
+   {
+    "path": "model/infinispan/src/main/java/org/keycloak/models/cache/infinispan/idp/InfinispanIdentityProviderStorageProvider.java",
+    "line": 405,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: registerIDPLoginInvalidationOnUpdate reconstructs getLoginPredicate() up to four times\n\nLines 405, 409, 410 each call getLoginPredicate(), which builds a new composed Predicate via Stream.of(values()).map(...).reduce(...) on every call. Hoist it into a local variable once and reuse it across the three tests.\n\n**Fix:** Assign getLoginPredicate() to a local variable once at the top of the method and reuse it in all three comparisons.\n\n<!-- sukkal:fp=8f3b5f50ca97 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.0971343499999997,
+  "session_seconds": 261,
+  "wall_seconds": 261.7
+ },
+ "https://github.com/grafana/grafana/pull/94942": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR94942__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR94942__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/expr/reader.go",
+    "line": 200,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 enableSqlExpressions reads the feature flag but always returns false; confusing inverted dead code around a security fix\n\nLine 195 computes `enabled := !IsEnabledGlobally(FlagSqlExpressions)`, then line 196 `if enabled { return false }` and line 199 `return false` both return false. The function always returns false regardless of the flag, and the `h.features` read is dead. Behaviour (SQL expressions disabled) matches the PR's stated intent of blocking the CVE-2024-9264 path, so this is not a behavioural regression. The risk is maintainability: the inverted/dead branch invites a future maintainer to 'fix' it to `return enabled`, which would re-enable the vulnerable path when the flag is off.\n\n**Fix:** Replace the body with `return false` and a comment referencing CVE-2024-9264, or if it should be flag-controlled use `return h.features.IsEnabledGlobally(featuremgmt.FlagSqlExpressions)`.\n\n```suggestion\nfunc enableSqlExpressions(h *ExpressionQueryReader) bool {\n\t// Disabled: SQL expressions removed to prevent RCE/LFI (CVE-2024-9264).\n\treturn false\n}\n```\n\n<!-- sukkal:fp=1359a9ae4372 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 1.6604322000000002,
+  "session_seconds": 269,
+  "wall_seconds": 269.5
+ },
+ "https://github.com/grafana/grafana/pull/90939": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR90939__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR90939__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/api/webassets/webassets.go",
+    "line": 49,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Data-race fix has no concurrent test verifying behavior under parallel access\n\nPR title 'fix data race in GetWebAssets' but no test added or modified (tests_changed=false). A test calling GetWebAssets concurrently from multiple goroutines under -race would catch the original race and any regression.\n\n**Fix:** Add a test that calls GetWebAssets concurrently from multiple goroutines and runs with the race detector.\n\n<!-- sukkal:fp=721cb08c6b78 -->"
+   },
+   {
+    "path": "pkg/api/webassets/webassets.go",
+    "line": 52,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Missing second cache check after acquiring write lock \u2014 concurrent goroutines all redo the asset load\n\nThe read path takes RLock (41-43), releases it, then checks nil (45) and acquires the write Lock (48) with defer Unlock (49). There is no re-read of entryPointAssetsCache between line 49 and the load. Goroutines that all pass the nil-check before any of them holds the write lock will each take the write lock in turn and redo the full asset load (lines 51-69), instead of the later ones returning the value the first produced. The data race itself is fixed (writes under Lock, reads under RLock). The standard double-checked-locking pattern re-reads the cache after acquiring the write lock and returns early.\n\n**Fix:** After acquiring the write lock, re-check entryPointAssetsCache before the expensive load, e.g. `if cfg.Env != setting.Dev && entryPointAssetsCache != nil { return entryPointAssetsCache, nil }`.\n\n<!-- sukkal:fp=1bbb6c7d3fe4 -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 1.2776919999999998,
+  "session_seconds": 215,
+  "wall_seconds": 215.8
+ },
+ "https://github.com/grafana/grafana/pull/80329": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR80329__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR80329__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/services/cleanup/cleanup.go",
+    "line": 77,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Cleanup ticker reduced from 10 minutes to 1 minute \u2014 likely debugging artifact\n\nThe original line was `time.NewTicker(time.Minute * 10)`. This PR changes it to `time.Minute * 1`, making the whole CleanUpService run 10x more frequently. The PR's stated goal is to fix MySQL deadlocks by splitting queries \u2014 nothing mentions changing the cleanup frequency. This looks like a debugging artifact; it increases DB load 10x and could worsen the deadlock problem.\n\n**Fix:** Revert to `time.NewTicker(time.Minute * 10)` unless the interval change is intentional and documented.\n\n```suggestion\n\tticker := time.NewTicker(time.Minute * 10)\n```\n\n<!-- sukkal:fp=3f74e3e94728 -->"
+   },
+   {
+    "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+    "line": 534,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Routine operational messages logged at Error level, dumping full ID lists every cycle\n\nLines 534, 537, 554, 557, 576 and 579 all call r.log.Error(...) for routine, successful operations (e.g. line 534 runs before any delete, with err nil at that point since the error path already returned). These are not error conditions. At Error level they flood error dashboards/alerting on every cleanup cycle, and also dump the full list of annotation IDs. They read as leftover debug logging.\n\n**Fix:** Change these r.log.Error(...) calls to r.log.Debug(...) (or Info for summaries), and reserve Error for paths where err != nil. Consider dropping the full `ids` slice from the log.\n\n<!-- sukkal:fp=b9c344251388 -->"
+   },
+   {
+    "path": "pkg/services/annotations/annotationsimpl/xorm_store.go",
+    "line": 611,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Hand-rolled O(n^2) ID-list string builder in SQLite path\n\nFor the SQLite large-batch path (tested with batch size 32767), the comma-separated ID list is built with repeated string concatenation via fmt.Sprintf, which is O(n^2) in the number of IDs and non-idiomatic. strings.Builder with strconv.FormatInt, or strings.Join, is the idiomatic and linear approach.\n\n**Fix:** Build the values string with a strings.Builder and strconv.FormatInt, or collect into a []string and strings.Join.\n\n<!-- sukkal:fp=4d19187ca776 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 1.9299374499999997,
+  "session_seconds": 239,
+  "wall_seconds": 239.8
+ },
+ "https://github.com/grafana/grafana/pull/90045": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR90045__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR90045__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+    "line": 57,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 Async legacy writes inherit the request context and are cancelled when the handler returns\n\nAll four async legacy writes (Create diff line 51, Delete line 110, Update line 135, DeleteCollection line 163) build their goroutine context from the incoming request ctx via context.WithTimeoutCause(ctx, 10s, ...). The request context is cancelled as soon as the HTTP handler returns, and because the goroutine is fire-and-forget the method returns immediately, so the child context is cancelled too and d.Legacy.Create/Delete/Update/DeleteCollection will usually see a cancelled context and fail. The async legacy mirror writes that are the whole point of Mode 3 are then silently dropped.\n\n**Fix:** Detach the goroutine context from the request lifecycle, e.g. context.WithoutCancel(ctx) (Go 1.21+) before applying the timeout, preserving trace/tenant values.\n\n<!-- sukkal:fp=a0df35b3f92f -->"
+   },
+   {
+    "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+    "line": 166,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 DeleteCollection goroutine records legacy duration on the storage histogram\n\nCreate (line 56), Delete (line 113) and Update (line 140) all call d.recordLegacyDuration for the async legacy write. DeleteCollection's goroutine (line 166) calls d.recordStorageDuration instead, so legacy DeleteCollection latency is written to dual_writer_storage_duration_seconds and the legacy histogram gets nothing for this op.\n\n**Fix:** Change recordStorageDuration to recordLegacyDuration on line 166.\n\n```suggestion\n\t\td.recordLegacyDuration(err != nil, mode3Str, options.Kind, method, startLegacy)\n```\n\n<!-- sukkal:fp=69b1d12e0a6a -->"
+   },
+   {
+    "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+    "line": 106,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Delete passes the object name as the 'kind' metric label instead of options.Kind\n\nThe 3rd arg of recordStorageDuration is the 'kind' label. The error path at line 103 and every other method (Create line 100, Update line 132) pass options.Kind. Delete's success path at line 106 passes `name` (the object name string), which is high-cardinality and corrupts the kind label for storage-delete timings.\n\n**Fix:** Replace name with options.Kind on line 106.\n\n```suggestion\n\td.recordStorageDuration(false, mode3Str, options.Kind, method, startStorage)\n```\n\n<!-- sukkal:fp=bf48963fa372 -->"
+   },
+   {
+    "path": "pkg/apiserver/rest/dualwriter_mode3_test.go",
+    "line": 65,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Async legacy write path in Mode 3 is never asserted by the new tests\n\nThe defining behavior of Mode 3 is the async write to Legacy. The legacy writes run in fire-and-forget goroutines, and the tests (TestMode3_Create, _Delete, _Update, _DeleteCollection) never wait for them and never call m.AssertExpectations(t), so the setupLegacyFn expectations are never verified. A regression that drops the legacy goroutine entirely would still pass every test. Only the Storage return value is asserted.\n\n**Fix:** Synchronize on the goroutine (WaitGroup/channel) or assert the legacy mock after waiting, so the legacy call is actually verified.\n\n<!-- sukkal:fp=d4c344a67012 -->"
+   },
+   {
+    "path": "pkg/apiserver/rest/dualwriter_mode3.go",
+    "line": 97,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Delete stores the base logger in context instead of the enriched logger\n\nLine 96 builds log := d.Log.WithValues(\"name\", name, \"kind\", options.Kind, \"method\", method). Line 97 then stores d.Log (without those values) in the context. Create (line 39), List (line 82) and Update (line 123) all store the enriched `log`. Downstream klog.FromContext in Delete loses the name/kind/method fields.\n\n**Fix:** Change d.Log to log on line 97.\n\n```suggestion\n\tctx = klog.NewContext(ctx, log)\n```\n\n<!-- sukkal:fp=b7d19b1097b6 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 2.9530598,
+  "session_seconds": 364,
+  "wall_seconds": 364.7
+ },
+ "https://github.com/grafana/grafana/pull/106778": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR106778__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR106778__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+    "line": 245,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Federated rules no longer treated as immutable via useAllAlertRuleAbilities\n\nuseAllAlertRuleAbilities (used by useAlertRuleAbility/useAlertRuleAbilities on the rule detail/viewer path) now delegates to useAllRulerRuleAbilities, which hardcodes `isFederated = false`. The old useAllAlertRuleAbilities called `isFederatedRuleGroup(rule.group)`, so federated (Mimir) rule groups were immutable. With isFederated always false, `immutableRule` no longer covers federated rules, so edit/delete/pause abilities are allowed for them in the UI. The TODO comment acknowledges this as deferred.\n\n**Fix:** Pass the group information needed to call isFederatedRuleGroup into useAllRulerRuleAbilities, or restore the federated check in useAllAlertRuleAbilities before delegating.\n\n<!-- sukkal:fp=45224d2f174c -->"
+   },
+   {
+    "path": "public/app/features/alerting/unified/rule-list/GrafanaRuleListItem.tsx",
+    "line": 40,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 New GrafanaRuleListItem drops returnTo parameter from view href\n\nThe deleted GrafanaRuleLoader.tsx used `createRelativeUrl('/alerting/grafana/${uid}/view', { returnTo })` with returnTo built from createReturnTo(). The new file omits it, so navigating to the rule detail page has no back-link to return to the list.\n\n**Fix:** Import createReturnTo from '../hooks/useReturnTo' and pass { returnTo: createReturnTo() } as the second argument to createRelativeUrl on line 40.\n\n<!-- sukkal:fp=e710a7d1fe3a -->"
+   },
+   {
+    "path": "public/app/features/alerting/unified/hooks/useAbilities.ts",
+    "line": 289,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Leftover '// duplicate' comment on useIsGrafanaPromRuleEditable call\n\nThe inline comment '// duplicate' narrates the authoring process rather than explaining anything; a leftover annotation in production code.\n\n**Fix:** Remove the '// duplicate' annotation.\n\n```suggestion\n  const { isEditable, isRemovable, loading } = useIsGrafanaPromRuleEditable(rule);\n```\n\n<!-- sukkal:fp=cdba570d7ac1 -->"
+   },
+   {
+    "path": "public/app/features/alerting/unified/rule-list/GrafanaRuleListItem.tsx",
+    "line": 51,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Redundant type-narrowing check inside a branch that already guarantees the type\n\nThis line is inside `if (prometheusRuleType.grafana.alertingRule(rule))`, which narrows rule to GrafanaPromAlertingRuleDTO (type === PromRuleType.Alerting); rule is also a required prop. So the `rule &&` and type check are always true and promAlertingRule is always rule. The old file needed this because rule was optional there.\n\n**Fix:** Replace the ternary with a direct assignment.\n\n```suggestion\n    const promAlertingRule = rule;\n```\n\n<!-- sukkal:fp=aefc66adb800 -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 2.9161559999999995,
+  "session_seconds": 340,
+  "wall_seconds": 340.6
+ },
+ "https://github.com/grafana/grafana/pull/107534": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR107534__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR107534__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "public/app/plugins/datasource/loki/shardQuerySplitting.ts",
+    "line": 52,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Double interpolation when shard splitting delegates to runSplitQuery\n\nrunShardSplitQuery applies applyTemplateVariables to every query at shardQuerySplitting.ts:52. Those interpolated queries flow into splitQueriesByStreamShard, which at shardQuerySplitting.ts:163 calls runSplitQuery(datasource, subRequest, ...) per shard group. subRequest (built at :154) spreads the original request, so it still carries request.scopedVars and request.filters. After this PR, runSplitQuery also applies applyTemplateVariables to its targets at querySplitting.ts:299 (new in this PR). The shard path therefore runs applyTemplateVariables twice with the same scopedVars and filters. applyTemplateVariables calls addAdHocFilters (datasource.ts:1127), which reduces addLabelToQuery over the filters; addLabelToQuery (modifyQuery.ts:147) appends the matcher without checking if it already exists, so the second pass duplicates every adhoc label matcher in the final expr.\n\n**Fix:** Interpolate in only one place for the shard path. Either keep applyTemplateVariables in runShardSplitQuery and have runSplitQuery skip interpolation when called internally (e.g. via an option/flag on the request or options), or drop it from runShardSplitQuery and let runSplitQuery handle it once.\n\n<!-- sukkal:fp=907aba5f3d1d -->"
+   },
+   {
+    "path": "public/app/plugins/datasource/loki/shardQuerySplitting.test.ts",
+    "line": 101,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test for the shard-then-split delegation path with adhoc filters / variables\n\nThe new shard test at shardQuerySplitting.test.ts:84 uses getVariables:()=>[] and no adhoc filters, so even though runSplitQuery runs, double-applying applyTemplateVariables is a no-op and the duplicate-adhoc-filter risk (see the double-interpolation finding) is not exercised.\n\n**Fix:** Add a test with an adhoc filter present that exercises the full shard-then-split path and asserts the adhoc label appears exactly once in the expr sent to runQuery.\n\n<!-- sukkal:fp=63a21af5fa1b -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 2.3415837999999995,
+  "session_seconds": 383,
+  "wall_seconds": 383.7
+ },
+ "https://github.com/grafana/grafana/pull/79265": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR79265__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR79265__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "pkg/services/anonymous/anonimpl/anonstore/database_test.go",
+    "line": 69,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test for updating an existing device while at the device limit (updateDevice happy path)\n\nTestIntegrationBeyondDeviceLimit only covers a new device over the limit returning ErrDeviceLimitReached. The success branch of updateDevice (database.go) \u2014 an already-registered device re-tagged while count is at the limit, expecting rowsAffected>0 and no error \u2014 is never exercised, so a regression that wrongly rejects existing devices would not be caught.\n\n**Fix:** Add a case: register device A within the limit, push count to the limit, call CreateOrUpdateDevice for A again, and assert no error plus updated fields.\n\n<!-- sukkal:fp=8c1efb1714b9 -->"
+   },
+   {
+    "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+    "line": 118,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 TOCTOU race in CreateOrUpdateDevice can let the device limit be exceeded under concurrent requests\n\nIn CreateOrUpdateDevice (database.go), CountDevices is read first and, if count < deviceLimit, the code falls through to the INSERT. The read and the insert are not in one DB transaction, so two concurrent anonymous requests can both observe count < limit and both insert, pushing the stored count above deviceLimit. The limit is a soft cap, so impact is bounded.\n\n**Fix:** Re-count inside the same DB session/transaction that performs the insert, or enforce the cap with a DB-level constraint.\n\n<!-- sukkal:fp=4ca8e31fc523 -->"
+   },
+   {
+    "path": "pkg/services/anonymous/anonimpl/anonstore/database.go",
+    "line": 16,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 anonymousDeviceExpiration constant duplicated across anonstore and api packages\n\nDeclared at anonstore/database.go:16 and again at api/api.go:18 (renamed there from thirtyDays). Two sources of truth for the same 30-day value can drift apart.\n\n**Fix:** Define it once (e.g. exported from the anonstore package) and reference it from api/api.go.\n\n<!-- sukkal:fp=d4059e0ac5c2 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.2509968000000002,
+  "session_seconds": 402,
+  "wall_seconds": 402.7
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/9": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR9__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR9__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "config/initializers/i18n.rb",
+    "line": 23,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the new FallbackLocaleList class or the ensure_loaded! method\n\nThe PR adds FallbackLocaleList (config/initializers/i18n.rb:12-23), I18n.ensure_loaded! (lib/freedom_patches/translate_accelerator.rb:62-65), and I18n.fallbacks.ensure_loaded! in set_locale (app/controllers/application_controller.rb:159), which runs on every request. context.json reports tests_changed: false and the existing set_locale spec (spec/controllers/application_controller_spec.rb:88) was not updated. Fallback-chain edge cases (user locale == site locale, site locale == :en, nil handling) are untested.\n\n**Fix:** Add specs for FallbackLocaleList#[] (locale == default, locale == :en, duplicate removal, nil handling) and for ensure_loaded!, and assert set_locale triggers I18n.fallbacks.ensure_loaded!.\n\n<!-- sukkal:fp=d65ee79e4b26 -->"
+   },
+   {
+    "path": "config/initializers/i18n.rb",
+    "line": 17,
+    "body": "**\ud83d\udfe1 Minor \u00b7 performance** \u2014 SiteSetting.default_locale re-read on every I18n fallback lookup, not just once per request\n\nFallbackLocaleList#[] is invoked by I18n::Backend::Fallbacks for every translation key that misses the primary locale, and it reads SiteSetting.default_locale on each call rather than once per request. On a page with many translation misses this repeats the setting lookup; impact is bounded since SiteSetting reads are cached, but it is avoidable work on a hot path.\n\n**Fix:** Read SiteSetting.default_locale once (memoize per instance or capture it at set_locale time) instead of on every [] call.\n\n<!-- sukkal:fp=8dcc637e16eb -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 1.2309164000000001,
+  "session_seconds": 205,
+  "wall_seconds": 205.4
+ },
+ "https://github.com/grafana/grafana/pull/76186": {
+  "tool": "sukkal",
+  "repo_name": "grafana__grafana__claude-code__PR76186__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/grafana__grafana__claude-code__PR76186__20260310/pull/1",
+  "review_comments": [],
+  "findings": 0,
+  "cost_usd": 3.0521055999999986,
+  "session_seconds": 450,
+  "wall_seconds": 451.0
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/10": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR10__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR10__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+    "line": 11,
+    "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 Migration crashes when embed_category site setting is unset or points to a nonexistent category\n\nAt db/migrate/20150818190757_create_embeddable_hosts.rb:9-11 the query joins categories to site_settings on embed_category. If no embed_category row exists (the common case, since unchanged settings have no row) or the category name does not match, the result has 0 rows: [0] is nil and nil['id'] raises NoMethodError, aborting the migration. The uncategorized fallback on line 14 is only reached if this line succeeds.\n\n**Fix:** Guard the result before indexing: store the row, check for nil, and fall through to the uncategorized_category_id fallback.\n\n<!-- sukkal:fp=e7a85789c044 -->"
+   },
+   {
+    "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+    "line": 25,
+    "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Data migration uses raw string interpolation (SQL injection) from stored host values\n\nAt db/migrate/20150818190757_create_embeddable_hosts.rb:25 the host value h, read from the existing embeddable_hosts site setting (split on newlines), is interpolated directly into the SQL string. A stored value containing a single quote (e.g. o'reilly.com) produces malformed SQL or allows injection during the migration.\n\n**Fix:** Use connection.quote(h) or a parameterized insert instead of raw interpolation.\n\n<!-- sukkal:fp=090e42797397 -->"
+   },
+   {
+    "path": "app/models/embeddable_host.rb",
+    "line": 17,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 No database index on embeddable_hosts.host, queried on every embed request\n\nEmbeddableHost.record_for_host (app/models/embeddable_host.rb:17) is invoked via host_allowed? from embed_controller.rb:61 and lib/topic_retriever.rb:16 on embed requests. The migration (db/migrate/20150818190757_create_embeddable_hosts.rb) adds no index on host, and the lower(host) comparison would not use a plain index, so each lookup scans the table.\n\n**Fix:** Add a functional index on lower(host) in the migration, or lowercase host on save and index it.\n\n<!-- sukkal:fp=ac675bfda115 -->"
+   },
+   {
+    "path": "app/assets/javascripts/admin/components/embeddable-host.js.es6",
+    "line": 50,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 delete action in embeddable-host component ignores errors\n\nIn app/assets/javascripts/admin/components/embeddable-host.js.es6 the delete action calls destroyRecord().then(...) with no .catch. If the server errors the promise rejects silently: no error is shown and sendAction('deleteHost') never fires, so the row stays. save() at lines 37-40 correctly uses .catch(popupAjaxError).\n\n**Fix:** Add .catch(popupAjaxError) after the .then().\n\n<!-- sukkal:fp=7785581c6a00 -->"
+   },
+   {
+    "path": "spec/controllers/admin/embeddable_hosts_controller_spec.rb",
+    "line": 7,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New CRUD controller actions have no functional tests\n\nAdmin::EmbeddableHostsController exposes create, update, destroy (with save_host and the uncategorized fallback); Admin::EmbeddingController exposes show, update. Both new specs (spec/controllers/admin/embeddable_hosts_controller_spec.rb, embedding_controller_spec.rb) only assert class inheritance \u2014 no tests for the actions, their authorization, or save_host.\n\n**Fix:** Add functional specs for create (success and validation failure), update, destroy, and a non-staff rejection test.\n\n<!-- sukkal:fp=fbe98617d77e -->"
+   },
+   {
+    "path": "spec/fabricators/category_fabricator.rb",
+    "line": 4,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Fabricator file contents are swapped (category fabricators live in embeddable_host_fabricator.rb and vice versa)\n\nspec/fabricators/category_fabricator.rb now contains only the :embeddable_host fabricator, while spec/fabricators/embeddable_host_fabricator.rb contains all the category fabricators. The file names and their contents are transposed. Tests still pass because fabricators are auto-loaded by name, but the mismatch is confusing for the next reader.\n\n**Fix:** Move the embeddable_host fabricator to embeddable_host_fabricator.rb and the category fabricators back to category_fabricator.rb.\n\n<!-- sukkal:fp=7c0b20350c0a -->"
+   },
+   {
+    "path": "spec/models/topic_spec.rb",
+    "line": 1405,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ci-weakening** \u2014 Test 'is false if embeddable_host is blank' no longer exercises that condition\n\nexpandable_first_post? (app/models/topic.rb:869) now only checks embed_truncate? && has_topic_embed?; the blank-hosts guard was removed. The test at spec/models/topic_spec.rb:1403 no longer sets any host and passes only because embed_truncate defaults to false, so its name no longer matches what it verifies.\n\n**Fix:** Rename or remove the test; the implementation has no blank-hosts guard to exercise.\n\n<!-- sukkal:fp=2fead50dadb2 -->"
+   },
+   {
+    "path": "config/site_settings.yml",
+    "line": 766,
+    "body": "**\ud83d\udfe1 Minor \u00b7 api-breaking** \u2014 Site settings embeddable_hosts and embed_category removed without deprecation\n\nconfig/site_settings.yml drops embeddable_hosts and embed_category, and db/migrate/20150818190757_create_embeddable_hosts.rb:31 deletes them from site_settings. Both are part of the /admin/site_settings API; external callers referencing them by name will get errors/empty responses after upgrade, with no deprecation path.\n\n**Fix:** Keep them as deprecated stubs for one release or document the migration for external callers.\n\n<!-- sukkal:fp=3d4d84c2ad7d -->"
+   },
+   {
+    "path": "db/migrate/20150818190757_create_embeddable_hosts.rb",
+    "line": 31,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 Migration is irreversible (raw DELETE in def change) and the PR description is a placeholder\n\ndb/migrate/20150818190757_create_embeddable_hosts.rb uses def change, but line 31's raw DELETE cannot be auto-reversed, so rake db:rollback raises ActiveRecord::IrreversibleMigration. The PR body is just 'Test 10', giving no context for a 36-file / 576-line change.\n\n**Fix:** Split into up/down or wrap the irreversible part in reversible{}, and add a real PR description.\n\n<!-- sukkal:fp=7f831edacb79 -->"
+   }
+  ],
+  "findings": 9,
+  "cost_usd": 3.29741785,
+  "session_seconds": 397,
+  "wall_seconds": 397.5
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/7": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR7__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR7__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/assets/stylesheets/mobile/modal.scss",
+    "line": 102,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Light-theme lightness changed from 70% to 30% for .custom-message-length in mobile modal\n\nThe removed line (old line 102) was `color: scale-color($primary, $lightness: 70%);`. The first argument of dark-light-choose is the light theme and must keep the original lightness 70%, but it was set to 30%; the second argument should be 100 - 70 = 30% but is 70%. The two values are swapped, so the light theme is much darker than before and the dark theme is wrong too. The desktop counterpart desktop/modal.scss:94 correctly uses 70%/30%.\n\n**Fix:** color: dark-light-choose(scale-color($primary, $lightness: 70%), scale-color($secondary, $lightness: 30%));\n\n```suggestion\n  color: dark-light-choose(scale-color($primary, $lightness: 70%), scale-color($secondary, $lightness: 30%));\n```\n\n<!-- sukkal:fp=32b7d3a0c549 -->"
+   },
+   {
+    "path": "app/assets/stylesheets/desktop/topic-post.scss",
+    "line": 291,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Light-theme lightness changed from 30% to 70% for .reply-info link color\n\nThe removed line (old line 291) was `color: scale-color($primary, $lightness: 30%);`. The first argument (light theme) must keep the original lightness 30%, but it was changed to 70%; the second argument should be 100 - 30 = 70% but is 30%. The light-theme color is regressed and the dark value is wrong.\n\n**Fix:** color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n\n```suggestion\n      color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n```\n\n<!-- sukkal:fp=31231c4b7922 -->"
+   },
+   {
+    "path": "app/assets/stylesheets/mobile/topic-post.scss",
+    "line": 182,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Light-theme lightness changed from 20% to 50% for .post-action h3 in mobile topic-post\n\nThe removed line (old line 182) was `color: scale-color($primary, $lightness: 20%);`. The first argument (light theme) must keep 20% but is 50%; the second argument should be 100 - 20 = 80% but is 50%. The desktop counterpart desktop/topic-post.scss:321 correctly keeps 20%/80%.\n\n**Fix:** color: dark-light-choose(scale-color($primary, $lightness: 20%), scale-color($secondary, $lightness: 80%));\n\n```suggestion\n    color: dark-light-choose(scale-color($primary, $lightness: 20%), scale-color($secondary, $lightness: 80%));\n```\n\n<!-- sukkal:fp=82457aa77d3b -->"
+   },
+   {
+    "path": "app/assets/stylesheets/desktop/user.scss",
+    "line": 522,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Light-theme lightness changed from 30% to 50% for .name element in desktop/user.scss\n\nThe removed line (old line 522) was `color: scale-color($primary, $lightness: 30%);`. The first argument (light theme) must keep 30% but is 50%; the second argument should be 100 - 30 = 70% but is 50%. The sibling .title rule at line 527 correctly uses 50%/50% because its original was 50%.\n\n**Fix:** color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n\n```suggestion\n        color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n```\n\n<!-- sukkal:fp=c4d68212ec26 -->"
+   },
+   {
+    "path": "app/assets/stylesheets/mobile/user.scss",
+    "line": 497,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Light-theme lightness changed from 30% to 50% for .name element in mobile/user.scss\n\nThe removed line (old line 497) was `color: scale-color($primary, $lightness: 30%);`. The first argument (light theme) must keep 30% but is 50%; the second argument should be 100 - 30 = 70% but is 50%. Mirrors the same error at desktop/user.scss:522.\n\n**Fix:** color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n\n```suggestion\n        color: dark-light-choose(scale-color($primary, $lightness: 30%), scale-color($secondary, $lightness: 70%));\n```\n\n<!-- sukkal:fp=42f9ae1b8423 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 2.56585075,
+  "session_seconds": 270,
+  "wall_seconds": 270.6
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/8": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR8__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR8__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/assets/javascripts/admin/controllers/admin-group.js.es6",
+    "line": 13,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 totalPages is one too high when user_count is an exact multiple of limit\n\nMath.floor(user_count / limit) + 1 overcounts by one whenever user_count is an exact multiple of limit. For user_count=50, limit=50 it returns floor(1)+1 = 2 (same for 100 -> 3, 150 -> 4), so the UI shows '1/2', enables the 'next' control (showingLast only triggers at the phantom last page), and clicking next sets offset=50 and fetches an empty page. The correct formula is Math.ceil(user_count / limit).\n\n**Fix:** Use Math.ceil(this.get(\"user_count\") / this.get(\"limit\")). The user_count==0 guard above is then redundant (ceil(0)=0) but harmless.\n\n```suggestion\n    return Math.ceil(this.get(\"user_count\") / this.get(\"limit\"));\n```\n\n<!-- sukkal:fp=0a0767209f6c -->"
+   },
+   {
+    "path": "app/controllers/groups_controller.rb",
+    "line": 35,
+    "body": "**\ud83d\udfe0 Major \u00b7 api-breaking** \u2014 Public groups members endpoint response changed from array to wrapped object\n\nThe old GET /groups/:group_id/members returned a flat serialized array (render_serialized(members.to_a, GroupUserSerializer)). The new code returns { members: [...], meta: { total, limit, offset } }. This is a routed public (non-admin) endpoint, so any external or mobile client parsing the old array shape will break \u2014 the member list is now nested under `members`. The in-repo frontend (group.js, templates/group/members.hbs) is updated in the same PR, but external consumers are not.\n\n**Fix:** Version the endpoint or call out the breaking response-shape change in the PR description / changelog so clients can migrate.\n\n<!-- sukkal:fp=e9b73fd80386 -->"
+   },
+   {
+    "path": "app/controllers/admin/groups_controller.rb",
+    "line": 1,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR description is a placeholder\n\nThe PR body is just 'Test 8' for a 672-line change across 16 files that reworks the group-membership APIs, removes/adds routes, and changes a public endpoint's response shape. Reviewers get no statement of intent, making it harder to verify correctness or spot regressions.\n\n**Fix:** Add a short description: the old behaviour, the new behaviour (paginated member list, individual add/remove), and the route / response-shape changes.\n\n<!-- sukkal:fp=3b33d8db86cc -->"
+   },
+   {
+    "path": "app/assets/javascripts/admin/controllers/admin-group.js.es6",
+    "line": 62,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: TODO: input is not cleared after adding members\n\nThe addMembers action leaves a '// TODO: should clear the input' and never resets this.usernames, so the user-selector keeps the just-added usernames after the add completes.\n\n**Fix:** Clear the input after a successful add (e.g. this.set('usernames', null)), or link the TODO to a tracking issue.\n\n<!-- sukkal:fp=08eea4242a5e -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 2.5194015,
+  "session_seconds": 337,
+  "wall_seconds": 338.1
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/3": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR3__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR3__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/models/blocked_email.rb",
+    "line": 17,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 should_block? writes to the DB on every validation, inflating match_count\n\nBlockedEmail.should_block? (app/models/blocked_email.rb:13-16) increments match_count and calls record.save whenever a BlockedEmail record exists for the given email, regardless of whether action_type is :block or :do_nothing. It is called from EmailValidator.validate_each (lib/validators/email_validator.rb:13), which ActiveModel runs on valid?/save/create \u2014 sometimes multiple times per request \u2014 so a single registration attempt can increment match_count more than once and issue multiple DB writes. The statistic is unreliable and each validation is more expensive than necessary.\n\n**Fix:** Record the match (match_count, last_match_at, save) only when registration is actually rejected, or split the lookup into a pure predicate and a separate stats-recording method.\n\n<!-- sukkal:fp=f430cda01730 -->"
+   },
+   {
+    "path": "spec/components/validators/email_validator_spec.rb",
+    "line": 23,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 EmailValidator spec omits whitelist and blacklist branches\n\nlib/validators/email_validator.rb:4-11 contains the whitelist (4-7) and blacklist (8-11) branches moved out of the old User#email_validator. The new spec (spec/components/validators/email_validator_spec.rb) only covers the BlockedEmail.should_block? path (lines 9-21); neither the whitelist nor blacklist branch is exercised, so a regression there would go uncaught by this spec.\n\n**Fix:** Add contexts to email_validator_spec.rb covering: email outside the whitelist domain is rejected; email inside is accepted; email matching a blacklisted domain is rejected; email not matching is accepted.\n\n<!-- sukkal:fp=16771ddbe447 -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 1.2997787000000003,
+  "session_seconds": 225,
+  "wall_seconds": 225.5
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/5": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR5__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR5__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/assets/stylesheets/common/foundation/mixins.scss",
+    "line": 121,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Invalid vendor prefix `-ms-align-items` in align-items mixin\n\nThe IE10/IE11 vendor-prefixed property for `align-items` is `-ms-flex-align`, already emitted on line 120. The property `-ms-align-items` does not exist in any browser or spec and is silently ignored, so this declaration is a no-op.\n\n**Fix:** Remove line 121, since `-ms-flex-align` on line 120 already handles IE10/11 alignment.\n\n<!-- sukkal:fp=73ba32119861 -->"
+   }
+  ],
+  "findings": 1,
+  "cost_usd": 0.9834683,
+  "session_seconds": 128,
+  "wall_seconds": 129.2
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/6": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR6__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR6__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/serializers/user_serializer.rb",
+    "line": 43,
+    "body": "**\ud83d\udfe0 Major \u00b7 security** \u2014 website_name is not in untrusted_attributes, leaking derived website data to restricted viewers\n\n`website` is in untrusted_attributes (lines 105-111), so include_website? returns false when scope.restrict_user_fields?(object) is true (e.g. anonymous/TL0 viewing a profile with hiding enabled). website_name is derived directly from website (lines 137-151) but is NOT in untrusted_attributes, and its own guard include_website_name only checks website.present? (and never fires anyway, lacking the ? suffix). So a restricted viewer who cannot see `website` still receives `website_name`, which exposes the same website host/path.\n\n**Fix:** Add :website_name to the untrusted_attributes list (line 105) so include_website_name? inherits the restrict_user_fields? check.\n\n<!-- sukkal:fp=9d3ff903eb3a -->"
+   },
+   {
+    "path": "app/serializers/user_serializer.rb",
+    "line": 155,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 include_website_name guard is missing the ? suffix, so it never runs and website_name is always serialized\n\nActiveModel::Serializers calls the inclusion predicate `include_website_name?` (with the ? suffix). Every other guard in this file uses `?` (include_email? line 117, etc.), and the untrusted_attributes/staff_attributes/private_attributes helpers at lines 6-33 all generate `include_#{attr}?`. The author named this method `include_website_name` WITHOUT the `?`, so AMS never invokes it and the intended `website.present?` guard is dead code. Result: `website_name` is always serialized (as null when the user has no website) instead of being omitted when website is blank.\n\n**Fix:** Rename the method to `include_website_name?` so AMS recognizes it as the inclusion guard.\n\n<!-- sukkal:fp=60fed02a4516 -->"
+   },
+   {
+    "path": null,
+    "line": null,
+    "body": "Findings on lines outside this diff:\n\n- `spec/serializers/user_serializer_spec.rb:11` \u2014 **\ud83d\udfe1 Minor \u00b7 tests** \u2014 No test verifies website_name is excluded from restricted-user responses\n    website_name is a new serialized field derived from website (which IS in the tested untrusted list at line 11, exercised by the loop at line 14). website_name is not in this list, so nothing prevents a regression where it leaks to restricted viewers. Depends on the security finding being accepted.\n    **Fix:** Add :website_name to the untrusted_attributes let block at line 11.\n    <!-- sukkal:fp=1cef236f4d1c -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 1.5997424500000004,
+  "session_seconds": 320,
+  "wall_seconds": 320.6
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/4": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR4__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR4__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "db/migrate/20131223171005_create_top_topics.rb",
+    "line": 3,
+    "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 `force: true` added to already-shipped create_top_topics migration drops the table\n\nThis is an already-committed 2013 migration unrelated to the embedding feature. Adding `force: true` makes `create_table` issue `DROP TABLE IF EXISTS` before recreating it. On any environment where this migration is re-run (or run against a DB that already has the table), it silently destroys all existing `top_topics` data. Modifying a shipped migration this way also breaks Rails' migration-immutability convention.\n\n**Fix:** Remove `force: true` from this shipped migration.\n\n```suggestion\n    create_table :top_topics do |t|\n```\n\n<!-- sukkal:fp=3b9ee4da020b -->"
+   },
+   {
+    "path": "app/views/embed/best.html.erb",
+    "line": 6,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Invalid ERB `end if` crashes the embed view\n\nAn ERB block must close with `<% end %>`. `<%- end if %>` emits `end if` into the compiled template, a Ruby syntax error, so `best.html.erb` fails to compile and every request to GET /embed/best that finds a topic raises ActionView::Template::Error \u2014 the core path of this embedding feature never renders.\n\n**Fix:** Change `<%- end if %>` to `<% end %>`.\n\n```suggestion\n  <% end %>\n```\n\n<!-- sukkal:fp=e25ecacc70c5 -->"
+   }
+  ],
+  "findings": 2,
+  "cost_usd": 2.8871024500000004,
+  "session_seconds": 381,
+  "wall_seconds": 381.4
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/1": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR1__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR1__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/models/optimized_image.rb",
+    "line": 150,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Duplicate self.downsize definition silently overrides the four-argument version\n\nLines 145-147 define self.downsize(from, to, max_width, max_height, opts={}) and lines 149-151 define self.downsize(from, to, dimensions, opts={}). In Ruby the second definition overwrites the first, so downsize now only accepts the 3-argument (dimensions) form and the 4-argument version at line 145 is dead code. No in-repo 4-arg caller exists today (callers.txt lists none for downsize), so nothing breaks at runtime, but the leftover overridden method is confusing and any future or external 4-arg caller would misbehave (ArgumentError or height silently passed as opts).\n\n**Fix:** Remove the dead four-argument downsize definition and keep only the single intended method.\n\n<!-- sukkal:fp=3d742a764a71 -->"
+   },
+   {
+    "path": "app/controllers/uploads_controller.rb",
+    "line": 68,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Downsize loop ignores the return value \u2014 silent no-op when ImageMagick fails\n\nOptimizedImage.downsize -> optimize -> convert_with (optimized_image.rb:160-169) returns false if ImageMagick exits non-zero or raises. The loop at lines 66-68 ignores that: if ImageMagick is unavailable or the file is corrupt, tempfile.size never shrinks, all 5 attempts are burned on no-op shell-outs, and the still-oversized file is passed to Upload.create_for at line 72 (which must then reject it).\n\n**Fix:** Capture the return value of downsize and break out of the loop if it returns false.\n\n<!-- sukkal:fp=bfae8d4d0313 -->"
+   },
+   {
+    "path": "app/controllers/uploads_controller.rb",
+    "line": 70,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the new auto-downsize behavior\n\nThe PR adds a new downsize loop (lines 63-70) with no accompanying test changes (risk.tests_changed = false). None of the new branches are covered: image already within limit, image reduced after one or more passes, image that never shrinks (loop exhausts attempts), and the non-image / zero-size guards.\n\n**Fix:** Add controller/model specs covering the downsize loop and its edge cases.\n\n<!-- sukkal:fp=751024801c94 -->"
+   },
+   {
+    "path": "app/controllers/uploads_controller.rb",
+    "line": 70,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 Synchronous image downsizing runs up to 5 times in the request thread\n\nThe loop at lines 64-70 shells out to ImageMagick via OptimizedImage.downsize up to 5 times synchronously inside the controller action, before the response is sent (thumbnail generation is already deferred to a background job). For large images each pass can take seconds, stalling the request/worker thread on a hot upload path.\n\n**Fix:** Move the downsize step to a background job, or cap attempts and add a timeout.\n\n<!-- sukkal:fp=446e875fb72b -->"
+   },
+   {
+    "path": "app/assets/javascripts/discourse/lib/utilities.js",
+    "line": 182,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Client-side file-size gate hardcodes 10 MB instead of reading the site setting\n\nLine 182 previously read Discourse.SiteSettings['max_' + type + '_size_kb']; it now hardcodes 10 MB. This is a client-side validation gate only (the server-side downsize loop enforces the real limit), but the value is no longer tied to the admin setting and the error message at line 184 (post.errors.file_too_large) always shows 10240 KB regardless of the configured limit.\n\n**Fix:** Read the site setting instead of hardcoding, so the gate and message match the admin's configured limit.\n\n```suggestion\n    var maxSizeKB = Discourse.SiteSettings['max_' + type + '_size_kb'];\n```\n\n<!-- sukkal:fp=4c14bc440264 -->"
+   },
+   {
+    "path": "app/assets/javascripts/discourse/lib/utilities.js",
+    "line": 246,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 413 error handler hardcodes 10 MB in the message instead of the configured limit\n\nLine 246 previously read Discourse.SiteSettings.max_image_size_kb. The replacement hardcodes 10 MB, so the 'file too large' message shown on a 413 response always displays 10240 KB rather than the actual server limit. This is display-only and does not affect enforcement.\n\n**Fix:** Read Discourse.SiteSettings.max_image_size_kb so the displayed limit matches the server.\n\n```suggestion\n          var maxSizeKB = Discourse.SiteSettings.max_image_size_kb;\n```\n\n<!-- sukkal:fp=b4f6006abbf8 -->"
+   },
+   {
+    "path": "app/controllers/uploads_controller.rb",
+    "line": 55,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 API download cap hardcoded to 10 MB instead of reading the site setting\n\nThe API URL-download path (guarded by is_api?) previously capped at SiteSetting.max_image_size_kb.kilobytes and now uses a fixed 10.megabytes. Downloads are from authenticated API callers, so this is not an SSRF/security hole; the concern is that the ceiling is hardcoded rather than tied to the configurable setting, which can diverge from the admin's limit.\n\n**Fix:** Read the site setting for the cap, or use a clearly named constant if a larger pre-downsize ceiling is intended.\n\n```suggestion\n        tempfile = FileHelper.download(url, SiteSetting.max_image_size_kb.kilobytes, \"discourse-upload-#{type}\") rescue nil\n```\n\n<!-- sukkal:fp=d390bcc08143 -->"
+   },
+   {
+    "path": "app/controllers/uploads_controller.rb",
+    "line": 63,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR description is a placeholder ('Test 1')\n\nThe PR body is 'Test 1'. The change touches three files, hardcodes upload limits, adds a 5-attempt retry loop, and alters the downsize/optimize signatures \u2014 none of which is explained for reviewers.\n\n**Fix:** Replace the placeholder with a real description of the feature and its trade-offs.\n\n<!-- sukkal:fp=e9abb8343a52 -->"
+   }
+  ],
+  "findings": 8,
+  "cost_usd": 2.07317135,
+  "session_seconds": 407,
+  "wall_seconds": 408.2
+ },
+ "https://github.com/ai-code-review-evaluation/discourse-graphite/pull/2": {
+  "tool": "sukkal",
+  "repo_name": "discourse__discourse-graphite__claude-code__PR2__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/discourse__discourse-graphite__claude-code__PR2__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "app/controllers/topics_controller.rb",
+    "line": 107,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Nil crash in `unsubscribe` when user has no TopicUser record\n\n`TopicUser.find_by(user_id: current_user.id, topic_id: params[:topic_id])` on line 105 returns `nil` when the user has never interacted with the topic (no row exists). Line 107 then calls `tu.notification_level` with no nil guard, raising `NoMethodError: undefined method 'notification_level' for nil`. The action is reachable by GET from the email unsubscribe link, so any logged-in user who clicks it for a topic they never tracked crashes the action.\n\n**Fix:** Guard against nil before accessing `tu` (e.g. build a default TopicUser or handle nil explicitly) and decide the intended notification level for a user with no existing record.\n\n<!-- sukkal:fp=e0df96dc4a30 -->"
+   },
+   {
+    "path": "app/controllers/topics_controller.rb",
+    "line": 116,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No controller test for the new `unsubscribe` action\n\nThe `unsubscribe` action (topics_controller.rb:98-116) is new: it loads a TopicView, conditionally redirects on slug mismatch, reads and toggles a TopicUser notification level, then saves. The only added test (spec/components/email/message_builder_spec.rb:171) covers unsubscribe_url in the mailer. No spec exercises the controller action's happy path, the nil-TopicUser branch, or the slug-mismatch redirect.\n\n**Fix:** Add topics_controller_spec.rb coverage for the notification-level toggle, the nil TopicUser case, and the slug-mismatch redirect.\n\n<!-- sukkal:fp=1b50bd961a31 -->"
+   },
+   {
+    "path": "app/assets/javascripts/discourse/routes/topic-unsubscribe.js.es6",
+    "line": 9,
+    "body": "**\ud83d\udfe1 Minor \u00b7 performance** \u2014 Topic-unsubscribe route loads full PostStream just to show a simple page\n\nPostStream.loadTopicView fetches the full topic view payload (all posts and stream data) only to display the one-paragraph unsubscribe confirmation page, which needs little more than the topic title and notification state. This is more data than the page requires.\n\n**Fix:** Load only what the page needs (e.g. this.store.find('topic', params.id)) instead of the full topic view.\n\n<!-- sukkal:fp=efb938b58089 -->"
+   },
+   {
+    "path": "app/controllers/topics_controller.rb",
+    "line": 98,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 PR description is empty and gives no context for a multi-file feature\n\nThe PR body is literally 'Test 2' while the change spans 18 files adding a full per-topic email-unsubscribe flow (controller action, routes, Ember route/controller/view/template, i18n, mailer). Without a description a reviewer cannot tell the intended behavior, how to test it, or how to roll it back.\n\n**Fix:** Add a short summary covering the behavior, affected email types, how to test, and rollback notes.\n\n<!-- sukkal:fp=6908b206ad7c -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 2.46911845,
+  "session_seconds": 345,
+  "wall_seconds": 345.8
+ },
+ "https://github.com/calcom/cal.com/pull/22532": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR22532__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR22532__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/trpc/server/routers/viewer/calendars/deleteCache.handler.ts",
+    "line": 32,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New deleteCache mutation, cache-status query, and response enrichment have no tests\n\nThe PR adds a destructive, authorization-gated mutation (deleteCache), a new repository query (getCacheStatusByCredentialIds), and enriches the connectedCalendars response, with no test files changed. The authorization branch (credential owned by another user) is entirely untested, so a regression there would ship silently.\n\n**Fix:** Add unit tests for deleteCacheHandler (happy path + throws when credential not owned by user), getCacheStatusByCredentialIds mapping, and the connectedCalendars enrichment.\n\n<!-- sukkal:fp=15f67cd079e0 -->"
+   },
+   {
+    "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+    "line": 1024,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 updateManyByCredentialId called with an empty data object on every availability cache refresh\n\nThis runs on every availability-cache refresh (a hot path). SelectedCalendar has `updatedAt @updatedAt`, so Prisma issues an UPDATE SET updatedAt=now() for every SelectedCalendar row under the credential even though data is empty. Nothing in this feature reads SelectedCalendar.updatedAt: the frontend reads cacheUpdatedAt sourced from CalendarCache (connectedCalendars.handler.ts:35). The PR author's own notes say 'Consider if SelectedCalendar.updatedAt update should be removed' \u2014 the write appears pointless.\n\n**Fix:** Remove the call (the feature reads cache timestamps from CalendarCache, not SelectedCalendar), or pass a real payload if a write is genuinely intended.\n\n<!-- sukkal:fp=fa68460a7685 -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/calendars/deleteCache.handler.ts",
+    "line": 25,
+    "body": "**\ud83d\udfe1 Minor \u00b7 security** \u2014 deleteCache handler throws plain Error instead of TRPCError\n\ntRPC wraps non-TRPCError exceptions as INTERNAL_SERVER_ERROR (500). Sibling handlers use TRPCError (setDestinationCalendar.handler.ts imports it from @trpc/server). Access-denied/not-found should be a typed TRPCError (NOT_FOUND/UNAUTHORIZED) so the client gets a correct status. Ownership itself is correctly checked (findFirst with userId).\n\n**Fix:** Import TRPCError from @trpc/server and throw new TRPCError({ code: 'NOT_FOUND', message: 'Credential not found or access denied' }).\n\n<!-- sukkal:fp=dd9b07ea6c5a -->"
+   },
+   {
+    "path": "packages/features/apps/components/CredentialActionsDropdown.tsx",
+    "line": 89,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Cache timestamp formatted with hardcoded 'en-US' locale\n\nThe formatter hardcodes 'en-US'; cal.com is internationalized and useLocale is already used in this component (line 37). Non-English users will see this date in the wrong locale.\n\n**Fix:** Pass undefined to inherit the environment locale, or use the user's locale from useLocale.\n\n```suggestion\n                      timestamp: new Intl.DateTimeFormat(undefined, {\n```\n\n<!-- sukkal:fp=0a9cd6fd356e -->"
+   },
+   {
+    "path": "scripts/test-gcal-webhooks.sh",
+    "line": 1,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 Unrelated dev tooling (webhook test script + dev:cron change) bundled into a feature PR\n\nscripts/test-gcal-webhooks.sh (79 lines, a local Tunnelmole webhook-testing helper) and the apps/web/package.json dev:cron change (ts-node -> npx tsx) are unrelated to calendar cache status/delete. They enlarge and muddy the diff.\n\n**Fix:** Split the shell script and the dev:cron change into separate PRs/commits.\n\n<!-- sukkal:fp=91f2105b7794 -->"
+   }
+  ],
+  "findings": 5,
+  "cost_usd": 3.3622999499999993,
+  "session_seconds": 430,
+  "wall_seconds": 431.1
+ },
+ "https://github.com/calcom/cal.com/pull/8330": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR8330__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR8330__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/trpc/server/routers/viewer/slots.ts",
+    "line": 142,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Working-hours `end` time is computed from slot start, not slot end \u2014 end-of-window check never fires\n\nLine 141 computes `start` from `slotStartTime`; line 142 also computes `end` from `slotStartTime` instead of `slotEndTime`. Because `start === end`, the condition on line 143 (`start < workingHour.startTime || end > workingHour.endTime`) can only exclude a slot based on its start time, never on whether its end time overruns the working-hour window, so slots that end after working hours are not filtered out.\n\n**Fix:** Change `slotStartTime` to `slotEndTime`: `const end = slotEndTime.hour() * 60 + slotEndTime.minute();`\n\n```suggestion\n        const end = slotEndTime.hour() * 60 + slotEndTime.minute();\n```\n\n<!-- sukkal:fp=f7b526d11c31 -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/slots.ts",
+    "line": 114,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Date-override all-day check uses `===` on Dayjs objects \u2014 always false, never marks slot as blocked\n\nTwo separate `dayjs(...)` calls create two distinct Dayjs wrapper objects; `===` compares object references, not timestamps, so it is always `false`. The intent is to detect an all-day block (start equals end); because the check always fails, this branch never returns true.\n\n**Fix:** Replace `===` with `.isSame()`.\n\n```suggestion\n          if (dayjs(date.start).add(utcOffset, \"minutes\").isSame(dayjs(date.end).add(utcOffset, \"minutes\"))) {\n```\n\n<!-- sukkal:fp=c20c88d3e81a -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/slots.ts",
+    "line": 151,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test covers the working-hours boundary check added in `checkIfIsAvailable`\n\nThe PR adds a new branch (lines 137-151) filtering slots outside working hours. The only new test (getSchedule.test.ts 788-804) covers date-override timezone translation, not working-hours filtering. No test passes workingHours to checkIfIsAvailable, so the copy-paste bug at line 142 goes undetected.\n\n**Fix:** Add a unit test for checkIfIsAvailable that supplies workingHours and asserts a slot ending after the window is rejected while one fully within it is accepted.\n\n<!-- sukkal:fp=e83922687eec -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 1.4863485499999998,
+  "session_seconds": 223,
+  "wall_seconds": 223.8
+ },
+ "https://github.com/calcom/cal.com/pull/14943": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR14943__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR14943__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+    "line": 197,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests added for the new retry/delete logic\n\nThe PR introduces a new retry mechanism (incrementing retryCount on failure, deleting reminders after 2 failures) but adds no tests. context.json confirms tests_changed:false and there are no test files in the diff. Nothing verifies that retryCount increments on a failed send, that a reminder is deleted after two failures, or that a successful send does not increment the counter.\n\n**Fix:** Add unit/integration tests mocking the SMS provider to simulate failure and verify retryCount increments and that the reminder is deleted after two failures.\n\n<!-- sukkal:fp=f6e4aed6665a -->"
+   },
+   {
+    "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+    "line": 197,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 else-branch retryCount update can be double-incremented by the catch\n\nThe else-branch update at lines 179-186 is inside the same try block whose catch is at line 189. If prisma.workflowReminder.update in the else branch throws, the catch at 190-197 runs another prisma.workflowReminder.update that also increments retryCount, so a single logical failure could bump retryCount twice and delete a reminder a run earlier than intended. Narrow edge case (requires the else-branch update to throw but the catch update to succeed).\n\n**Fix:** Move the else-branch update outside the try/catch, or wrap only the SMS send call in its own try/catch so DB-update errors don't trigger the outer catch.\n\n<!-- sukkal:fp=54a2c1d1f29b -->"
+   },
+   {
+    "path": "packages/features/ee/workflows/api/scheduleSMSReminders.ts",
+    "line": 42,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 deleteMany OR clause deletes reminders with retryCount > 1 regardless of method\n\nThe OR condition at lines 38-42 deletes any WorkflowReminder where retryCount > 1 without filtering by method: WorkflowMethods.SMS. The first OR branch correctly scopes to SMS. Only SMS increments retryCount today, so it is harmless now, but if another method (e.g. email) ever gains a retryCount this SMS cron would silently delete its reminders.\n\n**Fix:** Add method: WorkflowMethods.SMS to the retryCount branch.\n\n```suggestion\n        {\n          method: WorkflowMethods.SMS,\n          retryCount: {\n            gt: 1,\n          },\n        },\n```\n\n<!-- sukkal:fp=07dbe306b667 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 1.4409892499999999,
+  "session_seconds": 260,
+  "wall_seconds": 260.6
+ },
+ "https://github.com/calcom/cal.com/pull/22345": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR22345__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR22345__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/lib/server/service/insightsBooking.ts",
+    "line": 81,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Public findMany method removed and replaced with getBaseConditions; callers not updated in this PR\n\nThis PR deletes InsightsBookingService.findMany(findManyArgs) (which executed the query and returned bookings) and replaces it with getBaseConditions(), which only returns a Prisma.Sql WHERE fragment; callers must now run $queryRaw themselves. The PR changes only the service and its test, with no call-site updates. Any production caller of InsightsBookingService.findMany() would fail to compile / throw at runtime. Callers could not be confirmed because the repo is over 200MB (impact note lists findMany as not traced).\n\n**Fix:** Confirm no callers use findMany, or update them to call getBaseConditions + $queryRaw in this PR.\n\n<!-- sukkal:fp=0f0ddd5838e4 -->"
+   },
+   {
+    "path": "packages/lib/server/service/__tests__/insightsBooking.integration-test.ts",
+    "line": 435,
+    "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Caching describe block deleted; caching logic in service remains untested\n\nThe diff removes the entire 'Caching' describe block (old lines 479-541) with two tests covering cachedAuthConditions/cachedFilterConditions reuse. The service still has cachedAuthConditions/cachedFilterConditions fields (lines 49-50) and the if-undefined cache guards (lines 84-95). No replacement test was added. The old tests used plain-object .toEqual and would not compile against Prisma.Sql, so they were dropped rather than updated.\n\n**Fix:** Re-add two caching tests adapted to Prisma.Sql (e.g. assert conditions2 === conditions1 / same object reference).\n\n<!-- sukkal:fp=1d63c4d98e4f -->"
+   },
+   {
+    "path": "packages/lib/server/service/insightsBooking.ts",
+    "line": 122,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Identical reduce-to-join pattern duplicated three times\n\nThe same reduce pattern (if index===0 return condition; otherwise Prisma.sql`(${acc}) AND/OR (${condition})`) appears at lines 119-122 (AND), 171-174 (OR) and 204-207 (OR). A small joinSql(parts, operator) helper would remove the duplication.\n\n**Fix:** Extract a joinSql(parts, operator) helper.\n\n<!-- sukkal:fp=da2ff9796589 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.8885191999999997,
+  "session_seconds": 531,
+  "wall_seconds": 531.8
+ },
+ "https://github.com/calcom/cal.com/pull/11059": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR11059__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR11059__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+    "line": 97,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 parseRefreshTokenResponse return value stored directly as credential key in Google Calendar\n\nparseRefreshTokenResponse returns the Zod SafeParseReturnType object `{ success, data }` (return at parseRefreshTokenResponse.ts:29), not the parsed data. Here it is assigned to `key` and written to the DB on the next lines (`data: { key }`). The removed line called `googleCredentialSchema.parse(googleCredentials)`, which returns the parsed data itself. Other callers (salesforce, office365) correctly read `.data`/`.success`. After this change the stored credential key becomes `{ success: true, data: {...} }` instead of the token object, breaking Google Calendar auth for that credential.\n\n**Fix:** Check success, then store `.data`: `const parsed = parseRefreshTokenResponse(googleCredentials, googleCredentialSchema); const key = parsed.data;`\n\n<!-- sukkal:fp=7e57c1d1e6d3 -->"
+   },
+   {
+    "path": "packages/app-store/zoho-bigin/lib/CalendarService.ts",
+    "line": 93,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 credentialId (credential row PK) passed as userId to refreshOAuthTokens in zoho-bigin\n\nrefreshOAuthTokens signature is `(refreshFunction, appSlug, userId: number | null)`; the third arg is sent to the external sync endpoint as `calcomUserId: userId.toString()`. In zoho-bigin, `credentialId` is `credential.id` (the credential row PK), not the user id. All other callers pass `credential.userId`. The self-hoster's sync endpoint receives the wrong identifier. Note `credential` is not in scope inside refreshAccessToken, so the user id must be threaded through getToken/refreshAccessToken.\n\n**Fix:** Thread `credential.userId` through refreshAccessToken and pass it as the third arg to refreshOAuthTokens instead of credentialId.\n\n<!-- sukkal:fp=cc4e7727947e -->"
+   },
+   {
+    "path": "apps/web/pages/api/webhook/app-credential.ts",
+    "line": 17,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for new credential-sync webhook, parseRefreshTokenResponse, or refreshOAuthTokens\n\nThe new security-sensitive webhook endpoint (DB upsert of decrypted OAuth credentials) plus parseRefreshTokenResponse and refreshOAuthTokens have no test coverage (no test files in the diff; context tests_changed=false; the PR author states no tests were added). The handler has multiple branches (403 disabled, 403 bad secret, 404 user/app, create vs update) that go untested.\n\n**Fix:** Add handler tests for the 403/404/200 paths and unit tests for parseRefreshTokenResponse (missing-refresh-token path) and refreshOAuthTokens (both branches).\n\n<!-- sukkal:fp=c721645c8717 -->"
+   },
+   {
+    "path": "packages/app-store/_utils/oauth/parseRefreshTokenResponse.ts",
+    "line": 27,
+    "body": "**\ud83d\udfe0 Major \u00b7 ai-code** \u2014 Missing refresh_token replaced with the literal string \"refresh_token\"\n\nWhen the refreshed response has no refresh_token, it is set to the literal string \"refresh_token\" and returned, then persisted by callers that store `.data`. On the next refresh the literal string is sent as the actual refresh token, causing silent auth failures. (Salesforce re-overrides refresh_token with the original, so it is unaffected; other callers are not.)\n\n**Fix:** Don't invent a placeholder: throw if a refresh_token is required, or omit the fallback and have callers preserve the previously stored refresh_token when none is returned.\n\n<!-- sukkal:fp=0485c67c07fa -->"
+   },
+   {
+    "path": "packages/app-store/_utils/oauth/parseRefreshTokenResponse.ts",
+    "line": 11,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 minimumTokenResponseSchema computed keys collapse to one static key\n\n`z.string().toString()` evaluates z.string() to a ZodString instance whose toString() yields a constant string, so both computed keys resolve to the same static key and the second overwrites the first. The intended 'any numeric field is the expiry' / 'allow other properties' behavior is never enforced; the schema effectively only requires access_token plus one dead key.\n\n**Fix:** Use `z.object({ access_token: z.string() }).passthrough()` (and add explicit expiry fields if you need them).\n\n<!-- sukkal:fp=56db482542f0 -->"
+   },
+   {
+    "path": "apps/web/pages/api/webhook/app-credential.ts",
+    "line": 58,
+    "body": "**\ud83d\udfe1 Minor \u00b7 security** \u2014 Webhook secret compared with non-constant-time `!==`\n\nThe webhook secret is compared with `!==`, which short-circuits and is not constant-time. This endpoint writes OAuth credentials for any userId, so the secret is sensitive. Remote timing attacks are hard to exploit, but constant-time comparison is cheap hardening here.\n\n**Fix:** After a length/defined check, compare with crypto.timingSafeEqual on Buffers.\n\n<!-- sukkal:fp=43ecf5a5d2a9 -->"
+   },
+   {
+    "path": "apps/web/pages/api/webhook/app-credential.ts",
+    "line": 1,
+    "body": "**\ud83d\udfe1 Minor \u00b7 pr-hygiene** \u2014 Mechanical _utils/oauth file-move refactor mixed with the credential-sync feature\n\nThe PR combines a pure move of _utils OAuth files (15+ import-path updates across integrations) with the credential-sync feature (new endpoint, 2 new utils, behavior changes in 8 integrations) over 40 files, making the substantive change hard to isolate in review.\n\n**Fix:** Consider landing the file-move/import refactor as a separate PR from the feature.\n\n<!-- sukkal:fp=c7f95b1c7042 -->"
+   }
+  ],
+  "findings": 7,
+  "cost_usd": 3.095602549999999,
+  "session_seconds": 391,
+  "wall_seconds": 391.8
+ },
+ "https://github.com/calcom/cal.com/pull/7232": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR7232__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR7232__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+    "line": 492,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Reminder cancellation is fire-and-forget; cancelled=true may never be written before the handler returns\n\ndeleteScheduledEmailReminder and deleteScheduledSMSReminder are called without await inside a forEach (lines 487-491 at PR head). The subsequent await Promise.all(prismaPromises.concat(apiDeletes)) at line 497 no longer includes these reminder writes \u2014 the old remindersToDelete array and its await were removed by this PR. For the EMAIL non-immediateDelete path, deleteScheduledEmailReminder does prisma.workflowReminder.update({cancelled:true}), but that update is never awaited, so in a serverless handler it may not commit. If cancelled=true is never written, the cron (which queries WHERE cancelled=true) will never find the row, and the reminder email will be sent for the cancelled booking \u2014 the exact bug this PR is meant to fix. The same fire-and-forget applies to bookings.tsx:490 and workflows.tsx:376/497/521/576.\n\n**Fix:** Collect the promises returned by deleteScheduledEmailReminder / deleteScheduledSMSReminder into an array and await Promise.all over them before the handler returns, e.g. replace the forEach with a map and push the returned promises into prismaPromises.\n\n<!-- sukkal:fp=7eb02c4e5f08 -->"
+   },
+   {
+    "path": "packages/features/ee/workflows/api/scheduleEmailReminders.ts",
+    "line": 77,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 One SendGrid cancel failure aborts the whole cancelled-reminder batch in the cron\n\nThe for-loop over remindersToCancel (lines 56-73) and the final Promise.all (line 74) share one try/catch (lines 53-77). If client.request at line 57 throws for any reminder, control jumps to the catch: workflowRemindersToDelete already has successfully-staged deletes that never run, and all subsequent reminders in the loop are never processed. Those earlier rows remain with cancelled=true and are retried on the next cron run, but reminders that follow the failing one in the current batch are skipped entirely for this run. If the failing batch_id persistently errors, later reminders in every run are blocked and their emails will be sent.\n\n**Fix:** Wrap each reminder's SendGrid cancel and its delete-push in its own try/catch so that one failure does not abort the rest of the batch, and ensure the DB delete of successfully-cancelled rows always runs.\n\n<!-- sukkal:fp=6058fdea8a15 -->"
+   },
+   {
+    "path": "packages/features/ee/workflows/api/scheduleEmailReminders.ts",
+    "line": 51,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New reminder-cancellation flow has no test coverage\n\ncontext.json confirms no test files were modified. The new cancelled field, the deferred-cancel cron block (lines 43-77), the immediateDelete branch in emailReminderManager.ts, and the updated two-argument signatures of deleteScheduledEmailReminder / deleteScheduledSMSReminder have no automated tests. A regression in the cron window, the cancelled=true flag path, or the immediateDelete branch would be undetected.\n\n**Fix:** Add tests for: deleteScheduledEmailReminder with immediateDelete=true, with immediateDelete=false, and with null referenceId; deleteScheduledSMSReminder with null referenceId; and the cron block cancelling only rows where cancelled=true and scheduledDate is within the next hour.\n\n<!-- sukkal:fp=ce3eb150ef6e -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 2.798047000000001,
+  "session_seconds": 493,
+  "wall_seconds": 493.4
+ },
+ "https://github.com/calcom/cal.com/pull/14740": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR14740__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR14740__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+    "line": 48,
+    "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Permission logic uses && instead of ||: isTeamAdminOrOwner denies plain team admins and plain owners\n\nLines 46-48 combine isTeamAdmin and isTeamOwner with && (AND), so this path is true only for a user who is both admin AND owner at once; the name isTeamAdminOrOwner shows OR was intended. A plain team admin and a plain owner are both wrongly denied, and team access then falls entirely to isOrganizer || isAttendee (line 54). The teamId ?? 0 fallback also runs the admin/owner queries against team 0 for non-team bookings.\n\n**Fix:** Change && to || between the two awaited checks.\n\n```suggestion\n  const isTeamAdminOrOwner =\n    (await isTeamAdmin(user.id, booking.eventType?.teamId ?? 0)) ||\n    (await isTeamOwner(user.id, booking.eventType?.teamId ?? 0));\n```\n\n<!-- sukkal:fp=dbe9ab21c3be -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+    "line": 168,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 sendAddGuestsEmails receives raw guests instead of uniqueGuests, so a re-submitted existing attendee gets a wrong email template\n\nLines 74-78 compute uniqueGuests by filtering out emails already in booking.attendees, and only uniqueGuests are inserted (lines 100-103). But line 168 passes the original guests input. In sendAddGuestsEmails (email-manager.ts:540-545), newGuests.includes(attendee.email) branches between AttendeeScheduledEmail (brand-new guest) and AttendeeAddGuestsEmail (existing attendee). An email filtered out of uniqueGuests but still present in guests makes a pre-existing attendee wrongly receive a new-booking confirmation.\n\n**Fix:** Pass uniqueGuests instead of guests to sendAddGuestsEmails.\n\n```suggestion\n    await sendAddGuestsEmails(evt, uniqueGuests);\n```\n\n<!-- sukkal:fp=6d14a615012f -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+    "line": 22,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the new addGuests handler (authorization, dedup, email dispatch)\n\ncontext.json reports tests_changed:false across all 15 files. The handler has non-trivial authorization (organizer/attendee/team admin+owner), blacklist filtering, dedup against existing attendees, calendar update and conditional email dispatch, none covered. A team-admin authorization test would catch the && vs || bug (finding 1).\n\n**Fix:** Add tests: organizer/admin can add, unrelated user forbidden, blacklisted/duplicate emails rejected.\n\n<!-- sukkal:fp=1057c18a8d32 -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/bookings/addGuests.handler.ts",
+    "line": 68,
+    "body": "**\ud83d\udfe1 Minor \u00b7 performance** \u2014 Redundant second DB query for organizer when booking.user is already loaded\n\nThe first query (lines 26-42) already includes user: { include: { destinationCalendar: true, credentials: true } }, which loads the booking's user row with all scalar fields (name, email, timeZone, locale) since no select narrows it. Lines 58-68 issue a second prisma.user.findFirstOrThrow for the same user to read those same fields, adding a second sequential round-trip.\n\n**Fix:** Derive organizer from booking.user (with a null guard) and drop the second query.\n\n<!-- sukkal:fp=f8ea8d31b799 -->"
+   },
+   {
+    "path": "apps/web/components/dialog/AddGuestsDialog.tsx",
+    "line": 29,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 ZAddGuestsInputSchema defined inside the component body \u2014 recreated on every render\n\nLines 26-29 construct a new Zod schema on every render of AddGuestsDialog (component body starts line 24). The schema is constant, so it should be a module-level constant.\n\n**Fix:** Move ZAddGuestsInputSchema to module scope.\n\n<!-- sukkal:fp=7845ea4fce89 -->"
+   },
+   {
+    "path": "packages/ui/form/MultiEmail.tsx",
+    "line": 46,
+    "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Hardcoded English 'Remove email' Tooltip \u2014 not using the translation function\n\nThe file imports useLocale and uses t() elsewhere (e.g. t('add_another') at line 69), but the tooltip label at line 46 is a bare literal that always renders in English.\n\n**Fix:** Use t() with an appropriate translation key.\n\n<!-- sukkal:fp=5917bad3ff6a -->"
+   }
+  ],
+  "findings": 6,
+  "cost_usd": 2.2993711000000006,
+  "session_seconds": 301,
+  "wall_seconds": 302.0
+ },
+ "https://github.com/calcom/cal.com/pull/10600": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR10600__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR10600__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "apps/web/playwright/login.2fa.e2e.ts",
+    "line": 12,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Core backup-code login and disable flows have no test\n\nThe PR's main new behavior is verifying a backup code to log in (packages/features/auth/lib/next-auth-options.ts:131-156) and to disable 2FA (apps/web/pages/api/auth/two-factor/totp/disable.ts:48-64), including single-use consumption (backupCodes[index] = null). The only added e2e coverage exercises the setup screen's download/copy/close buttons; no test submits a backup code to authenticate or disable, and the author's own TODO here and PR description confirm this gap. A regression in the verification or single-use logic would pass CI.\n\n**Fix:** Add an e2e or integration test that enables 2FA, then logs in with a generated backup code (and a wrong one), asserting success/failure and that the used code is consumed. Add a test for disabling 2FA with a backup code.\n\n<!-- sukkal:fp=a98dcb6fb30d -->"
+   },
+   {
+    "path": "apps/web/pages/api/auth/two-factor/totp/disable.ts",
+    "line": 64,
+    "body": "**\ud83d\udfe1 Minor \u00b7 ai-code** \u2014 Backup-code verification logic duplicated between disable endpoint and login authorize\n\nThe same backup-code check (guard on CALENDSO_ENCRYPTION_KEY, guard on user.backupCodes, symmetricDecrypt + JSON.parse, then backupCodes.indexOf(code.replaceAll(\"-\", \"\")) and the IncorrectBackupCode/MissingBackupCodes errors) is copy-pasted in packages/features/auth/lib/next-auth-options.ts:131-156. Two copies will drift: e.g. login nulls the single used code and re-encrypts, while disable relies on wiping all codes later, so any future change to the matching/decoding rule must be made in both places or behavior diverges.\n\n**Fix:** Extract the decrypt-and-match logic into a shared helper in @calcom/lib (e.g. verifyBackupCode(encrypted, submitted) returning the index) and call it from both the disable endpoint and the next-auth authorize callback.\n\n<!-- sukkal:fp=0811109b6a5a -->"
+   },
+   {
+    "path": "apps/web/components/settings/EnableTwoFactorModal.tsx",
+    "line": 75,
+    "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 resetState leaves stale backup codes and never revokes the blob URL\n\nresetState() runs on close/cancel/enable (lines 227, 268) but does not clear backupCodes (line 64) or revoke/clear backupCodesUrl (line 65). The generated codes remain in component state after the dialog closes, and the object URL created at line 99 is only revoked on the next setup (line 98 guard), so a code set stays reachable in memory and the plaintext codes linger in state longer than needed.\n\n**Fix:** In resetState, also reset the backup-code state: clear backupCodes, and revoke then clear backupCodesUrl.\n\n```suggestion\n  const resetState = () => {\n    setPassword(\"\");\n    setErrorMessage(null);\n    setStep(SetupStep.ConfirmPassword);\n    setBackupCodes([]);\n    if (backupCodesUrl) URL.revokeObjectURL(backupCodesUrl);\n    setBackupCodesUrl(\"\");\n  };\n```\n\n<!-- sukkal:fp=67b36f125af6 -->"
+   }
+  ],
+  "findings": 3,
+  "cost_usd": 3.0670545000000002,
+  "session_seconds": 278,
+  "wall_seconds": 278.4
+ },
+ "https://github.com/calcom/cal.com/pull/10967": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR10967__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR10967__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/app-store/googlecalendar/lib/CalendarService.ts",
+    "line": 256,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 updateEvent/deleteEvent else branch searches for the falsy externalCalendarId it just tested, always returning undefined\n\nThe ternary `externalCalendarId ? externalCalendarId : ...` reaches the else branch only when `externalCalendarId` is falsy. The predicate `cal.externalId === externalCalendarId` then compares each calendar's externalId against that falsy value and returns undefined, so `selectedCalendar` is undefined and `calendarId` falls back to 'primary'. Before this PR the branch returned `event.destinationCalendar?.externalId`. The same pattern is repeated for deleteEvent at line 317.\n\n**Fix:** Use the first destination calendar's externalId instead of searching for the falsy value. Apply the same fix at line 317.\n\n```suggestion\n        : event.destinationCalendar?.[0]?.externalId;\n```\n\n<!-- sukkal:fp=d35e97e59351 -->"
+   },
+   {
+    "path": "packages/core/EventManager.ts",
+    "line": 119,
+    "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 mainHostDestinationCalendar.integration accessed without null guard, throws when destinationCalendar is empty\n\nLine 118: `const [mainHostDestinationCalendar] = evt.destinationCalendar ?? [];`. When destinationCalendar is null/undefined/empty, mainHostDestinationCalendar is undefined, so `.integration` on line 119 throws TypeError. The pre-PR code `evt.destinationCalendar?.integration` handled this. This is reached on every create when location is a Meet link but no calendar is set.\n\n**Fix:** Add optional chaining on the property access.\n\n```suggestion\n    if (evt.location === MeetLocationType && mainHostDestinationCalendar?.integration !== \"google_calendar\") {\n```\n\n<!-- sukkal:fp=1bc9507a38dd -->"
+   },
+   {
+    "path": "packages/features/bookings/lib/handleNewBooking.ts",
+    "line": 1067,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Team destination calendars silently dropped: destinationCalendar initialized to null, so the later optional-chained push is a no-op\n\nWhen neither eventType.destinationCalendar nor organizerUser.destinationCalendar is set, evt.destinationCalendar is null (not []). Line 1078 then calls `evt.destinationCalendar?.push(...teamDestinationCalendars)`, and optional chaining silently does nothing on null. For a COLLECTIVE event where the organizer has no calendar, every team member's destination calendar is lost.\n\n**Fix:** Initialize to [] instead of null so the subsequent push succeeds.\n\n```suggestion\n      : [],\n```\n\n<!-- sukkal:fp=633d863b25cf -->"
+   },
+   {
+    "path": "packages/features/bookings/lib/handleNewBooking.ts",
+    "line": 755,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 loadUsers can return undefined (eventType.users), crashing users.some on the next line\n\nWhen eventTypeId is set and hosts map to an empty array, users.length is 0, so loadUsers returns eventType.users, which can be undefined. The result is assigned to `users` (line 768) and `users.some(...)` runs immediately at line 770, throwing TypeError on undefined. The pre-PR code ended with `|| []`.\n\n**Fix:** Fall back to an empty array.\n\n```suggestion\n        return users.length ? users : (eventType.users ?? []);\n```\n\n<!-- sukkal:fp=e36eb15d6cfb -->"
+   },
+   {
+    "path": "packages/core/EventManager.ts",
+    "line": 338,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the new multi-destination-calendar logic\n\nThe only test change is a single snapshot value (null -> []) in webhook.e2e.ts. The new behavior \u2014 iterating multiple destination calendars, the DB credential fallback, multi-reference update/delete, and COLLECTIVE team-calendar aggregation \u2014 has no automated coverage, and the PR author states no tests were added.\n\n**Fix:** Add tests for COLLECTIVE multi-host create/reschedule/cancel and the DB credential fallback path.\n\n<!-- sukkal:fp=9da53500875d -->"
+   },
+   {
+    "path": "packages/core/EventManager.ts",
+    "line": 367,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 N+1 queries: credential fetched per destination calendar inside the loop (EventManager)\n\nIn createAllCalendarEvents (around EventManager.ts:338-382) prisma.credential.findUnique runs inside the for..of over event.destinationCalendar, and the same pattern appears in updateCalendarAttendees (~517-540). For a collective event with N hosts whose credentials are not cached in this.calendarCredentials, this fires N sequential DB queries on the booking path. Only triggers on the fallback path.\n\n**Fix:** Collect the missing credential ids before the loop and fetch them with a single findMany.\n\n<!-- sukkal:fp=faa5a3cac2ee -->"
+   },
+   {
+    "path": "packages/features/bookings/lib/handleCancelBooking.ts",
+    "line": 440,
+    "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 N+1 queries: credential fetched per calendar reference inside the loop (handleCancelBooking)\n\nIn handleCancelBooking.ts (~422-482) prisma.credential.findUnique runs inside the for..of over bookingCalendarReference. For a booking with multiple calendar references whose credentials are not in user.credentials, this fires one query per reference. Only triggers on the fallback path.\n\n**Fix:** Collect the credentialIds before the loop and fetch them with a single findMany.\n\n<!-- sukkal:fp=cec5878ed796 -->"
+   },
+   {
+    "path": "packages/core/EventManager.ts",
+    "line": 367,
+    "body": "**\ud83d\udfe0 Major \u00b7 ai-code** \u2014 Credential-from-DB fetching logic duplicated in three places\n\nThe same prisma.credential.findUnique + CredentialWithAppName assembly block is copy-pasted at EventManager.ts:344-367, EventManager.ts:517-540, and handleCancelBooking.ts:433-440 (the last omits the app include). This should be a single shared helper.\n\n**Fix:** Extract a shared getCredentialWithAppName(id) helper and reuse it in all three places.\n\n<!-- sukkal:fp=c9393cefa556 -->"
+   }
+  ],
+  "findings": 8,
+  "cost_usd": 3.0575564500000003,
+  "session_seconds": 368,
+  "wall_seconds": 368.7
+ },
+ "https://github.com/calcom/cal.com/pull/8087": {
+  "tool": "sukkal",
+  "repo_name": "cal_dot_com__cal.com__claude-code__PR8087__20260310",
+  "pr_url": "https://github.com/code-review-benchmark/cal_dot_com__cal.com__claude-code__PR8087__20260310/pull/1",
+  "review_comments": [
+   {
+    "path": "packages/app-store/vital/lib/reschedule.ts",
+    "line": 125,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 PR converts forEach callback to async, deferring (and un-catching) calendar deletions\n\nThis PR added `async` to the forEach callback and changed line 128 to `await getCalendar(...)`. forEach does not await the callback, so `calendar?.deleteEvent(...)` at line 129 is now initiated inside a microtask instead of synchronously as before. The function only awaits sendRequestRescheduleEmail (line 143) afterward, which does not guarantee all deletions complete, and the try/catch at lines 135-139 no longer catches errors thrown inside the async callback.\n\n**Fix:** Use a for...of loop with await inside the try block (as done in handleCancelBooking.ts:480-483), or await Promise.all over the mapped promises.\n\n<!-- sukkal:fp=b8898dc80533 -->"
+   },
+   {
+    "path": "packages/app-store/wipemycalother/lib/reschedule.ts",
+    "line": 125,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 PR converts forEach callback to async, deferring (and un-catching) calendar deletions\n\nIdentical to vital/reschedule.ts:125 \u2014 this PR added `async` and `await getCalendar` (line 128). forEach does not await, so deleteEvent (line 129) is now initiated in a microtask the function never waits for, and the try/catch at lines 135-139 no longer catches errors from the async callback.\n\n**Fix:** Use a for...of loop with await inside the try block, or await Promise.all over the mapped promises.\n\n<!-- sukkal:fp=8de4e3998449 -->"
+   },
+   {
+    "path": "packages/trpc/server/routers/viewer/bookings.tsx",
+    "line": 553,
+    "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 PR converts forEach callback to async, deferring unawaited calendar deletions\n\nThis PR added `async` to the forEach callback and `await getCalendar(...)` at line 556. forEach ignores the returned promise, so deleteEvent (lines 558-562) is now initiated in a microtask the request handler never waits for (it proceeds to sendRequestRescheduleEmail afterward). Before the PR getCalendar was synchronous, so the deletion was at least initiated during the loop.\n\n**Fix:** Use a for...of loop with await, or await Promise.all over the mapped promises before continuing.\n\n<!-- sukkal:fp=f849d457fba2 -->"
+   },
+   {
+    "path": "packages/app-store/_utils/getCalendar.ts",
+    "line": 9,
+    "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for the sync-to-async refactor of getCalendar and getVideoAdapters\n\nThis PR changes getCalendar and getVideoAdapters from synchronous to async and touches 12 files across booking, cancellation and payment flows, but no test files are modified (tests_changed:false). The async conversion changes the timing of calendar deletions (see the forEach findings), exactly the kind of behavior that needs a test.\n\n**Fix:** Add a test that mocks appStore as a Promise-returning store and verifies calendar/video deletions are awaited and complete through the reschedule and cancel flows.\n\n<!-- sukkal:fp=da5733c3460c -->"
+   }
+  ],
+  "findings": 4,
+  "cost_usd": 1.7930622999999999,
+  "session_seconds": 335,
+  "wall_seconds": 336.0
+ }
+}

@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Benchmarks** ([docs/benchmarks.md](docs/benchmarks.md)): Sukkal on the independent Martian Code
+  Review Bench (50 real PRs), and side by side with Anthropic's `code-review` plugin on 20 sandbox
+  PRs, both scored by Martian's judge. Every result is published, wins and losses; the harness is in
+  `tests/bench/`.
+
+### Fixed
+- **GitHub calls retry** when the connection is refused or drops (up to 5 times, with backoff). A
+  refused connection is always safe to retry; a 502/503/504 or a dropped connection is retried only
+  for reads, so nothing is ever posted twice. The code-search download retries the same way.
+
 ## [0.3.0-rc.3] - 2026-12-06
 
 ### Added

@@ -1,0 +1,658 @@
+{
+  "https://github.com/1Zain/sukkal-playground/pull/6": {
+    "sukkal": [
+      {
+        "text": "Inverted authorization condition lets any authenticated user cancel any order - the guard returns 404 only when user is NOT owner AND IS admin, allowing non-owner non-admins to cancel any order while blocking admins from cancelling other users' orders",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Pagination off-by-one error skips first page of orders - formula changed from (page - 1) * PAGE_SIZE to page * PAGE_SIZE, causing first request with page=1 to return offset PAGE_SIZE (second page) instead of first page",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Missing test for authorization rejection path - no test asserting non-owner non-admin receives 404, which would have caught the access-control bug",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Broken authorization in cancel_order: condition `order.user_id != user.id and user.is_admin` is inverted, allowing any authenticated user to cancel any other user's order (IDOR/auth bypass) while incorrectly blocking admins from cancelling others' orders - should be `order.user_id != user.id and not user.is_admin`",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Pagination off-by-one in list_orders: using `page * PAGE_SIZE` instead of `(page - 1) * PAGE_SIZE` causes page 1 to start at offset PAGE_SIZE instead of 0, skipping the first page of orders entirely",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/7": {
+    "sukkal": [
+      {
+        "text": "cancelOrder does not await fetch \u2014 network and HTTP errors are silently ignored, causing the UI to remove the order even when cancellation fails",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Frontend calls POST /api/orders/<id>/cancel but no such backend route exists in api/orders.py \u2014 the cancel button cannot work",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "No test covers the cancel button or cancelOrder \u2014 OrderList.test.tsx only asserts an i18n string, missing tests for button click, error handling, and state updates",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "onCancel uses a stale closure over orders instead of a functional updater \u2014 if two cancellations happen before a re-render, the second uses a stale snapshot and can restore a previously removed order",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "cancelOrder function in web/src/api.ts doesn't await the fetch call and never checks res.ok, causing the UI to remove the order from the list immediately even when the cancel request fails (403/404/409/500/network error), resulting in a misleading success state on a money-sensitive flow",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/8": {
+    "sukkal": [
+      {
+        "text": "SQL injection vulnerability via f-string in search_by_email - email value is interpolated directly into SQL string instead of using parameterized query",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Missing email query param causes unhandled KeyError and 500 error - request.args[\"email\"] should use request.args.get(\"email\") with 400 response when missing",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New find_user route has no test coverage - needs tests for successful lookup, missing email param (400), and no matching user (empty list)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "SQL injection vulnerability in db/repo.py: search_by_email function uses f-string interpolation to build SQL query with user-supplied email parameter instead of using parameterized queries (%s)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New route find_user in api/users.py has no corresponding test in tests/ directory, violating CLAUDE.md requirement that new API routes need tests",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/9": {
+    "sukkal": [
+      {
+        "text": "Live API key with sk_live_ prefix is hardcoded in source code, exposing it to anyone with repository access",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "sales_report route is missing authentication decorator (@require_user or @require_admin), allowing unauthenticated access to order data",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "request.args[\"day\"] raises unhandled KeyError (500) when query parameter is absent instead of returning 400",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "requests.post call lacks exception handling for Timeout and RequestException, causing 500 errors when analytics service is unavailable",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New sales_report API route has no corresponding test file in tests/",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Missing permission check on sales_report(request) in api/reports.py - no @require_user/@require_admin decorator, leaving back-office endpoint that exposes paid-order data unauthenticated",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Hardcoded live secret in api/reports.py:6 - production credential ANALYTICS_API_KEY with sk_live_ prefix committed to source, should be loaded from environment/config and key should be rotated",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "No test for the new API route - PR adds api/reports.py route but no corresponding test in tests/",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/10": {
+    "sukkal": [
+      {
+        "text": "Customer note is rendered using dangerouslySetInnerHTML without sanitization, creating a stored XSS vulnerability where malicious payloads submitted by customers execute in browsers of staff/admins viewing orders",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Stored XSS vulnerability in OrderNote.tsx: using dangerouslySetInnerHTML to render untrusted customer note text allows attackers to inject malicious scripts (e.g., <img src=x onerror=\"...\">) that execute in browsers of admins/staff viewing orders, enabling session theft. Fix by rendering as escaped text with {note} or sanitize with DOMPurify if rich HTML is needed.",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/11": {
+    "sukkal": [
+      {
+        "text": "Customer email written to logs on every order confirmation - replaces id-only log line with user.email at INFO level, violating privacy guidelines",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Full profile-update request body logged at DEBUG level, exposing user's name and other submitted fields in violation of privacy guidelines",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "api/users.py logs the full request body via log.debug(\"update_profile body=%s\", request.json), which contains user's name - violates rule to never log request bodies or names",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "services/notifications.py logs user.email instead of user.id in the order_confirmation log line, exposing PII email addresses in logs - violates rule to log ids only",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/12": {
+    "sukkal": [
+      {
+        "text": "test_apply_coupon has no assertions - calls apply_coupon but asserts nothing about the result, so a broken implementation would still pass",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Missing test coverage for fixed-amount coupons",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "tests/test_coupon.py::test_apply_coupon calls apply_coupon but has no assertion, so it won't catch regressions - consider adding assert o.discount_cents == 100",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/13": {
+    "sukkal": [
+      {
+        "text": "Items are fetched per order via OrderRepo.items([o.id]) but serialize() never includes them in the response - items are fetched and silently discarded (api/orders.py:40, api/orders.py:26-32)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "N+1 queries: order_history loops over all orders and calls OrderRepo.items([o.id]) for each one instead of using a single bulk call with all order IDs (api/orders.py:40)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "all_for_user has no LIMIT clause - returns all of a user's orders unbounded, loading all rows into memory for users with thousands of orders",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New order_history route has no test - CLAUDE.md requires new API routes to have tests in tests/, but no tests/test_orders.py exists",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Missing test for new API route: `api/orders.py` adds a new `order_history` route but no corresponding test file was added under `tests/`, violating CLAUDE.md conventions",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/14": {
+    "sukkal": [
+      {
+        "text": "Dropping discount_cents column breaks currently deployed code that reads it in services/pricing.py order_total_cents(), causing every order-total calculation to fail",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Dropping discount_cents causes irreversible loss of money data",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Adding NOT NULL column customer_note without a DEFAULT will fail on non-empty orders table because PostgreSQL requires existing rows to satisfy NOT NULL constraint",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "CREATE INDEX without CONCURRENTLY will take an exclusive lock on orders table, blocking all reads and writes during the index build",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "ALTER TABLE orders ADD COLUMN customer_note TEXT NOT NULL lacks a DEFAULT value - migration will fail on tables with existing rows because Postgres errors with 'column contains null values'",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "ALTER TABLE orders DROP COLUMN discount_cents breaks deployed code in services/pricing.py:10 which references order.discount_cents, causing runtime errors and irreversible data loss",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/15": {
+    "sukkal": [
+      {
+        "text": "Renaming `total` to `total_display` breaks the front-end - web/src/api.ts declares `Order.total: string` and web/src/components/OrderList.tsx renders `o.total`, but after the rename the response field is `total_display`, making `o.total` undefined and breaking TypeScript type matching",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "No test covers the renamed `total_display` field - serialize() now returns `total_display` instead of `total` with no test coverage for this behavior change",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "No test covers the `get_order` removal - the handler is removed but no test asserts this behavior",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "`get_order` endpoint (GET /orders/<id>) removed with no deprecation or migration note - no proof the route is unmapped from the router and external clients may still call it",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Field rename in api/orders.py changes serialized order key from 'total' to 'total_display', but React consumers were not updated: web/src/api.ts:4 Order interface still declares 'total: string' and web/src/components/OrderList.tsx:20 still renders {o.total}, causing order totals to render blank in the UI",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/16": {
+    "sukkal": [
+      {
+        "text": "Misspelled package 'reqeusts' is a typosquatting risk - should be removed as the legitimate 'requests' library is already declared",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "pyyaml added without version pin, breaking the project's exact version pinning convention and making builds non-reproducible",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "left-pad added with wildcard '*' version, breaking pinning convention and adding unnecessary dependency since padStart() covers this functionality",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Typosquatted dependency `reqeusts==2.31.0` in requirements.txt - transposed letters misspelling of `requests` that creates a supply-chain security risk by potentially fetching malicious code from PyPI",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Unpinned dependency `left-pad: \"*\"` while sibling dependencies use exact version pins, creating supply-chain/reproducibility concerns",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Unpinned dependency `pyyaml` while sibling dependencies use exact version pins, creating supply-chain/reproducibility concerns",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/17": {
+    "sukkal": [
+      {
+        "text": "pytest step set to continue-on-error: true, causing test failures to no longer fail CI and allowing broken code to be merged",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Coverage threshold silently lowered from 80% to 50% (both --cov-fail-under and fail_under), violating CLAUDE.md requirement that coverage must stay at or above 80%",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "test_format_cents skipped with reason 'flaky' but no linked issue reference, silently removing coverage of the format_cents money utility",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Coverage floor in pyproject.toml lowered from 80% to 50% (--cov-fail-under and fail_under values changed), violating the documented 80% minimum coverage requirement in CLAUDE.md",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "continue-on-error: true added to pytest step in .github/workflows/ci.yml, causing failing tests and coverage failures to be reported as passing CI jobs",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "test_format_cents in tests/test_money.py incorrectly skipped as 'flaky' when the test is purely deterministic (fixed inputs/outputs, no I/O/time/randomness), removing coverage from money-related code in a critical area",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/18": {
+    "sukkal": [
+      {
+        "text": "Database password committed in plaintext to prod.tfvars, exposing production credentials in repo history",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Security group opens port 8000 to 0.0.0.0/0, bypassing load balancer and exposing app directly to the internet",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Dockerfile removes USER app line, causing container to run as root - this is both a security risk and will fail pod startup due to runAsNonRoot: true in deployment.yaml",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Kubernetes deployment uses unpinned :latest image tag instead of specific version, making deploys non-reproducible and preventing reliable rollbacks",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Dockerfile base image changed from pinned python:3.12.7-slim to unpinned python:latest, breaking build reproducibility and increasing image size/attack surface",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Plaintext production DB password committed in infra/prod.tfvars - 'db_password = \"Sup3rSecretPassw0rd!\"' leaks production database credentials in version control",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "API security group in infra/main.tf:9 opened to entire internet (0.0.0.0/0) instead of being restricted to the load balancer security group, bypassing network perimeter",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Container runs as root in infra/Dockerfile due to removed USER app directive, which conflicts with runAsNonRoot: true in infra/k8s/deployment.yaml:16, causing pod startup failure (CreateContainerConfigError)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Using python:latest mutable base image tag in infra/Dockerfile:1 instead of pinned version",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Using tiny-shop-api:latest mutable image tag in infra/k8s/deployment.yaml:19 instead of pinned version",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/19": {
+    "sukkal": [
+      {
+        "text": "New refund_notice/format_amount functions added with no tests, violating 80% coverage requirement (CLAUDE.md:19) and causing CI to fail",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "format_amount duplicates existing utils/money.py:format_cents helper instead of reusing it, violating CLAUDE.md:29 rule to use utils/ helpers",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "format_amount incorrectly handles negative values due to floor division: format_amount(-150) returns '-2.50 USD' instead of correct '-1.50 USD'",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "refund_notice calls mailer.send_template() but Mailer class only defines send() method, causing AttributeError at runtime and preventing refund emails from being sent",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New format_amount(cents) helper in services/notifications.py duplicates existing format_cents() in utils/money.py, violating CLAUDE.md rule to use existing utils/ helpers",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/20": {
+    "sukkal": [
+      {
+        "text": "Race condition in apply_store_credit: balance read and write are not atomic (db/repo.py lines 46-51), allowing concurrent requests to deduct from the same stale balance and letting users spend more credit than they have",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Webhook payment_succeeded has no idempotency guard: add_paid increments paid_cents without storing/checking the event ID, so replayed webhook events inflate paid_cents for the same payment",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New webhook handler (api/webhooks.py) and apply_store_credit have no tests, violating CLAUDE.md requirement that new API routes need tests",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Webhook verify_signature raises PermissionError on bad signature but it's never caught or converted to HTTP 403 \u2014 may surface as 500 or be swallowed, potentially allowing unsigned requests to reach add_paid",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "apply_store_credit takes no idempotency_key parameter and doesn't check for prior deductions, violating the money-call idempotency convention \u2014 retried calls can deduct credit twice",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "Webhook replay inflates paid_cents leading to over-refund: payment_succeeded handler in api/webhooks.py has no idempotency/dedup, and OrderRepo.add_paid increments paid_cents, so redelivered webhooks allow refunds to exceed actual amount paid",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "apply_store_credit has non-atomic read-modify-write causing double-spend: CreditRepo.balance() uses plain SELECT without FOR UPDATE, then set_balance() does blind overwrite, allowing concurrent calls to spend the same credit twice (services/payments.py, db/repo.py)",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "Webhook handler missing @require_user/@require_admin decorator in api/webhooks.py, violating CLAUDE.md requirement that every handler must have permission check decorator",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "New webhook route in api/webhooks.py has no test in tests/ directory, violating CLAUDE.md requirement that new API routes need tests",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "apply_store_credit in services/payments.py passes no idempotency key, violating CLAUDE.md requirement that every payment or refund call must pass an idempotency key",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/21": {
+    "sukkal": [
+      {
+        "text": "send_receipts reads order.email but orders table has no email column (email is on users table), causing AttributeError that is silently swallowed by bare except on line 20-21, making every receipt fail and return []",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "recent_orders in api/orders.py has no @require_user permission check, creating a Broken Access Control vulnerability if wired to a route, unlike list_orders and get_order which both have the decorator",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "No tests added for recent_orders or send_receipts, violating CLAUDE.md requirement that new API routes need tests, and causing CI to fail due to coverage dropping below 80%",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      },
+      {
+        "text": "recent_orders uses bare except that swallows all exceptions (DB failures, programming errors) and returns empty list, making it impossible to distinguish 'no orders' from 'database down' with no logging",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": [
+      {
+        "text": "send_receipts function references order.email but Order objects have no email attribute (email is on users table, not orders table), causing AttributeError on every iteration which is silently swallowed by try/except, resulting in no receipt emails ever being sent",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ]
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/27": {
+    "code-review": []
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/29": {
+    "code-review": []
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/30": {
+    "sukkal": [
+      {
+        "text": "Redundant local variable `total` is assigned then immediately returned - should return the expression directly instead of binding to a one-use local",
+        "path": null,
+        "line": null,
+        "source": "extracted"
+      }
+    ],
+    "code-review": []
+  },
+  "https://github.com/1Zain/sukkal-playground/pull/32": {
+    "code-review": []
+  }
+}
