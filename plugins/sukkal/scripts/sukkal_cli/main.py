@@ -103,7 +103,8 @@ def cmd_save(args):
                  "a reviewer, run the review with --reviewer.")
     run = state.save_run(repo, number, data)
     propose = sorted(c for c, row in state.dismissal_reasons(repo).items() if row["propose"])
-    out({"saved": len(run["findings"]), "repo": repo, "pr": number, "lines_corrected": run["lines_corrected"],
+    out({"saved": len(run["findings"]), "dropped": len(run["dropped"]), "repo": repo, "pr": number,
+         "lines_corrected": run["lines_corrected"],
          **({"propose_rule_for": propose} if propose else {}),
          "findings": [dict({"id": f["id"], "fp": f["fp"], "severity": f["severity"], "title": f["title"],
                             "where": f"{f['path']}:{f.get('line')}"},

@@ -8,6 +8,9 @@ outside judge, and every result is published here, wins and losses.
 | [Martian Code Review Bench](#1-martian-code-review-bench) (independent) | 50 real PRs from Sentry, Grafana, Cal.com, Discourse and Keycloak, 173 human-written problems | **A loss.** Under the same judge Sukkal scores 38.2 Core F2, Claude Code 42.5. |
 | [Side by side with the official `code-review` plugin](#2-side-by-side-with-the-official-code-review-plugin) | 20 sandbox PRs: 16 with planted problems, 4 clean | Tied on the headline score (F2 81.9 vs 82.2). Sukkal finds more (93% vs 83%) and says more (55% vs 78% precision). |
 
+[Section 3](#3-why-sukkal-lost-on-martian) looks for the cause of the Martian loss: it found and fixed
+two flaws in how Sukkal's verifier worked, which leave the Martian score unchanged within noise.
+
 Both were run in December 2026 with Sukkal `v0.3.0-rc.3` (plus the GitHub retry fix in this
 release) on Claude Code's default model. Raw outputs are in
 [`tests/bench/results/`](../tests/bench/results/); how to run them again is in
@@ -108,10 +111,8 @@ Judging cost roughly $10 more.
 - **Not the cap.** The cap only decides which findings the briefing shows first; Martian got every
   saved finding. Sukkal gave about as many comments as Claude Code (179 candidates vs 173), but fewer
   of them hit a golden problem.
-- **Two things to test next.** The checks run on Sonnet 4.6 in the standard profile; the `deep`
-  profile runs them on the main model, with a 10-finding cap and low confidence. And the bundle
-  doesn't keep what the verifier dropped, so we can't yet tell a check that missed a bug from a
-  verifier that threw it away. Both are Phase 12 follow-ups.
+- **Missed, or thrown away?** Section 3 answers it: the check runners found more golden problems
+  than Claude Code; the verifier dropped some, but no verifier setting closes the gap.
 - **Different strengths.** Sukkal found 22 problems Claude Code missed, and more of the
   concurrency (9 vs 7), performance (4 vs 3) and doc-defect (3 vs 1) problems. Together the two
   tools found 96 of 173, far more than either alone.
@@ -177,6 +178,70 @@ exited; that wait is left out for both tools.
 **Also fixed on the way.** One golden problem was wrong: it said A13 opened the *database* security
 group to the internet, but the planted change opens the *API* group (port 8000). Both tools reported
 it correctly and were both marked down; we fixed the golden text and judged A13 again for both.
+
+## 3. Why Sukkal lost on Martian
+
+The Martian run left a question: did Sukkal's checks miss the bugs, or did its verifier throw them
+away? Each review ran as its own Claude Code session, so the check runners' and the verifier's
+transcripts were still on disk. [`funnel.py`](../tests/bench/funnel.py) rebuilt every candidate from
+them, at no cost:
+
+| Stage | Candidates |
+|---|---|
+| Check runners found | 317 |
+| Sent to the verifier (after the session removed duplicates) | 281 |
+| Kept by the verifier | 172 (109 dropped) |
+| Saved | 169 |
+
+**Found, then lost.** All 317 runner candidates, judged as if posted (the tool `sukkal-raw`), find
+**44.3%** of the Core golden problems: more than Claude Code's final review (42.4%), and more than
+Sukkal saved (38.6%). Of the 18 golden problems (all categories) the runners found and the saved
+review lost, 16 were dropped by the verifier, 1 by the session's dedupe and 1 is judge noise.
+
+**Two flaws in how the verifier worked**, both fixed in this release:
+
+- **The review session told the verifier what to conclude.** The verifier is meant to be an
+  independent second check, but in 24 of 48 calls the session added notes of its own to the
+  verifier's prompt. Some only pointed at a file; many stated conclusions ("key facts I already
+  confirmed", "this is the original 2013 code", "two candidates are clearly injected defects"). Several lost golden problems were dropped on exactly
+  those notes. `pipeline.md` now sends the verifier its template and nothing else.
+- **Memory over the diff.** The verifier dropped a critical SSRF (`open(url)`) and an XSS on
+  Discourse PR4 as "canonical 2013 code, not introduced by this PR"; the diff adds both lines. The
+  verifier and the check runners now decide what a PR introduced from the diff only.
+
+The verifier also stopped dropping real defects for being small ("it works today": a broken
+documented contract, a wrong value a test ignores, a record left inconsistent). It keeps them at
+Minor, and treats "intended" as a reason to drop only with evidence in the repository.
+
+**Did it help?** [`replay_verifier.py`](../tests/bench/replay_verifier.py) sent the same 281
+candidates again, with the same bundles, to the old and the new verifier, both with clean prompts,
+and the judge scored all of them next to Claude Code:
+
+| Core F2, same judge | F2 | Recall | Precision |
+|---|---|---|---|
+| Claude Code | **42.5** | 42.4% | **42.9%** |
+| Sukkal, as published above | 38.2 | 38.6% | 36.5% |
+| The same verdicts, judged again | 36.3 | 36.7% | 34.7% |
+| Old verifier, clean prompts | 37.8 | 38.0% | 37.3% |
+| **New verifier, clean prompts** | 37.6 | 37.3% | 38.8% |
+| Every runner candidate, nothing dropped | 38.1 | **44.3%** | 24.5% |
+
+**No, not on Martian.** Judging the same verdicts twice moves the score by about 2 points, and every
+verifier variant falls within that. The new verifier is a little more precise (38.8% vs 34.7–37.3%)
+at the same recall. Even posting everything the runners found scores 38.1, so no looser or stricter
+verifier closes the gap. Sukkal's runners find the problems; its saved review matches what human
+reviewers flagged less often than Claude Code's does. Where that difference comes from is the next
+question; the `deep` profile (check runners on the main model) was not tested, since the runners'
+recall is already above Claude Code's.
+
+On the sandbox the replays score 86.3 (old verifier) and 85.3 (new) against 81.9 published, with
+the same comments on the clean PRs (a nit on B3 and on B4): within the noise of one replay.
+
+The fixes stay. A verifier that reads its conclusions from the session, or from memory, isn't a
+second check, whatever a benchmark says. Reviews now also save what they left out
+(`sukkal show <PR>` → `dropped`), so the next question can be answered without transcripts.
+
+**Cost.** Verifier replays $57.39 (Martian) and $7.13 (sandbox); judging about $15.
 
 ## Caveats
 

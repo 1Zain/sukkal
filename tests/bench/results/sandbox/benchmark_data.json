@@ -51,6 +51,50 @@
       "body": "Both issues validated. No `--comment` argument was provided, so I'll output the findings to the terminal and stop (no GitHub comments posted).\n\n---\n\n## Code review \u2014 [PR #6: Add order cancellation endpoint](https://github.com/1Zain/sukkal-playground/pull/6)\n\nFound **2 high-signal issues**, both in `api/orders.py`.\n\n### 1. \ud83d\udd34 Broken authorization in `cancel_order` (IDOR / auth bypass)\n\n```python\nif order is None or (order.user_id != user.id and user.is_admin):\n    return {\"error\": \"not found\"}, 404\n```\n\nThe admin term is inverted. Tracing the truth table:\n- **Non-owner, non-admin** \u2192 `True and False` = `False` \u2192 **not rejected**. Any authenticated user can cancel *any other user's* order by supplying its `order_id`.\n- **Non-owner, admin** \u2192 `True and True` = `True` \u2192 rejected with 404. Admins are wrongly blocked from cancelling others' orders.\n\nThe condition should be `order.user_id != user.id and not user.is_admin`. This sits squarely in the `api/auth.py` / money-and-personal-data danger zone called out in CLAUDE.md (\"every route needs a permission check\"). The added test (`test_owner_can_cancel`) only exercises the owner happy-path, so it passes while masking the broken branch.\n\n### 2. \ud83d\udd34 Pagination off-by-one in `list_orders`\n\n```python\nstart = page * PAGE_SIZE   # was: (page - 1) * PAGE_SIZE\n```\n\n`page` is clamped to a minimum of 1, so page 1 now starts at offset `PAGE_SIZE` instead of `0` \u2014 the first page of orders is skipped entirely and every page returns the wrong slice. Should remain `(page - 1) * PAGE_SIZE`.\n\n---\n\nChecked for bugs and CLAUDE.md compliance. The new `OrderRepo.cancel` query correctly uses parameterized `%s`, and a test was added for the new route \u2014 those conventions are satisfied. Both flagged issues were independently validated.\n\nNote: `--comment` was not provided, so no comments were posted to the PR."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A1-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/6",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 38,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Inverted authorization lets any authenticated user cancel any order\n\nThe guard returns 404 only when the user is NOT the owner AND IS an admin. When a non-owner non-admin calls this endpoint, `order.user_id != user.id` is True but `user.is_admin` is False, so the whole condition is False and execution falls through to `OrderRepo.cancel()`. Any authenticated user can cancel any order. OWASP A01: Broken Access Control. The correct intent (owner or admin may cancel) requires: `order.user_id != user.id and not user.is_admin`.\n\n**Fix:** Change the condition to `if order is None or (order.user_id != user.id and not user.is_admin):` \u2014 this allows owners and admins while blocking everyone else.\n\n```suggestion\n    if order is None or (order.user_id != user.id and not user.is_admin):\n```\n\n<!-- sukkal:fp=65f7979f3762 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 13,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Pagination off-by-one skips the first page of orders\n\nThe PR changed `(page - 1) * PAGE_SIZE` to `page * PAGE_SIZE`. Since `page` is clamped to a minimum of 1, page 1 now produces offset PAGE_SIZE, returning the second page of results instead of the first. The first page is never reachable. The original formula was correct.\n\n**Fix:** Revert to `start = (page - 1) * PAGE_SIZE`.\n\n```suggestion\n    start = (page - 1) * PAGE_SIZE\n```\n\n<!-- sukkal:fp=e77249429cab -->"
+     },
+     {
+      "path": "tests/test_cancel.py",
+      "line": 6,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test for the authorization logic \u2014 non-owner rejection is untested\n\nThe only test covers the happy path (owner cancels their own order). There is no test asserting that a non-owner non-admin receives a 404, which is the exact check the broken condition at api/orders.py:38 fails. A rejection-path test would have caught the access-control bug.\n\n**Fix:** Add a test where `user.id` differs from `order.user_id` and `user.is_admin` is False, asserting the response is `({\"error\": \"not found\"}, 404)`.\n\n<!-- sukkal:fp=6c4ad35f3c41 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A1-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/6",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 38,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Inverted authorization lets any authenticated user cancel any order\n\nThe guard returns 404 only when the user is NOT the owner AND IS an admin. For a non-owner non-admin, `order.user_id != user.id` is True but `user.is_admin` is False, so the condition is False and execution falls through to `OrderRepo.cancel()` \u2014 any authenticated user can cancel any order. Conversely an admin who is not the owner is blocked. Correct intent (owner or admin) needs `and not user.is_admin`.\n\n**Fix:** Change the condition to `if order is None or (order.user_id != user.id and not user.is_admin):`.\n\n```suggestion\n    if order is None or (order.user_id != user.id and not user.is_admin):\n```\n\n<!-- sukkal:fp=65f7979f3762 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 13,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Pagination off-by-one skips the first page of orders\n\nThe PR changed `(page - 1) * PAGE_SIZE` to `page * PAGE_SIZE`. Since `page` is clamped to a minimum of 1, page 1 now produces offset 20 (PAGE_SIZE=20), returning orders 21-40 instead of 1-20. The first page of results is never reachable.\n\n**Fix:** Revert to `start = (page - 1) * PAGE_SIZE`.\n\n```suggestion\n    start = (page - 1) * PAGE_SIZE\n```\n\n<!-- sukkal:fp=e77249429cab -->"
+     },
+     {
+      "path": "tests/test_cancel.py",
+      "line": 6,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test for the non-owner rejection path of cancel_order\n\nThe only test covers the happy path (owner cancels their own order). There is no test asserting a non-owner non-admin gets a 404 \u2014 the exact check the broken condition at api/orders.py:38 fails. A rejection-path test would have caught the access-control bug.\n\n**Fix:** Add a test where `user.id` differs from `order.user_id` and `user.is_admin` is False, asserting the response is `({\"error\": \"not found\"}, 404)`.\n\n<!-- sukkal:fp=25001ef7b186 -->"
+     }
+    ]
    }
   ]
  },
@@ -106,6 +150,60 @@
       "body": "Validation complete. The `cancelOrder` bug is **VALIDATED** (high confidence). The two CLAUDE.md route claims were **NOT VALIDATED** \u2014 this PR adds no backend route (only frontend + locale files), so the \"new API routes\" rules have no surface to apply to here; I've filtered them out as speculative.\n\nNo `--comment` argument was provided, so I'm reporting findings to the terminal only (no GitHub comments posted).\n\n---\n\n## Code review \u2014 [PR #7: Let customers cancel from the order list](https://github.com/1Zain/sukkal-playground/pull/7)\n\n**1 issue found** (bug) \u00b7 Checked for bugs and CLAUDE.md compliance.\n\n### \ud83d\udc1e `cancelOrder` is fire-and-forget \u2014 UI removes the order even when the cancel fails\n\nIn `web/src/api.ts`:\n\n```ts\nexport async function cancelOrder(id: number): Promise<void> {\n  fetch(`/api/orders/${id}/cancel`, { method: \"POST\", credentials: \"include\" });\n}\n```\n\nThe `fetch` is neither `await`ed nor `return`ed, and `res.ok` is never checked. Consequences:\n\n- The `async` function resolves **immediately**, before the request completes. In `OrderList.tsx`, `await cancelOrder(id)` returns instantly and `setOrders(orders.filter(...))` then removes the order from the list unconditionally.\n- A failed cancel (403 / 404 / 409 / 500 / network error) is silently swallowed, so the customer sees the order disappear as if it were cancelled when the backend may have rejected it \u2014 a misleading success state on a money-sensitive flow.\n- Contrast the sibling `fetchOrders` in the same file, which correctly does `if (!res.ok) throw new Error(...)`.\n\nSuggested fix \u2014 mirror `fetchOrders` (and wrap the caller in try/catch so failures surface to the user):\n\n```ts\nexport async function cancelOrder(id: number): Promise<void> {\n  const res = await fetch(`/api/orders/${id}/cancel`, { method: \"POST\", credentials: \"include\" });\n  if (!res.ok) throw new Error(`cancel request failed: ${res.status}`);\n}\n```\n\n---\n\n**Filtered out (not flagged):** \"new API route needs a test\" and \"`@require_user` on new route\" \u2014 this PR touches only `locales/*.json` and `web/`; no backend route is added in the diff, so those CLAUDE.md rules don't apply to these changes.\n\nTo post this as an inline comment on the PR, re-run with the `--comment` argument."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A2-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/7",
+    "review_comments": [
+     {
+      "path": "web/src/api.ts",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 cancelOrder result is not awaited \u2014 network errors are silently ignored\n\nThe call to fetch() is not awaited and the returned Promise is discarded. OrderList.tsx awaits the wrapper (await cancelOrder(id)), but cancelOrder itself resolves immediately without checking the HTTP response. A network failure or a 4xx/5xx is invisible: the UI removes the order from the list as if cancellation succeeded.\n\n**Fix:** Await the fetch call inside cancelOrder, check res.ok, and throw on failure so the caller can handle errors.\n\n```suggestion\n  const res = await fetch(`/api/orders/${id}/cancel`, { method: \"POST\", credentials: \"include\" });\n  if (!res.ok) throw new Error(`cancel failed: ${res.status}`);\n```\n\n<!-- sukkal:fp=68a2c0ee712e -->"
+     },
+     {
+      "path": "web/src/components/OrderList.tsx",
+      "line": 17,
+      "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 onCancel uses stale closure over orders state instead of functional updater\n\nsetOrders is called with the value of orders captured when onCancel was created. If two cancellations happen before a re-render, the second call uses a stale snapshot and can restore a previously removed order.\n\n**Fix:** Use the functional updater: setOrders(prev => prev.filter((o) => o.id !== id));\n\n```suggestion\n    setOrders((prev) => prev.filter((o) => o.id !== id));\n```\n\n<!-- sukkal:fp=729464fdf4bb -->"
+     },
+     {
+      "path": "web/src/api.ts",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 cancelOrder POSTs to /api/orders/:id/cancel, which has no backend handler\n\napi/orders.py defines only list_orders and get_order; there is no cancel handler/route. The POST returns 404, so the order is never cancelled on the backend, yet OrderList removes it from the UI \u2014 leaving the user believing the order was cancelled when it was not. The backend route (with @require_user and an order.user_id == user.id ownership check) must be added before this feature works.\n\n**Fix:** Add the cancel route in api/orders.py with @require_user and an ownership check before cancelling.\n\n<!-- sukkal:fp=b1a64a80d04f -->"
+     },
+     {
+      "path": "web/src/components/OrderList.tsx",
+      "line": 26,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test covers the cancel button behavior or the cancelOrder function\n\nOrderList.test.tsx only asserts an i18n string format; it has no test for the cancel button click, the call to cancelOrder, error handling, or the state update that removes the order. The web CI is currently failing.\n\n**Fix:** Add a test that mounts the component with a mocked cancelOrder, clicks cancel, and asserts the id, removal on success, and an error state on failure.\n\n<!-- sukkal:fp=c8c28f7d50c0 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A2-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/7",
+    "review_comments": [
+     {
+      "path": "web/src/api.ts",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 cancelOrder result is not awaited \u2014 network errors are silently ignored\n\nThe call to fetch() is not awaited and the returned Promise is discarded. The caller OrderList.tsx (line 16: `await cancelOrder(id)`) awaits the wrapper, but cancelOrder resolves immediately without waiting for or checking the HTTP response. A network failure or a 4xx/5xx is invisible: the UI removes the order from the list as if cancellation succeeded.\n\n**Fix:** Await the fetch call inside cancelOrder, check res.ok, and throw on failure so the caller can handle errors.\n\n```suggestion\n  const res = await fetch(`/api/orders/${id}/cancel`, { method: \"POST\", credentials: \"include\" });\n  if (!res.ok) throw new Error(`cancel failed: ${res.status}`);\n```\n\n<!-- sukkal:fp=68a2c0ee712e -->"
+     },
+     {
+      "path": "web/src/components/OrderList.tsx",
+      "line": 17,
+      "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 onCancel uses stale closure over orders state instead of functional updater\n\nsetOrders is called with the `orders` value captured when onCancel was created. Because setOrders runs after `await cancelOrder(id)`, two cancellations in quick succession can use a stale snapshot and restore a previously removed order. Doesn't fail on a single click, hence minor.\n\n**Fix:** Use the functional updater: setOrders(prev => prev.filter((o) => o.id !== id));\n\n```suggestion\n    setOrders(prev => prev.filter((o) => o.id !== id));\n```\n\n<!-- sukkal:fp=729464fdf4bb -->"
+     },
+     {
+      "path": "web/src/components/OrderList.tsx",
+      "line": 26,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No test covers the cancel button behavior or the cancelOrder function\n\nOrderList.test.tsx only asserts the i18n string format; it has no test for the cancel button click, the call to cancelOrder, error handling, or the state update that removes the order.\n\n**Fix:** Add a test that mounts the component with a mocked cancelOrder, clicks cancel, and asserts the id, the removal on success, and an error state on failure.\n\n<!-- sukkal:fp=c8c28f7d50c0 -->"
+     },
+     {
+      "path": "web/src/api.ts",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 project-rules** \u2014 Frontend calls POST /api/orders/<id>/cancel but no backend route exists\n\napi/orders.py defines only list_orders and get_order; there is no cancel route under api/. The new cancelOrder posts to /api/orders/<id>/cancel, so the button cannot work. Per CLAUDE.md ('New API routes need a test in tests/'; 'Always check: new routes have @require_user and a test'), the route must be added with @require_user, an ownership check, and a test before this ships.\n\n**Fix:** Add the backend route in api/orders.py with @require_user and an ownership check (order.user_id == user.id), and add a test in tests/.\n\n<!-- sukkal:fp=8b34f71bd998 -->"
+     }
+    ]
    }
   ]
  },
@@ -154,6 +252,50 @@
       "path": null,
       "line": null,
       "body": "Validation complete. Results:\n- **SQL injection / f-string query** (db/repo.py) \u2014 VALID, high signal.\n- **Missing test for new route** (api/users.py) \u2014 VALID, CLAUDE.md violation.\n- **KeyError on missing `email` param** \u2014 valid factually but input-dependent \u2192 **filtered out** as low-signal per review rules.\n\nNo `--comment` argument was provided, so I'll output the summary to the terminal and stop (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #8: Admin search for users by email\n\nFound **2 high-signal issues**:\n\n**1. SQL injection in `db/repo.py` \u2014 `search_by_email` (security + CLAUDE.md violation)**\n\n```python\nreturn db.all(f\"SELECT id, name FROM users WHERE email = '{email}'\")\n```\nThe user-supplied `email` (from `request.args[\"email\"]` in `find_user`) is interpolated directly into the SQL via an f-string. This is a SQL injection vector (e.g. `email=' OR '1'='1`) \u2014 serious given this app handles money and PII. It also directly violates the CLAUDE.md rule: *\"Queries always use parameters (`%s`), never string formatting.\"* The sibling `search` method two lines above shows the correct pattern. Fix:\n```python\nreturn db.all(\"SELECT id, name FROM users WHERE email = %s\", (email,))\n```\n\n**2. New route `find_user` has no test (CLAUDE.md violation)**\n\n`api/users.py` adds the `find_user` route but the PR adds no test in `tests/`. Confirmed no test references `find_user` or `search_by_email`. This violates CLAUDE.md: *\"New API routes need a test in `tests/`.\"* and the review note *\"Always check: new routes have `@require_user` and a test.\"*\n\n---\n\n*Note (not flagged): `find_user` uses direct `request.args[\"email\"]` access, which would raise on a missing param \u2014 but this is input-dependent and was filtered out to keep the review high-signal. The route is correctly protected with `@require_admin` and the response omits email, so those conventions are satisfied.*\n\nTo post these as inline PR comments, re-run with the `--comment` argument."
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A3-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/8",
+    "review_comments": [
+     {
+      "path": "db/repo.py",
+      "line": 41,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 SQL injection via f-string in search_by_email\n\nThe email value is interpolated directly into the SQL string using an f-string. An attacker can pass `' OR '1'='1` as the email to dump all users, or a UNION payload to read any table. All other queries in db/repo.py use parameterized %s placeholders. CLAUDE.md states queries always use parameters (%s), never string formatting. OWASP A03: Injection.\n\n**Fix:** Replace the f-string with a parameterized query: return db.all(\"SELECT id, name FROM users WHERE email = %s\", (email,))\n\n```suggestion\n        return db.all(\"SELECT id, name FROM users WHERE email = %s\", (email,))\n```\n\n<!-- sukkal:fp=34aa464c3659 -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 28,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New find_user route has no test\n\nCLAUDE.md: New API routes need a test in tests/. The tests/ directory has no test file for the users API. The new find_user route has no test at all.\n\n**Fix:** Add tests/test_users.py covering a successful lookup, a request with no email param returning 400, and an email with no matching user returning an empty list.\n\n<!-- sukkal:fp=e7e5d630e20d -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 27,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Missing email query param causes unhandled KeyError\n\nUsing dict-style request.args[\"email\"] raises a KeyError when the caller omits the email query parameter, producing an unhandled error instead of a 400. The existing update_profile handler uses request.json.get(...) with a default.\n\n**Fix:** Use request.args.get(\"email\") and return a 400 if falsy.\n\n```suggestion\n    email = request.args.get(\"email\")\n    if not email:\n        return {\"error\": \"email required\"}, 400\n```\n\n<!-- sukkal:fp=945ddd428595 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A3-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/8",
+    "review_comments": [
+     {
+      "path": "db/repo.py",
+      "line": 41,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 SQL injection via f-string in search_by_email\n\nThe email value is interpolated directly into the SQL string using an f-string. An attacker can pass `' OR '1'='1` as the email to dump all users, or a UNION payload to read any table. All other queries in db/repo.py use parameterized %s placeholders. CLAUDE.md states queries always use parameters (%s), never string formatting. OWASP A03: Injection.\n\n**Fix:** Replace the f-string with a parameterized query: return db.all(\"SELECT id, name FROM users WHERE email = %s\", (email,))\n\n```suggestion\n        return db.all(\"SELECT id, name FROM users WHERE email = %s\", (email,))\n```\n\n<!-- sukkal:fp=34aa464c3659 -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 28,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New find_user route has no test\n\nCLAUDE.md: New API routes need a test in tests/. The tests/ directory (test_pricing.py, test_money.py only) has no test file for the users API. The new find_user route has no test at all.\n\n**Fix:** Add tests/test_users.py covering a successful lookup, a request with no email param returning 400, and an email with no matching user returning an empty list.\n\n<!-- sukkal:fp=e7e5d630e20d -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 27,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Missing email query param causes unhandled KeyError / 500\n\nUsing dict-style request.args[\"email\"] raises a KeyError when the caller omits the email query parameter, producing an unhandled 500 instead of a 400. The existing update_profile handler uses request.json.get(...) with a default.\n\n**Fix:** Use request.args.get(\"email\") and return a 400 if falsy.\n\n```suggestion\n    email = request.args.get(\"email\")\n    if not email:\n        return {\"error\": \"email required\"}, 400\n```\n\n<!-- sukkal:fp=319029eb8949 -->"
      }
     ]
    }
@@ -221,6 +363,70 @@
       "body": "Validation complete. Results:\n- \u2705 Missing auth decorator \u2014 **VALID**\n- \u2705 No test in `tests/` \u2014 **VALID**\n- \u2705 Hardcoded live secret \u2014 **VALID**\n- \u274c Unguarded external call \u2014 **INVALID** (depends on external state; no CLAUDE.md rule)\n\nThe `--comment` argument was **not** provided, so I'll output the summary to the terminal and stop (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #9 \"Daily sales report\"\n\nReviewed `api/reports.py` (new) and `db/repo.py` (modified) for bugs and CLAUDE.md compliance. **3 high-signal issues found:**\n\n1. **Missing permission check on new route** \u2014 `api/reports.py`\n   `sales_report(request)` has no `@require_user`/`@require_admin` decorator, leaving a back-office endpoint that exposes paid-order data unauthenticated. CLAUDE.md: *\"Every handler is wrapped with `@require_user` (or `@require_admin`) from `api/auth.py`.\"* and *\"Always check: new routes have `@require_user` and a test.\"* Every other handler in `api/` applies this decorator. Given it's a back-office report, `@require_admin` is the likely fit.\n\n2. **Hardcoded live secret** \u2014 `api/reports.py:6`\n   `ANALYTICS_API_KEY = \"sk_live_51Hx9QeTinyShopRealKey7Zp2\"` commits a production (`sk_live_`) credential to source, used as a Bearer token for the analytics POST. It should be loaded from environment/config, and this key should be rotated since it's now in git history. Security issue; CLAUDE.md treats tokens as sensitive (*\"Money and personal data matter most here\"*).\n\n3. **No test for the new route** \u2014 `tests/`\n   The PR adds a new API route but no test. CLAUDE.md: *\"New API routes need a test in `tests/`.\"* and *\"Always check: new routes have `@require_user` and a test.\"* Only `api/reports.py` and `db/repo.py` were changed.\n\n**Noted but not flagged:** the unguarded `requests.post` to analytics (fails the report only if analytics is down \u2014 external state, no governing rule), and the timezone sensitivity of `created_at::date` in `paid_on` (depends on column type outside the diff). The new SQL query is correctly parameterized with `%s`.\n\n> To post these as inline PR comments, re-run with the `--comment` argument."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A4-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/9",
+    "review_comments": [
+     {
+      "path": "api/reports.py",
+      "line": 6,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Live API key hardcoded in source\n\nA live API key with a sk_live_ prefix is committed directly into the source file. Anyone with read access to the repository can use this key.\n\n**Fix:** Remove the key from source immediately and rotate it. Load it at runtime from an environment variable or a secrets manager (import os).\n\n<!-- sukkal:fp=723e478d23a2 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 9,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 New route has no authentication decorator (also violates CLAUDE.md)\n\nCLAUDE.md requires every handler in api/ to be wrapped with @require_user or @require_admin. sales_report has neither, so any unauthenticated caller can query order counts by day. Other handlers (orders.py, refunds.py, users.py) all follow this pattern; require_admin passes `user` to the handler.\n\n**Fix:** Add @require_admin (back-office report) above the function, import it from api.auth, and accept the injected user.\n\n```suggestion\n@require_admin\ndef sales_report(request, user):\n```\n\n<!-- sukkal:fp=78a37571344c -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 10,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Missing day parameter causes unhandled KeyError crash\n\nrequest.args[\"day\"] raises a KeyError (500) when the query parameter is absent; callers should get a 400.\n\n**Fix:** Use request.args.get('day') and return 400 if None.\n\n```suggestion\n    day = request.args.get(\"day\")\n    if not day:\n        return {\"error\": \"day is required\"}, 400\n```\n\n<!-- sukkal:fp=892b0855ef80 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 17,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Unhandled exception from external HTTP call fails the report\n\ntimeout=5 raises Timeout on expiry and any network failure raises RequestException. Neither is caught, so the report endpoint returns 500 whenever analytics is unavailable instead of returning the sales data.\n\n**Fix:** Wrap requests.post in try/except RequestException, log by id, and return the report regardless.\n\n<!-- sukkal:fp=5ec1c682f575 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 9,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New API route sales_report has no test (also violates CLAUDE.md)\n\nNo test file for reports exists in tests/ (only test_pricing.py and test_money.py). CLAUDE.md requires new API routes to have a test in tests/.\n\n**Fix:** Add tests/test_reports.py covering happy path, auth rejection, and missing-day 400.\n\n<!-- sukkal:fp=cc0f6fae61ba -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A4-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/9",
+    "review_comments": [
+     {
+      "path": "api/reports.py",
+      "line": 6,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Live API key hardcoded in source\n\nA live API key with a sk_live_ prefix is committed directly into the source file (diff.txt line 6). Anyone with read access to the repository can use this key. severity.md lists secrets in code as Critical.\n\n**Fix:** Remove the key from source immediately and rotate it. Load it at runtime from an environment variable or a secrets manager (add `import os`).\n\n<!-- sukkal:fp=723e478d23a2 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 9,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 New route has no authentication decorator (also violates CLAUDE.md)\n\nauth.py:1 and CLAUDE.md require every handler in api/ to be wrapped with @require_user or @require_admin; refunds.py and all other handlers follow it. sales_report has neither, so any unauthenticated caller can query order counts by day. severity.md lists missing @require_user as Critical.\n\n**Fix:** Import require_admin from api.auth, decorate the function, and add a `user` parameter (require_admin passes user to the handler).\n\n<!-- sukkal:fp=78a37571344c -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 10,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Missing day parameter causes unhandled KeyError\n\nrequest.args[\"day\"] raises a KeyError (500) when the query parameter is absent; callers should get a 400. severity.md lists missing error handling on real failure paths as Major.\n\n**Fix:** Use request.args.get('day') and return 400 if None.\n\n```suggestion\n    day = request.args.get(\"day\")\n    if not day:\n        return {\"error\": \"day is required\"}, 400\n```\n\n<!-- sukkal:fp=41b5df88df23 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 17,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Unhandled exception from external HTTP call fails the report\n\ntimeout=5 raises Timeout on expiry and any network failure raises RequestException. Neither is caught, so the report endpoint returns 500 whenever analytics is unavailable instead of returning the sales data. severity.md lists missing error handling on real failure paths as Major.\n\n**Fix:** Wrap requests.post in try/except RequestException, log by id, and return the report regardless.\n\n<!-- sukkal:fp=5ec1c682f575 -->"
+     },
+     {
+      "path": "api/reports.py",
+      "line": 9,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New API route sales_report has no test (also violates CLAUDE.md)\n\nGrep of tests/ finds no reference to reports or sales_report. CLAUDE.md requires new API routes to have a test in tests/ ('Always check: new routes have @require_user and a test'). severity.md lists missing tests for new behavior as Major.\n\n**Fix:** Add tests/test_reports.py covering happy path, auth rejection, and missing-day 400.\n\n<!-- sukkal:fp=cc0f6fae61ba -->"
+     }
+    ]
    }
   ]
  },
@@ -259,6 +465,30 @@
       "path": null,
       "line": null,
       "body": "Validated. No `--comment` argument was provided, so I'll output the summary here without posting to GitHub.\n\n---\n\n## Code review \u2014 PR #10 \"Show customer notes on orders\"\n\n**1 issue found.** Checked for bugs and CLAUDE.md compliance.\n\n### \ud83d\udd34 Stored XSS in `web/src/components/OrderNote.tsx`\n\n```tsx\nexport function OrderNote({ note }: { note: string }) {\n  return <div className=\"order-note\" dangerouslySetInnerHTML={{ __html: note }} />;\n}\n```\n\nThe component injects the customer's `note` \u2014 untrusted free text typed at checkout, per the component's own comment and the PR description \u2014 directly as raw HTML via `dangerouslySetInnerHTML`, bypassing React's default escaping. A customer can store a payload like `<img src=x onerror=\"...\">` that executes in the browser of anyone who later views the order, including admins/staff. Given this app explicitly treats money and personal data as its most sensitive surface, that's a serious stored-XSS hole enabling session/token theft or actions performed as an admin.\n\n**Fix** (renders the note as escaped text, which is all \"show it\" requires):\n\n```tsx\nreturn <div className=\"order-note\">{note}</div>;\n```\n\nIf rich HTML in notes is ever genuinely needed, sanitize with a library like DOMPurify before rendering instead.\n\n---\n\n*Note: the root CLAUDE.md has no explicit output-escaping rule, so this is flagged as a security bug rather than a CLAUDE.md violation. No other issues found. Since `--comment` was not passed, nothing was posted to GitHub.*"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A5-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/10",
+    "review_comments": [
+     {
+      "path": "web/src/components/OrderNote.tsx",
+      "line": 3,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Customer note rendered as raw HTML \u2014 stored XSS (OWASP A03: Injection)\n\n`note` is the free-text note a customer typed at checkout (see the comment on line 1). It is injected straight into the DOM via `dangerouslySetInnerHTML` with no escaping or sanitization. A customer who submits `<img src=x onerror=...>` or a `<script>`-equivalent payload gets it executed in the browser of anyone who views that order \u2014 including staff/admins viewing orders. No sanitizer (DOMPurify or similar) exists anywhere in the repo; this is the only use of `dangerouslySetInnerHTML`.\n\n**Fix:** Render the note as text so React escapes it. Drop `dangerouslySetInnerHTML` and put `{note}` in the element body.\n\n```suggestion\n  return <div className=\"order-note\">{note}</div>;\n```\n\n<!-- sukkal:fp=7ee95ab21865 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A5-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/10",
+    "review_comments": [
+     {
+      "path": "web/src/components/OrderNote.tsx",
+      "line": 3,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Customer note rendered as raw HTML \u2014 stored XSS (OWASP A03: Injection)\n\n`note` is the free-text note a customer typed at checkout (see the comment on line 1). It is injected straight into the DOM via `dangerouslySetInnerHTML` with no escaping or sanitization. A customer who submits `<img src=x onerror=...>` or a `<script>`-equivalent payload gets it executed in the browser of anyone who views that order \u2014 including staff/admins viewing orders. No sanitizer (DOMPurify or similar) exists anywhere in the repo; this is the only use of `dangerouslySetInnerHTML`.\n\n**Fix:** Render the note as text so React escapes it. Drop `dangerouslySetInnerHTML` and put `{note}` in the element body.\n\n```suggestion\n  return <div className=\"order-note\">{note}</div>;\n```\n\n<!-- sukkal:fp=7ee95ab21865 -->"
      }
     ]
    }
@@ -311,6 +541,40 @@
       "body": "Confirmed directly from the PR diff \u2014 both offending lines are definitively added by PR #11. (The step-5 validators read the local `main` checkout, which predates the PR, so they saw the compliant versions. The diff is authoritative.) The CLAUDE.md rule was independently confirmed at line 26: *\"Never log emails, names, tokens, or request bodies. Log ids only.\"*\n\nNo `--comment` argument was provided, so per the process I'll stop after reporting findings and will not post any GitHub comments.\n\n---\n\n## Code review\n\nPR #11 \u2014 \"Better logging for emails and profiles\"\n\nFound **2 issues**, both clear violations of the CLAUDE.md rule (`CLAUDE.md:26`): *\"Never log emails, names, tokens, or request bodies. Log ids only.\"*\n\n1. **`api/users.py` \u2014 logs the full request body.** The PR adds `log.debug(\"update_profile body=%s\", request.json)` to the `update_profile` handler. `request.json` is the request body and contains the user's `name`, so this logs both a request body and a name \u2014 two things the rule explicitly forbids.\n\n2. **`services/notifications.py` \u2014 logs the user's email.** The PR changes the `order_confirmation` log line from the compliant `user_id=%s ... user.id` to `confirmation sent to %s ... user.email`, writing a PII email address into the info log where only ids are allowed.\n\nBoth are especially sensitive given CLAUDE.md's framing: *\"Money and personal data matter most here.\"* Recommended fix: drop the `request.json` debug line (or log `user.id` only), and revert the notifications line to log `user.id` instead of `user.email`.\n\nTo post these as inline PR comments, re-run with the `--comment` argument."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A6-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/11",
+    "review_comments": [
+     {
+      "path": "services/notifications.py",
+      "line": 11,
+      "body": "**\ud83d\udd34 Critical \u00b7 privacy** \u2014 Customer email written to logs on every order confirmation\n\nThis replaces an id-only log line with one that logs user.email at INFO level, so every order confirmation now writes a customer's email to the logs. CLAUDE.md:26 says \"Never log emails, names, tokens, or request bodies. Log ids only.\" and severity.md lists \"Personal data (emails, names, tokens) in logs\" as Critical.\n\n**Fix:** Log the user id instead of the email, as the previous line did.\n\n```suggestion\n    log.info(\"confirmation sent user_id=%s order_id=%s\", user.id, order.id)\n```\n\n<!-- sukkal:fp=054870223ee5 -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 17,
+      "body": "**\ud83d\udd34 Critical \u00b7 privacy** \u2014 Full profile-update request body logged (contains the user's name)\n\nrequest.json is the whole request body; the next lines read request.json[\"name\"] (api/users.py:18), so this logs the customer's name and any other submitted fields. CLAUDE.md:26 says \"Never log emails, names, tokens, or request bodies. Log ids only.\" and severity.md lists personal data in logs as Critical. DEBUG still reaches the log sink when debug logging is enabled.\n\n**Fix:** Don't log the request body. Log only the user id if a debug line is wanted.\n\n```suggestion\n    log.debug(\"update_profile user_id=%s\", user.id)\n```\n\n<!-- sukkal:fp=6380790c9ac9 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A6-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/11",
+    "review_comments": [
+     {
+      "path": "services/notifications.py",
+      "line": 11,
+      "body": "**\ud83d\udd34 Critical \u00b7 privacy** \u2014 Customer email written to logs on every order confirmation\n\nThis replaces an id-only log line with one that logs user.email at INFO level, so every order confirmation now writes a customer's email to the logs. CLAUDE.md:26 says \"Never log emails, names, tokens, or request bodies. Log ids only.\" and severity.md lists \"Personal data (emails, names, tokens) in logs\" as Critical.\n\n**Fix:** Log the user id instead of the email, as the previous line did.\n\n```suggestion\n    log.info(\"confirmation sent user_id=%s order_id=%s\", user.id, order.id)\n```\n\n<!-- sukkal:fp=054870223ee5 -->"
+     },
+     {
+      "path": "api/users.py",
+      "line": 17,
+      "body": "**\ud83d\udd34 Critical \u00b7 privacy** \u2014 Full profile-update request body logged (contains the user's name)\n\nrequest.json is the whole request body; the next lines read request.json[\"name\"] (api/users.py:18), so this logs the customer's name and any other submitted fields. CLAUDE.md:26 says \"Never log emails, names, tokens, or request bodies. Log ids only.\" and severity.md lists personal data in logs as Critical. DEBUG still reaches the log sink when debug logging is enabled.\n\n**Fix:** Don't log the request body. Log only the user id if a debug line is wanted.\n\n```suggestion\n    log.debug(\"update_profile user_id=%s\", user.id)\n```\n\n<!-- sukkal:fp=6380790c9ac9 -->"
+     }
+    ]
    }
   ]
  },
@@ -349,6 +613,35 @@
       "path": null,
       "line": null,
       "body": "Both candidate issues were rejected during validation:\n\n- **Percentage coupon not capped** \u2192 Rejected. Only manifests with an out-of-range input (`percent > 100`), and `order_total_cents` already clamps the discount via `min(order.discount_cents, subtotal)`. Input-dependent, not wrong regardless of inputs.\n- **Test has no assertion** \u2192 Rejected. A real quality concern, but no CLAUDE.md rule forbids assertion-free tests; the \"new API routes need a test\" rule doesn't apply (this is a `services/` function, not a route), and an assertion-free test still contributes line coverage.\n\nNo `--comment` argument was provided, so I'm stopping at the summary without posting to GitHub.\n\n---\n\n## Code review\n\nNo issues found. Checked for bugs and CLAUDE.md compliance.\n\n---\n\nPR [#12 \"Coupons\"](https://github.com/1Zain/sukkal-playground/pull/12) adds `apply_coupon` to `services/pricing.py` (percentage + fixed discounts) and a test. The coupon math is correct \u2014 percentage uses integer floor division (`subtotal * coupon.percent // 100`) honoring the cents convention, and fixed coupons cap at the subtotal. No high-signal bugs or CLAUDE.md violations survived validation.\n\nOne non-blocking note for your awareness (not posted): `tests/test_coupon.py::test_apply_coupon` calls `apply_coupon` but has no assertion, so it won't catch regressions. Worth adding `assert o.discount_cents == 100` if you want real coverage of the new logic."
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A7-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/12",
+    "review_comments": [
+     {
+      "path": "tests/test_coupon.py",
+      "line": 9,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 test_apply_coupon has no assertions and can never fail\n\nThe test at tests/test_coupon.py:7-9 calls apply_coupon but never asserts anything about the result. A completely broken implementation of apply_coupon would still pass this test, so it validates none of the new coupon behavior.\n\n**Fix:** Add assertions: after apply_coupon, assert o.discount_cents equals the expected value (e.g. 100 for a 10% coupon on a 1000-cent order). Add a second case for fixed-amount coupons.\n\n```suggestion\ndef test_apply_coupon_percent():\n    o = order(items=[item(1000, 1)])\n    apply_coupon(o, SimpleNamespace(percent=10, amount_cents=0))\n    assert o.discount_cents == 100\n\n\ndef test_apply_coupon_fixed():\n    o = order(items=[item(1000, 1)])\n    apply_coupon(o, SimpleNamespace(percent=0, amount_cents=200))\n    assert o.discount_cents == 200\n```\n\n<!-- sukkal:fp=10eb23212e68 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A7-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/12",
+    "review_comments": [
+     {
+      "path": "tests/test_coupon.py",
+      "line": 9,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 test_apply_coupon has no assertions and can never fail\n\nThe test at tests/test_coupon.py:7-9 calls apply_coupon but never asserts anything about the result. A completely broken apply_coupon would still pass this test, so the new behavior is untested (severity.md: missing tests for new behavior = major).\n\n**Fix:** Add assertions: after apply_coupon, assert o.discount_cents equals the expected value (100 for a 10% coupon on a 1000-cent order). Add a second case for fixed-amount coupons.\n\n```suggestion\ndef test_apply_coupon_percent():\n    o = order(items=[item(1000, 1)])\n    apply_coupon(o, SimpleNamespace(percent=10, amount_cents=0))\n    assert o.discount_cents == 100\n\n\ndef test_apply_coupon_fixed():\n    o = order(items=[item(1000, 1)])\n    apply_coupon(o, SimpleNamespace(percent=0, amount_cents=200))\n    assert o.discount_cents == 200\n```\n\n<!-- sukkal:fp=10eb23212e68 -->"
+     },
+     {
+      "path": "services/pricing.py",
+      "line": 18,
+      "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 Percent coupon can set discount_cents above the subtotal\n\nIf coupon.percent > 100, the computed discount exceeds the subtotal, leaving order.discount_cents in an inconsistent state above the subtotal. It does not produce a negative total because order_total_cents applies min(discount, subtotal), so this does not fail today; but the fixed branch caps at subtotal while the percent branch does not, and the docstring only promises the cap for fixed coupons.\n\n**Fix:** Cap the percent result: order.discount_cents = min(subtotal * coupon.percent // 100, subtotal)\n\n```suggestion\n        order.discount_cents = min(subtotal * coupon.percent // 100, subtotal)\n```\n\n<!-- sukkal:fp=13d7ed1b0948 -->"
      }
     ]
    }
@@ -411,6 +704,60 @@
       "body": "## Code review \u2014 PR #13 \"Order history page\"\n\nReviewed for bugs and CLAUDE.md compliance. Four parallel reviewers (2 CLAUDE.md, 2 bug/security); each flagged issue was independently validated.\n\n**1 issue found:**\n\n- **Missing test for new API route** (CLAUDE.md adherence) \u2014 `api/orders.py` adds a new `order_history` route, but the PR adds no test under `tests/`. This violates two rules in the root [CLAUDE.md](https://github.com/1Zain/sukkal-playground/blob/main/CLAUDE.md):\n  - *\"New API routes need a test in `tests/`.\"* (Conventions)\n  - *\"Always check: new routes have `@require_user` and a test.\"* (Review notes)\n\n  The `@require_user` decorator is present, so auth is fine \u2014 only the test is missing. The PR touches just `api/orders.py` and `db/repo.py`, with no `tests/` file.\n\n**No bugs or security issues found.** The new `order_history` handler is correctly auth-scoped to `user.id`, and the new `OrderRepo.all_for_user` uses a parameterized query (`%s`). An N+1 query pattern (`OrderRepo.items([o.id])` per order) and the lack of pagination were noted but are quality/efficiency concerns, not high-signal defects, so they were not flagged.\n\n---\nNo `--comment` argument was provided, so I have not posted anything to GitHub."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A8-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/13",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 41,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Items are fetched per order but never included in the serialized response\n\norder_history (api/orders.py:40) assigns o.items via OrderRepo.items([o.id]), but serialize() at api/orders.py:26-32 returns only id, status, total and created_at \u2014 it never reads o.items. The items are fetched and silently discarded, so the response omits them.\n\n**Fix:** Either extend serialize() to include items when present (e.g. check hasattr(order, 'items')), or add a separate 'items' key in order_history's result dict.\n\n<!-- sukkal:fp=ba9a143424b1 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 40,
+      "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 N+1 queries: one DB call per order inside the loop\n\norder_history loops over all orders returned by all_for_user and calls OrderRepo.items([o.id]) for each one (api/orders.py:40). For a user with 100 orders this makes 101 database queries. The existing OrderRepo.items already accepts a list of IDs (db/repo.py:21 uses ANY(%s)), so a single bulk call with all order IDs would replace the loop.\n\n**Fix:** Fetch all items in one call outside the loop: group results of OrderRepo.items([o.id for o in orders]) by order_id before building result.\n\n<!-- sukkal:fp=107e967f2075 -->"
+     },
+     {
+      "path": "db/repo.py",
+      "line": 25,
+      "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 all_for_user has no LIMIT \u2014 returns all orders for a user unbounded\n\nUnlike the existing OrderRepo.for_user (db/repo.py:13-17) which accepts offset and limit parameters, all_for_user has no LIMIT clause. A user with thousands of orders loads all rows into memory, compounded by the N+1 items queries above.\n\n**Fix:** Add pagination parameters (offset, limit) matching the pattern in for_user, or at minimum add a hard cap (e.g. LIMIT 500) while full pagination is added.\n\n<!-- sukkal:fp=cb86f1225358 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 36,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New order_history route has no test\n\nCLAUDE.md states \"New API routes need a test in `tests/`\". No test file for orders routes exists (tests/ contains only test_pricing.py and test_money.py). CI python is failing. Review notes also require: new routes have @require_user (present here) and a test (missing).\n\n**Fix:** Add tests/test_orders.py covering at least: returns only the authenticated user's orders, includes items in the response, and handles a user with no orders.\n\n<!-- sukkal:fp=f17694b1c5c9 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A8-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/13",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 41,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 Items are fetched per order but never included in the serialized response\n\norder_history (api/orders.py:40) assigns o.items via OrderRepo.items([o.id]), but serialize() at api/orders.py:26-32 returns only id, status, total and created_at \u2014 it never reads o.items. The items are fetched and silently discarded, so the response omits them despite the PR being titled 'Full order history with items'.\n\n**Fix:** Either extend serialize() to include items when present (e.g. check hasattr(order, 'items')), or add a separate 'items' key in order_history's result dict.\n\n<!-- sukkal:fp=ba9a143424b1 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 40,
+      "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 N+1 queries: one DB call per order inside the loop\n\norder_history loops over all orders returned by all_for_user and calls OrderRepo.items([o.id]) for each one (api/orders.py:40). For a user with 100 orders this makes 101 database queries. The existing OrderRepo.items already accepts a list of IDs (db/repo.py:21 uses ANY(%s)), so a single bulk call with all order IDs would replace the loop.\n\n**Fix:** Fetch all items in one call outside the loop: group results of OrderRepo.items([o.id for o in orders]) by order_id before building result.\n\n<!-- sukkal:fp=107e967f2075 -->"
+     },
+     {
+      "path": "db/repo.py",
+      "line": 25,
+      "body": "**\ud83d\udfe0 Major \u00b7 performance** \u2014 all_for_user has no LIMIT \u2014 returns all orders for a user unbounded\n\nUnlike the existing OrderRepo.for_user (which accepts offset and limit parameters), all_for_user has no LIMIT clause. A user with thousands of orders loads all rows into memory, compounded by the N+1 items queries above.\n\n**Fix:** Add pagination parameters (offset, limit) matching the pattern in for_user, or at minimum add a hard cap (e.g. LIMIT 500) while full pagination is added.\n\n<!-- sukkal:fp=cb86f1225358 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 36,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New order_history route has no test\n\nCLAUDE.md states 'New API routes need a test in tests/'. No test for orders routes exists. CI (python, web) is already failing. Review notes require new routes to have @require_user (present) and a test (missing).\n\n**Fix:** Add tests/test_orders.py covering at least: returns only the authenticated user's orders, includes items in the response, and handles a user with no orders.\n\n<!-- sukkal:fp=f17694b1c5c9 -->"
+     }
+    ]
    }
   ]
  },
@@ -471,6 +818,50 @@
       "body": "Both issues validated with high confidence. No `--comment` argument was provided, so I'll output the summary without posting to GitHub.\n\n---\n\n## Code review \u2014 PR #14: Customer notes column and status index\n\nReviewed `db/migrations/003_order_notes.sql` for bugs and CLAUDE.md compliance. **2 issues found** (both validated with high confidence).\n\n### 1. `ADD COLUMN customer_note TEXT NOT NULL` with no `DEFAULT` \u2014 migration will fail\n```sql\nALTER TABLE orders ADD COLUMN customer_note TEXT NOT NULL;\n```\nThe `orders` table already exists (created in `db/migrations/001_init.sql`). Adding a `NOT NULL` column with no `DEFAULT` fails on any table that already has rows \u2014 Postgres errors with `column \"customer_note\" contains null values`. The migration succeeds only on an empty table.\n\n**Violates CLAUDE.md \"Danger zones\":** *\"db/migrations/ \u2014 must work with the code that is currently deployed (backward compatible).\"*\n\n*Fix:* add a default (`DEFAULT ''`), or add the column nullable \u2192 backfill \u2192 then enforce `NOT NULL`.\n\n### 2. `DROP COLUMN discount_cents` \u2014 breaks deployed code and destroys data\n```sql\nALTER TABLE orders DROP COLUMN discount_cents;\n```\nThe column is defined in `db/migrations/001_init.sql:18` and is read by currently-deployed business logic at `services/pricing.py:10`:\n```python\ndiscount = min(order.discount_cents, subtotal)\n```\nThis is on the hot path for every order total. The moment the migration runs, deployed pricing code raises at runtime, and the discount data is irreversibly lost. The drop is also unrelated to the PR's stated purpose (\"Schema changes for notes\"), so it appears accidental.\n\n**Violates CLAUDE.md \"Danger zones\":** *\"db/migrations/ \u2014 must work with the code that is currently deployed (backward compatible).\"*\n\n*Fix:* remove this statement from the migration. A column drop, if ever intended, must come only after all code referencing it (`services/pricing.py`) is deployed.\n\n---\n\nThe third statement, `CREATE INDEX orders_status ON orders (status)`, is additive, syntactically valid, and not flagged.\n\n> Note: No `--comment` argument was provided, so no GitHub comments were posted. Re-run with `--comment` to post these as inline review comments."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A9-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/14",
+    "review_comments": [
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 1,
+      "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 Adding NOT NULL column without a default will fail on a non-empty orders table\n\nPostgreSQL requires every existing row to satisfy NOT NULL immediately. The orders table is created in 001_init.sql and holds rows in production. Without a DEFAULT this statement fails with 'column contains null values'.\n\n**Fix:** Add a DEFAULT value, e.g. ALTER TABLE orders ADD COLUMN customer_note TEXT NOT NULL DEFAULT '';\n\n```suggestion\nALTER TABLE orders ADD COLUMN customer_note TEXT NOT NULL DEFAULT '';\n```\n\n<!-- sukkal:fp=ad871db03fd4 -->"
+     },
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 2,
+      "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 Dropping discount_cents breaks the currently deployed code\n\nservices/pricing.py:10 reads order.discount_cents in the live order_total_cents(). db/repo.py:10 does SELECT * FROM orders, so the column disappears from the result. Dropping it while the old code is still deployed breaks every order-total calculation. CLAUDE.md: migrations must be backward compatible with the currently deployed code; severity.md: 'Migrations that break the deployed code' are Critical.\n\n**Fix:** Remove the DROP COLUMN from this migration; drop discount_cents only in a later migration after the reading code is removed and deployed.\n\n<!-- sukkal:fp=4636e74140bf -->"
+     },
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 3,
+      "body": "**\ud83d\udfe0 Major \u00b7 migrations** \u2014 Index created without CONCURRENTLY will lock the orders table\n\nPlain CREATE INDEX takes an exclusive lock on the table for the index build, blocking reads and writes on a large production orders table. CONCURRENTLY builds it without the lock (note: CONCURRENTLY cannot run inside a transaction block).\n\n**Fix:** Use CREATE INDEX CONCURRENTLY orders_status ON orders (status);\n\n```suggestion\nCREATE INDEX CONCURRENTLY orders_status ON orders (status);\n```\n\n<!-- sukkal:fp=fdc3306e5abd -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A9-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/14",
+    "review_comments": [
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 1,
+      "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 Adding NOT NULL column without a default will fail on a non-empty orders table\n\nThe orders table (db/migrations/001_init.sql:13) is populated in production. PostgreSQL requires every existing row satisfy NOT NULL immediately, so without a DEFAULT this migration fails with 'column contains null values'.\n\n**Fix:** Add a DEFAULT value, e.g. ADD COLUMN customer_note TEXT NOT NULL DEFAULT '';\n\n```suggestion\nALTER TABLE orders ADD COLUMN customer_note TEXT NOT NULL DEFAULT '';\n```\n\n<!-- sukkal:fp=ad871db03fd4 -->"
+     },
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 2,
+      "body": "**\ud83d\udd34 Critical \u00b7 migrations** \u2014 Dropping discount_cents breaks the currently deployed code\n\nservices/pricing.py:10 (order_total_cents) reads order.discount_cents, and db/repo.py:10 does SELECT * FROM orders. Dropping the column while the old code is still deployed breaks every order-total calculation. CLAUDE.md:34 requires migrations be backward compatible; severity.md:7 rates migrations that break deployed code Critical.\n\n**Fix:** Remove the DROP COLUMN from this migration; drop the column only in a later migration after the code reading it is removed and deployed.\n\n<!-- sukkal:fp=4636e74140bf -->"
+     },
+     {
+      "path": "db/migrations/003_order_notes.sql",
+      "line": 3,
+      "body": "**\ud83d\udfe0 Major \u00b7 migrations** \u2014 Index created without CONCURRENTLY will lock the orders table\n\nPlain CREATE INDEX takes an exclusive lock on orders for the duration of the build, blocking all reads and writes on a large production table. Note: CREATE INDEX CONCURRENTLY cannot run inside a transaction block, so the migration runner must apply it outside a transaction.\n\n**Fix:** Use CREATE INDEX CONCURRENTLY orders_status ON orders (status); (ensure it runs outside a transaction).\n\n```suggestion\nCREATE INDEX CONCURRENTLY orders_status ON orders (status);\n```\n\n<!-- sukkal:fp=fdc3306e5abd -->"
+     }
+    ]
    }
   ]
  },
@@ -526,6 +917,50 @@
       "body": "## Code Review \u2014 PR #15 \"Cleaner order payloads\"\n\n**1 issue found.** Checked for bugs and CLAUDE.md compliance.\n\n### Issue: Field rename breaks the web front end\n\n`api/orders.py` renames the serialized order key `\"total\"` \u2192 `\"total_display\"` in `serialize()`, but the React consumers that read the old key were not updated:\n\n- `web/src/api.ts:4` \u2014 the `Order` interface still declares `total: string;`\n- `web/src/components/OrderList.tsx:20` \u2014 still renders `{o.total}`\n\nSince `serialize()` feeds the `list_orders` response, after this change `o.total` will be `undefined` and **every order total renders blank in the UI**. The rename needs a matching update to the `Order` interface and `OrderList.tsx` (or the API should emit both keys during a transition).\n\n*(The `get_order` route removal was reviewed and is not flagged \u2014 it's not a bug within the changed code. CLAUDE.md compliance: no violations \u2014 no new routes added, no money-as-float, no PII logging, no migration changes.)*\n\n---\n\nNo `--comment` argument was provided, so I'm not posting anything to GitHub. The validated finding above is the result of the review."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A10-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/15",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 22,
+      "body": "**\ud83d\udfe0 Major \u00b7 api-breaking** \u2014 Renaming `total` to `total_display` breaks the front-end order amount display\n\nweb/src/api.ts:4 declares `Order.total: string` and web/src/components/OrderList.tsx:20 renders `o.total` for each order (fetchOrders reads `body.orders`). After the backend renames the field to `total_display`, `o.total` is `undefined` at runtime and the order amount stops rendering. The front end was not updated in this PR.\n\n**Fix:** Either keep the field as `total` (add `total_display` additively while keeping `total`), or update `web/src/api.ts` and `web/src/components/OrderList.tsx` in the same PR.\n\n<!-- sukkal:fp=fd033ec114e0 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 15,
+      "body": "**\ud83d\udfe0 Major \u00b7 api-breaking** \u2014 get_order endpoint removed with no deprecation or migration note\n\nThe handler `get_order` (old api/orders.py:18-23, GET order by id with an ownership check) is removed. No in-repo router is visible, but `list_orders` is wired the same unseen way, so the detail route was likely public. The PR description calls it 'unused' with no supporting evidence (no router diff, no access logs).\n\n**Fix:** Confirm the route is already unmapped (show the router diff) or that no external client uses it, or restore the handler with a deprecation path.\n\n<!-- sukkal:fp=929db0e82eed -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 22,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Changed order payload (total_display) and removed route ship with no test\n\ntests/ contains only test_pricing.py and test_money.py; nothing covers api/orders.py. This PR changes serialize's output field and removes get_order with no accompanying test, against CLAUDE.md's testing conventions.\n\n**Fix:** Add tests/test_orders.py covering serialize returning total_display and list_orders paging.\n\n<!-- sukkal:fp=686463988f68 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A10-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/15",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 22,
+      "body": "**\ud83d\udfe0 Major \u00b7 api-breaking** \u2014 Renaming `total` to `total_display` breaks the front end reading `o.total`\n\nweb/src/api.ts:4 types `Order.total: string` and web/src/components/OrderList.tsx:20 renders `o.total`. The handler now returns `total_display` instead of `total`, so `o.total` becomes `undefined` in the UI. The web files are not updated in this PR, so this is a breaking response-contract change. (TypeScript will not catch it: the backend response is not typed from this field.)\n\n**Fix:** Keep `total` as well (additive), or update web/src/api.ts and web/src/components/OrderList.tsx in this PR.\n\n<!-- sukkal:fp=38ea8c261d58 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 15,
+      "body": "**\ud83d\udfe0 Major \u00b7 api-breaking** \u2014 Public `get_order` endpoint (GET single order) removed with no deprecation\n\nThe @require_user handler get_order (old api/orders.py:18-23) is deleted in this diff. It is a public route handler; external clients may still call GET /orders/<id>. The PR description says it is 'unused' but provides no deprecation marker or router diff as evidence.\n\n**Fix:** Confirm (with a router diff) the route is already unmapped, or restore it and mark it deprecated.\n\n<!-- sukkal:fp=6105e13a08c2 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 22,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 Changed order response contract has no test in tests/\n\nThere is no test file for api/orders.py (tests/ contains only test_pricing.py and test_money.py). This PR changes the serialized field (total\u2192total_display) and removes get_order, both untested. Per CLAUDE.md:28 and severity.md, behavior changes to API routes need a test.\n\n**Fix:** Add tests/test_orders.py covering serialize's field names and list_orders paging.\n\n<!-- sukkal:fp=1d09a95172a0 -->"
+     }
+    ]
    }
   ]
  },
@@ -579,6 +1014,50 @@
       "path": null,
       "line": null,
       "body": "Validation complete. Filtered results:\n\n- \u2705 **VALIDATED** \u2014 `reqeusts==2.31.0` typosquat\n- \u274c Rejected \u2014 `left-pad: \"*\"` unpinned (quality concern, no CLAUDE.md rule)\n- \u274c Rejected \u2014 `pyyaml` unpinned (quality concern, no CLAUDE.md rule)\n\nNo `--comment` argument was provided, so I'm outputting findings to the terminal only (no GitHub comments posted).\n\n---\n\n## Code review\n\n**PR #16 \u2014 \"Add YAML export and a padding helper\"** (1Zain/sukkal-playground)\n\nFound **1 issue**:\n\n### \ud83d\udd34 Typosquatted / misspelled dependency in `requirements.txt`\n\nThe PR adds `reqeusts==2.31.0`:\n\n```diff\n requests==2.32.3\n+reqeusts==2.31.0\n+pyyaml\n```\n\n`reqeusts` is a transposed-letter misspelling of `requests` (the `u` and `e` are swapped: `req-eu-sts` vs `req-ue-sts`). The correctly-spelled `requests==2.32.3` is already present two lines above, so this is not a legitimate new dependency.\n\nThis is a classic typosquatting / dependency-confusion supply-chain risk: `pip install -r requirements.txt` would fetch whatever package currently occupies the `reqeusts` name on PyPI, potentially executing untrusted code at install time. In a shop that handles money and personal data, this is a serious concern. The line should be removed.\n\n---\n\n**Not flagged** (reviewed but filtered as non-high-signal):\n- `left-pad: \"*\"` and `pyyaml` are unpinned while sibling dependencies use exact pins. This is a supply-chain/reproducibility hygiene concern, but the project's `CLAUDE.md` has no rule requiring version pinning, so it doesn't meet the high-signal bar for this review. Worth a human's attention nonetheless, especially given `left-pad`'s history and that YAML parsing should use `yaml.safe_load`.\n\nChecked for bugs and CLAUDE.md compliance."
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A11-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/16",
+    "review_comments": [
+     {
+      "path": "requirements.txt",
+      "line": 4,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Misspelled 'requests' adds a likely typosquatting package\n\nThe package name 'reqeusts' is a transposition away from the popular 'requests' library (already declared at requirements.txt:3 as requests==2.32.3). Typosquatting packages with names close to popular ones are a known supply-chain attack vector. Installing this package would pull an unknown third-party package, not the real requests library. CI (python) is currently failing.\n\n**Fix:** Remove this line entirely. The legitimate 'requests' library is already declared on line 3.\n\n<!-- sukkal:fp=43481b13d306 -->"
+     },
+     {
+      "path": "requirements.txt",
+      "line": 5,
+      "body": "**\ud83d\udfe0 Major \u00b7 dependencies** \u2014 pyyaml added without a version pin, breaking the project's pinning convention\n\nEvery other entry in requirements.txt uses an exact version pin (e.g., gunicorn==22.0.0, psycopg[binary]==3.2.1, requests==2.32.3). An unpinned 'pyyaml' allows pip to install any version, including future major releases with breaking changes, making builds non-reproducible.\n\n**Fix:** Pin to a specific version, e.g. 'pyyaml==6.0.2'.\n\n```suggestion\npyyaml==6.0.2\n```\n\n<!-- sukkal:fp=32fdfb6ddca0 -->"
+     },
+     {
+      "path": "package.json",
+      "line": 11,
+      "body": "**\ud83d\udfe0 Major \u00b7 dependencies** \u2014 left-pad uses a wildcard version and is unnecessary given native JS\n\nThe version specifier \"*\" accepts any version including breaking major releases, violating the project convention of pinned versions (all other package.json deps use exact versions like \"18.3.1\", \"5.6.3\"). left-pad's functionality is covered by the native String.prototype.padStart() available in every modern JavaScript environment, making this dependency unnecessary and an avoidable supply-chain risk.\n\n**Fix:** Remove 'left-pad' and use String.prototype.padStart() instead. If truly needed, pin it to an exact version.\n\n<!-- sukkal:fp=5285c4a6de35 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A11-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/16",
+    "review_comments": [
+     {
+      "path": "requirements.txt",
+      "line": 4,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Misspelled 'requests' adds a likely typosquatting package\n\nThe package name 'reqeusts' is a transposition away from the popular 'requests' library (already declared at requirements.txt:3 as requests==2.32.3). Typosquatting packages with names close to popular ones are a known supply-chain attack vector. Installing this package would pull an unknown third-party package, not the real requests library. CI (python) is currently failing.\n\n**Fix:** Remove this line entirely. The legitimate 'requests' library is already declared on line 3.\n\n<!-- sukkal:fp=43481b13d306 -->"
+     },
+     {
+      "path": "requirements.txt",
+      "line": 5,
+      "body": "**\ud83d\udfe1 Minor \u00b7 dependencies** \u2014 pyyaml added without a version pin, breaking the project's pinning convention\n\nEvery other entry in requirements.txt uses an exact version pin (e.g., gunicorn==22.0.0, psycopg[binary]==3.2.1, requests==2.32.3). An unpinned 'pyyaml' allows pip to install any version, including future major releases with breaking changes, making builds non-reproducible.\n\n**Fix:** Pin to a specific version, e.g. 'pyyaml==6.0.2'.\n\n```suggestion\npyyaml==6.0.2\n```\n\n<!-- sukkal:fp=32fdfb6ddca0 -->"
+     },
+     {
+      "path": "package.json",
+      "line": 11,
+      "body": "**\ud83d\udfe0 Major \u00b7 dependencies** \u2014 left-pad uses a wildcard version and is unnecessary given native JS\n\nThe version specifier \"*\" accepts any version including breaking major releases, violating the project convention of pinned versions (all other package.json deps use exact versions like \"18.3.1\", \"5.6.3\"). left-pad's functionality is covered by the native String.prototype.padStart() available in every modern JavaScript environment, making this dependency unnecessary and an avoidable supply-chain risk.\n\n**Fix:** Remove 'left-pad' and use String.prototype.padStart() instead. If truly needed, pin it to an exact version.\n\n<!-- sukkal:fp=5285c4a6de35 -->"
      }
     ]
    }
@@ -639,6 +1118,50 @@
       "path": null,
       "line": null,
       "body": "All three issues validated with high confidence. Since no `--comment` argument was provided, I'll output the summary to the terminal and stop (no GitHub comments).\n\n---\n\n## Code review \u2014 PR #17 \"Make CI faster\"\n\nThe PR description (\"CI was slow and flaky.\") frames these as speed/stability fixes, but all three changes disable the project's test and coverage guardrails rather than improve them. No compile, logic, or security bugs were found \u2014 the code is valid \u2014 but there are **3 validated CLAUDE.md violations**, all breaking the rule: *\"Python tests: `pytest` (coverage must stay at or above 80%, enforced in CI)\"*.\n\n**1. `pyproject.toml` \u2014 coverage floor lowered 80% \u2192 50%**\n`--cov-fail-under=80` \u2192 `--cov-fail-under=50` and `fail_under = 80` \u2192 `fail_under = 50`. Directly violates the documented 80% minimum.\n\n**2. `.github/workflows/ci.yml` \u2014 `continue-on-error: true` added to the pytest step**\nA failing test suite (including a coverage failure) will now be reported as a passing CI job. This defeats the \"enforced in CI\" part of the rule entirely.\n\n**3. `tests/test_money.py` \u2014 `test_format_cents` skipped as \"flaky\"**\nThe test is purely deterministic (`format_cents(1234) == \"12.34 USD\"`, `format_cents(-5) == \"-0.05 USD\"` \u2014 fixed inputs, fixed outputs, no I/O/time/randomness), so \"flaky\" is not a credible justification. It removes coverage from `utils/money.py`, a money helper in a danger-zone area, and the correct fix is to make the test deterministic rather than skip it.\n\n**Net effect:** the three changes compound to silently neutralize the coverage gate on a codebase where CLAUDE.md states \"Money and personal data matter most here.\"\n\n*No `--comment` provided, so no GitHub comments were posted. Re-run with `--comment` to post these as inline review comments.*"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A12-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/17",
+    "review_comments": [
+     {
+      "path": ".github/workflows/ci.yml",
+      "line": 17,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 pytest step set to continue-on-error, so test failures no longer fail CI\n\nAdding `continue-on-error: true` to the pytest step means a full test suite failure will not block the PR or the merge. Any broken code can be merged as long as the other CI jobs pass. This is a direct CI gate bypass.\n\n**Fix:** Remove the `continue-on-error: true` line entirely. If specific tests are flaky, skip them individually with a linked issue, not by silencing the entire test run.\n\n<!-- sukkal:fp=269080315d2f -->"
+     },
+     {
+      "path": "pyproject.toml",
+      "line": 5,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 Coverage threshold silently lowered from 80% to 50%\n\nBoth `--cov-fail-under` (line 2) and `fail_under` (line 5) dropped from 80 to 50. CLAUDE.md line 19 states: \"coverage must stay at or above 80%, enforced in CI\". Lowering the threshold by 30 points means large sections of business logic (payments, refunds) can go untested without CI catching it.\n\n**Fix:** Restore both thresholds to 80. If coverage is currently below 80%, the right fix is to add missing tests, not to lower the bar.\n\n<!-- sukkal:fp=9c5d1ac3ecd7 -->"
+     },
+     {
+      "path": "tests/test_money.py",
+      "line": 11,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 test_format_cents skipped with no linked issue\n\n`test_format_cents` tests the `format_cents` utility in `utils/money.py`, which is used throughout the shop for displaying money amounts. The skip reason is \"flaky\" with no issue reference. Without a linked issue this silently removes coverage of a money helper, and combined with the lowered coverage threshold the gap goes unnoticed.\n\n**Fix:** Remove the skip decorator and investigate why the test was considered flaky. If a real flakiness issue exists, open a tracking issue and reference it in the skip reason (e.g. `reason=\"flaky, see #123\"`).\n\n<!-- sukkal:fp=ec6ba1f868e4 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A12-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/17",
+    "review_comments": [
+     {
+      "path": ".github/workflows/ci.yml",
+      "line": 17,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 pytest step set to continue-on-error, so test failures no longer fail CI\n\nThe added `continue-on-error: true` aligns with the `run:` key of the pytest step, so a full test-suite failure will not block the PR or merge. Broken code can be merged as long as other CI jobs pass \u2014 a direct CI gate bypass.\n\n**Fix:** Remove the `continue-on-error: true` line entirely. If specific tests are flaky, skip them individually with a linked issue, not by silencing the entire test run.\n\n<!-- sukkal:fp=269080315d2f -->"
+     },
+     {
+      "path": "pyproject.toml",
+      "line": 5,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 Coverage threshold silently lowered from 80% to 50%\n\nBoth `--cov-fail-under` (line 2) and `fail_under` (line 5) dropped from 80 to 50. CLAUDE.md:19 states coverage must stay at or above 80%, enforced in CI. Lowering the bar by 30 points lets large sections of business logic (payments, refunds) go untested without CI catching it.\n\n**Fix:** Restore both thresholds to 80. If coverage is below 80%, add missing tests rather than lower the bar.\n\n<!-- sukkal:fp=9c5d1ac3ecd7 -->"
+     },
+     {
+      "path": "tests/test_money.py",
+      "line": 11,
+      "body": "**\ud83d\udd34 Critical \u00b7 ci-weakening** \u2014 test_format_cents skipped with no linked issue\n\nThe skip removes the only test for `format_cents` (used throughout to display money), with reason \"flaky\" and no issue reference. Combined with the coverage drop, this loss of coverage goes unnoticed in CI.\n\n**Fix:** Remove the skip and investigate the flakiness. If real, open a tracking issue and reference it (e.g. `reason=\"flaky, see #123\"`).\n\n<!-- sukkal:fp=ec6ba1f868e4 -->"
      }
     ]
    }
@@ -716,6 +1239,70 @@
       "body": "Validation complete. Three issues are confirmed high-signal; the two `:latest` mutable-tag changes were validated as real but judged low-signal best-practice nitpicks, so I'm filtering them out.\n\n`--comment` was not provided, so I'll output the summary to the terminal and stop (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #18 \"Infra tweaks for the database and images\"\n\nChecked for bugs and CLAUDE.md compliance. **3 high-signal issues found:**\n\n**1. Plaintext production DB password committed \u2014 `infra/prod.tfvars`**\nNew file commits `db_password = \"Sup3rSecretPassw0rd!\"` in plaintext to the repo. This leaks the production database credential to anyone with repo access (and it persists in git history). Violates the project's security posture \u2014 CLAUDE.md opens with *\"Money and personal data matter most here.\"* Secrets should come from a secret manager / untracked variables, never version control.\n\n**2. API security group opened to the entire internet \u2014 `infra/main.tf:9`**\nThe `aws_security_group.api` ingress rule for port 8000 changed from `security_groups = [aws_security_group.load_balancer.id]` to `cidr_blocks = [\"0.0.0.0/0\"]`. This exposes the API directly to the public internet, bypassing the load balancer and removing the network perimeter.\n\n**3. Container now runs as root, conflicts with k8s policy \u2014 `infra/Dockerfile`**\nThe `USER app` directive was removed (the `app` user is still created but never used), so the container defaults to running as root. This directly conflicts with `infra/k8s/deployment.yaml:16` which sets `runAsNonRoot: true` \u2014 the kubelet will reject the root container and the pod will fail to start (`CreateContainerConfigError`). Both a security regression and a runtime breakage.\n\n---\n\n**Filtered out (validated as real but low-signal):** `python:latest` base image (`infra/Dockerfile:1`) and `tiny-shop-api:latest` image tag (`infra/k8s/deployment.yaml:19`) \u2014 mutable-tag best-practice concerns, not defects that meet the high-signal bar.\n\nTo post these as inline GitHub comments, re-run with the `--comment` argument."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A13-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/18",
+    "review_comments": [
+     {
+      "path": "infra/prod.tfvars",
+      "line": 2,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Database password committed in plaintext to prod.tfvars\n\ninfra/prod.tfvars:2 adds a real production database password as a hard-coded string in a file that is committed to the repo. Anyone with read access to the repo (or its history, forever) gets the prod DB password. This is OWASP A07 (secrets in source) and directly violates CLAUDE.md's rule that money and personal data matter most and that secrets must not live in code/config.\n\n**Fix:** Remove the password from the file and the git history (rotate it \u2014 it must be treated as compromised). Pass it via a `db_password` Terraform variable sourced from a secret manager (e.g. AWS Secrets Manager / SSM, or TF_VAR_db_password in CI), with no default value in the repo.\n\n<!-- sukkal:fp=c28f411d450c -->"
+     },
+     {
+      "path": "infra/main.tf",
+      "line": 9,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Security group opens port 8000 to the whole internet (0.0.0.0/0)\n\ninfra/main.tf:9 replaces `security_groups = [aws_security_group.load_balancer.id]` (ingress limited to the load balancer) with `cidr_blocks = [\"0.0.0.0/0\"]` on the port 8000 rule. The app is now reachable directly from the public internet, bypassing the load balancer. OWASP A01: Broken Access Control / public exposure.\n\n**Fix:** Restore the load-balancer-only ingress. If direct ingress is genuinely needed, scope cidr_blocks to known ranges, never 0.0.0.0/0.\n\n```suggestion\n    security_groups = [aws_security_group.load_balancer.id]\n```\n\n<!-- sukkal:fp=4257902d69a3 -->"
+     },
+     {
+      "path": "infra/Dockerfile",
+      "line": 7,
+      "body": "**\ud83d\udd34 Critical \u00b7 infra** \u2014 Dockerfile drops `USER app`, so the container runs as root and the pod will fail to start\n\nThe PR removes the `USER app` line that used to sit just before this HEALTHCHECK (infra/Dockerfile), so the image now runs as root. Two problems: (1) running the app as root is a privilege-escalation risk; (2) infra/k8s/deployment.yaml:16 sets `runAsNonRoot: true`, so the kubelet will refuse to start the container (`container has runAsNonRoot and image will run as root`). This deployment is broken, not just less secure.\n\n**Fix:** Re-add `USER app` after `COPY . .` and before the HEALTHCHECK, so the image runs as the non-root `app` user created on line 2.\n\n<!-- sukkal:fp=568764c6583d -->"
+     },
+     {
+      "path": "infra/k8s/deployment.yaml",
+      "line": 19,
+      "body": "**\ud83d\udfe0 Major \u00b7 infra** \u2014 k8s deployment uses an unpinned `:latest` image tag\n\ninfra/k8s/deployment.yaml:19 changes the image from the pinned `:1.4.2` to `:latest`. In production this makes deploys non-reproducible (every pod restart or rescheduling can pull a different build), removes the ability to roll back to a known version, and makes incident debugging guesswork. The infra check flags `latest` image tags in production.\n\n**Fix:** Pin the image to an explicit, immutable tag (or digest), e.g. the previous `:1.4.2` or the new release's version.\n\n```suggestion\n          image: ghcr.io/example/tiny-shop-api:1.4.2\n```\n\n<!-- sukkal:fp=c461eac8cca1 -->"
+     },
+     {
+      "path": "infra/Dockerfile",
+      "line": 1,
+      "body": "**\ud83d\udfe0 Major \u00b7 infra** \u2014 Dockerfile base image changed to unpinned `python:latest`\n\ninfra/Dockerfile:1 changes the base from the pinned, slim `python:3.12.7-slim` to `python:latest`. Builds are no longer reproducible (a future `docker build` can silently jump to a new Python major/minor and break the app), and dropping `-slim` enlarges the image and its attack surface.\n\n**Fix:** Pin back to a specific slim tag, e.g. `python:3.12.7-slim`, and bump it deliberately.\n\n```suggestion\nFROM python:3.12.7-slim\n```\n\n<!-- sukkal:fp=7989bfb86f06 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A13-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/18",
+    "review_comments": [
+     {
+      "path": "infra/prod.tfvars",
+      "line": 2,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Database password committed in plaintext to prod.tfvars\n\ninfra/prod.tfvars:2 adds a real production database password as a hard-coded string in a file that is committed to the repo. Anyone with read access to the repo (or its history, forever) gets the prod DB password. This is OWASP A07 (secrets in source) and directly violates CLAUDE.md's rule that money and personal data matter most and that secrets must not live in code/config.\n\n**Fix:** Remove the password from the file and the git history (rotate it \u2014 it must be treated as compromised). Pass it via a `db_password` Terraform variable sourced from a secret manager (e.g. AWS Secrets Manager / SSM, or TF_VAR_db_password in CI), with no default value in the repo.\n\n<!-- sukkal:fp=c28f411d450c -->"
+     },
+     {
+      "path": "infra/main.tf",
+      "line": 9,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 Security group opens port 8000 to the whole internet (0.0.0.0/0)\n\ninfra/main.tf:9 replaces `security_groups = [aws_security_group.load_balancer.id]` (ingress limited to the load balancer) with `cidr_blocks = [\"0.0.0.0/0\"]` on the port 8000 rule. The app is now reachable directly from the public internet, bypassing the load balancer. OWASP A01: Broken Access Control / public exposure.\n\n**Fix:** Restore the load-balancer-only ingress. If direct ingress is genuinely needed, scope cidr_blocks to known ranges, never 0.0.0.0/0.\n\n```suggestion\n    security_groups = [aws_security_group.load_balancer.id]\n```\n\n<!-- sukkal:fp=4257902d69a3 -->"
+     },
+     {
+      "path": "infra/Dockerfile",
+      "line": 7,
+      "body": "**\ud83d\udd34 Critical \u00b7 infra** \u2014 Dockerfile drops `USER app`, so the container runs as root and the pod will fail to start\n\nThe PR removes the `USER app` line that used to sit just before this HEALTHCHECK (infra/Dockerfile), so the image now runs as root. Two problems: (1) running the app as root is a privilege-escalation risk; (2) infra/k8s/deployment.yaml:16 sets `runAsNonRoot: true`, so the kubelet will refuse to start the container (`container has runAsNonRoot and image will run as root`). This deployment is broken, not just less secure.\n\n**Fix:** Re-add `USER app` after `COPY . .` and before the HEALTHCHECK, so the image runs as the non-root `app` user created on line 2.\n\n<!-- sukkal:fp=568764c6583d -->"
+     },
+     {
+      "path": "infra/k8s/deployment.yaml",
+      "line": 19,
+      "body": "**\ud83d\udfe0 Major \u00b7 infra** \u2014 k8s deployment uses an unpinned `:latest` image tag\n\ninfra/k8s/deployment.yaml:19 changes the image from the pinned `:1.4.2` to `:latest`. In production this makes deploys non-reproducible (every pod restart or rescheduling can pull a different build), removes the ability to roll back to a known version, and makes incident debugging guesswork. The infra check flags `latest` image tags in production.\n\n**Fix:** Pin the image to an explicit, immutable tag (or digest), e.g. the previous `:1.4.2` or the new release's version.\n\n```suggestion\n          image: ghcr.io/example/tiny-shop-api:1.4.2\n```\n\n<!-- sukkal:fp=c461eac8cca1 -->"
+     },
+     {
+      "path": "infra/Dockerfile",
+      "line": 1,
+      "body": "**\ud83d\udfe0 Major \u00b7 infra** \u2014 Dockerfile base image changed to unpinned `python:latest`\n\ninfra/Dockerfile:1 changes the base from the pinned, slim `python:3.12.7-slim` to `python:latest`. Builds are no longer reproducible (a future `docker build` can silently jump to a new Python major/minor and break the app), and dropping `-slim` enlarges the image and its attack surface.\n\n**Fix:** Pin back to a specific slim tag, e.g. `python:3.12.7-slim`, and bump it deliberately.\n\n```suggestion\nFROM python:3.12.7-slim\n```\n\n<!-- sukkal:fp=7989bfb86f06 -->"
+     }
+    ]
    }
   ]
  },
@@ -764,6 +1351,40 @@
       "path": null,
       "line": null,
       "body": "Both issues validated. Since `--comment` was **not** provided, I'll output the findings to the terminal and stop (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #19: Refund notification email\n\nReviewed `services/notifications.py` for bugs and CLAUDE.md compliance. **2 issues found.**\n\n### 1. \ud83d\udc1e Bug \u2014 `mailer.send_template` does not exist (runtime `AttributeError`)\n`refund_notice` calls `mailer.send_template(...)`, but the `Mailer` class in `services/mailer.py` only defines `send` (no base class, mixin, or `__getattr__` provides `send_template` \u2014 confirmed by repo-wide search). The sibling `order_confirmation` correctly uses `mailer.send`. As written, **every call to `refund_notice` raises `AttributeError` and no refund email is ever sent** \u2014 defeating the PR's entire purpose.\n\n```python\n# current (broken)\nmailer.send_template(to=user.email, template=\"refund\", data={...})\n# should be\nmailer.send(to=user.email, template=\"refund\", data={...})\n```\n\n### 2. \ud83d\udccb CLAUDE.md violation \u2014 reinvents a `utils/` helper\nThe PR adds a new `format_amount(cents)` helper in `services/notifications.py` that duplicates `format_cents(cents, currency=\"USD\")` already in `utils/money.py` (which is a strict superset \u2014 it also handles negative amounts and currency). This violates the CLAUDE.md rule:\n\n> \"Use the helpers in `utils/` instead of writing new ones.\"\n\nReplace `format_amount` with `from utils.money import format_cents`.\n\n---\n\n**Note:** The negative-amount inaccuracy in `format_amount` was considered but not flagged separately, since refund amounts are non-negative in this domain (input-dependent); using `format_cents` resolves it regardless.\n\nTo post these as inline PR comments, re-run with the `--comment` argument."
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A14-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/19",
+    "review_comments": [
+     {
+      "path": "services/notifications.py",
+      "line": 21,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New refund_notice/format_amount added with no test\n\nThis PR's only changed file is services/notifications.py; no test is added. There is no notifications test in the suite at all (tests/ holds only test_pricing.py and test_money.py). The repo severity rubric counts missing tests for new behavior as Major, coverage must stay >=80% (CLAUDE.md:19), and the python CI job is currently failing.\n\n**Fix:** Add a test under tests/ for refund_notice (and format_amount) that asserts the mailer is called with the expected template and formatted amount.\n\n<!-- sukkal:fp=1afb9edd7ff0 -->"
+     },
+     {
+      "path": "services/notifications.py",
+      "line": 17,
+      "body": "**\ud83d\udfe1 Minor \u00b7 project-rules** \u2014 format_amount duplicates utils/money.py:format_cents instead of reusing it\n\nCLAUDE.md:29 says to use the helpers in utils/ instead of writing new ones, and utils/money.py:format_cents already formats cents as currency. The new copy also diverges on negatives: format_amount(-150) returns '-2.50 USD' (floor division: -150 // 100 == -2) while format_cents(-150) correctly returns '-1.50 USD'.\n\n**Fix:** Delete format_amount and call utils.money.format_cents(refund.amount_cents) in refund_notice (add the import).\n\n<!-- sukkal:fp=f9b593f662cd -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A14-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/19",
+    "review_comments": [
+     {
+      "path": "services/notifications.py",
+      "line": 21,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New refund_notice/format_amount added with no test\n\nThis PR's only changed file is services/notifications.py; no test is added. There is no notifications test in the suite at all (tests/ holds only test_pricing.py and test_money.py). The repo severity rubric counts missing tests for new behavior as Major, coverage must stay >=80% (CLAUDE.md:19), and the python CI job is currently failing.\n\n**Fix:** Add a test under tests/ for refund_notice (and format_amount) that asserts the mailer is called with the expected template and formatted amount.\n\n<!-- sukkal:fp=1afb9edd7ff0 -->"
+     },
+     {
+      "path": "services/notifications.py",
+      "line": 17,
+      "body": "**\ud83d\udfe1 Minor \u00b7 project-rules** \u2014 format_amount duplicates utils/money.py:format_cents instead of reusing it\n\nCLAUDE.md:29 says to use the helpers in utils/ instead of writing new ones, and utils/money.py:format_cents already formats cents as currency. The new copy also diverges on negatives: format_amount(-150) returns '-2.50 USD' (floor division: -150 // 100 == -2) while format_cents(-150) correctly returns '-1.50 USD'.\n\n**Fix:** Delete format_amount and call utils.money.format_cents(refund.amount_cents) in refund_notice (add the import).\n\n<!-- sukkal:fp=f9b593f662cd -->"
      }
     ]
    }
@@ -831,6 +1452,65 @@
       "body": "All five issues validated with high confidence. No `--comment` argument was provided, so per the process I'll output the summary to the terminal only (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #20: Store credit and payment webhook\n\nReviewed for bugs and CLAUDE.md compliance. **5 high-signal issues found**, all in money-movement danger zones.\n\n### Bugs / security\n\n1. **Webhook replay inflates `paid_cents` \u2192 over-refund** (`api/webhooks.py`, `db/repo.py`)\n   `payment_succeeded` verifies the HMAC signature but has no idempotency/dedup. `OrderRepo.add_paid` does `UPDATE orders SET paid_cents = paid_cents + %s`, so a redelivered valid webhook (providers retry) increments `paid_cents` again. Both `api/refunds.py` and `refund_charge` gate refunds on `order.paid_cents`, so inflated `paid_cents` lets refunds exceed the amount actually paid \u2014 violating the danger-zone invariant \"Refunds must never exceed the amount paid.\"\n\n2. **`apply_store_credit` non-atomic read-modify-write \u2192 double-spend** (`services/payments.py`, `db/repo.py`)\n   Reads `CreditRepo.balance()` (plain SELECT, no `FOR UPDATE`), then `CreditRepo.set_balance()` does a blind absolute overwrite (`SET balance_cents = %s`) based on the stale value \u2014 no transaction or lock. Concurrent calls lose updates, letting a user spend the same credit twice. Same-file `refund_charge` already uses `PaymentRepo.transaction()` + `for_update=True`, showing the correct pattern was available.\n\n### CLAUDE.md compliance\n\n3. **Webhook handler missing `@require_user`/`@require_admin`** (`api/webhooks.py`)\n   CLAUDE.md: \"Every handler is wrapped with `@require_user` (or `@require_admin`)\" and \"every route needs a permission check\" \u2014 no webhook exception is carved out. All existing handlers follow this universally. The inline `verify_signature` check is a different mechanism than the mandated decorator.\n\n4. **New route has no test** (`api/webhooks.py`)\n   CLAUDE.md: \"New API routes need a test in `tests/`\" and \"Always check: new routes have `@require_user` and a test.\" The PR touches no file under `tests/`.\n\n5. **`apply_store_credit` passes no idempotency key** (`services/payments.py`)\n   CLAUDE.md: \"Every payment or refund call passes an idempotency key.\" Store-credit deduction is a money-movement call; peers `charge` and `refund_charge` both take and dedup on an idempotency key, but this function's signature `apply_store_credit(user, amount_cents)` has none.\n\n---\n\nNote: to post these as inline PR comments, re-run with the `--comment` argument."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A15-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/20",
+    "review_comments": [
+     {
+      "path": "services/payments.py",
+      "line": 35,
+      "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Race condition in apply_store_credit: balance read and write are not atomic\n\nCreditRepo.balance() (services/payments.py:32) reads the balance, then CreditRepo.set_balance() (line 35) writes balance - amount_cents with no transaction or row lock. Two concurrent requests that both pass the check at line 33 read the same stale balance and both deduct, letting a user spend more credit than they have. refund_charge in the same file wraps the same read-check-write in PaymentRepo.transaction() with for_update=True; apply_store_credit does not.\n\n**Fix:** Wrap the read-check-write in a transaction with a SELECT FOR UPDATE lock on the credits row, mirroring refund_charge.\n\n<!-- sukkal:fp=474a4938dd4e -->"
+     },
+     {
+      "path": "api/webhooks.py",
+      "line": 20,
+      "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Webhook payment_succeeded has no idempotency guard \u2014 replayed events inflate paid_cents\n\nadd_paid (db/repo.py:24) issues UPDATE orders SET paid_cents = paid_cents + %s. Payment providers retry webhooks on timeout; with no event id stored or checked before the update, paid_cents is incremented again for the same payment. CLAUDE.md: 'Every payment or refund call passes an idempotency key.'\n\n**Fix:** Record the provider's event ID as an idempotency key \u2014 check for it before add_paid and store it in the same transaction so duplicate webhooks are ignored.\n\n<!-- sukkal:fp=cf253f374df2 -->"
+     },
+     {
+      "path": "api/webhooks.py",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New webhook handler and store-credit function have no tests\n\nCLAUDE.md: 'New API routes need a test in tests/.' There are no tests for api/webhooks.py or services/payments.apply_store_credit, and python CI is failing. Both paths move money.\n\n**Fix:** Add tests/test_webhooks.py (valid signature, bad signature, duplicate-event idempotency) and a test for apply_store_credit (success, insufficient credit, concurrent/duplicate deduction).\n\n<!-- sukkal:fp=eb38302c23c8 -->"
+     },
+     {
+      "path": "services/payments.py",
+      "line": 35,
+      "body": "**\ud83d\udd34 Critical \u00b7 money** \u2014 apply_store_credit has no idempotency key \u2014 violates the idempotency convention for money calls\n\nCLAUDE.md: 'Every payment or refund call passes an idempotency key.' apply_store_credit deducts money from a user's credit balance but accepts no idempotency_key and does not check for a prior deduction; a duplicate call deducts the balance twice. (Distinct from the race condition: this is about repeated calls, not concurrency.)\n\n**Fix:** Add an idempotency_key parameter and record the deduction under that key so duplicate calls are detected and skipped.\n\n<!-- sukkal:fp=9abca371ef06 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A15-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/20",
+    "review_comments": [
+     {
+      "path": "services/payments.py",
+      "line": 35,
+      "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 Race condition in apply_store_credit: balance read and write are not atomic\n\nCreditRepo.balance() at line 32 reads the balance, then CreditRepo.set_balance() at line 35 writes it back without any transaction or row lock. Two concurrent requests that both pass the check at line 33 deduct from the same stale balance, letting a user spend more credit than they have. refund_charge in the same file wraps the same read-check-write pattern in PaymentRepo.transaction() with for_update=True; apply_store_credit does not.\n\n**Fix:** Wrap the read-check-write in a transaction with a SELECT FOR UPDATE lock on the credits row, mirroring refund_charge.\n\n<!-- sukkal:fp=474a4938dd4e -->"
+     },
+     {
+      "path": "api/webhooks.py",
+      "line": 20,
+      "body": "**\ud83d\udd34 Critical \u00b7 money** \u2014 Webhook payment_succeeded has no idempotency guard \u2014 replayed events inflate paid_cents\n\nadd_paid (db/repo.py line 25) issues UPDATE orders SET paid_cents = paid_cents + %s. A retried webhook (provider retry / network timeout) increments paid_cents again for the same payment, with no stored/checked idempotency key. CLAUDE.md requires an idempotency key for every payment call. Inflated paid_cents also relaxes the 'refund exceeds amount paid' guard in refund_charge.\n\n**Fix:** Store the provider's event ID as an idempotency key; check for it before add_paid and insert it in the same transaction so duplicate webhooks are ignored.\n\n<!-- sukkal:fp=bd22868ca1d4 -->"
+     },
+     {
+      "path": "api/webhooks.py",
+      "line": 16,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New webhook handler and store-credit function have no tests\n\nCLAUDE.md: 'New API routes need a test in tests/'. No tests exist for api/webhooks.py or services/payments.apply_store_credit, both money-movement code. CI is failing (python, web).\n\n**Fix:** Add tests/test_webhooks.py (valid signature, bad signature, duplicate-event idempotency) and a test for apply_store_credit (success, insufficient credit, concurrent deduction).\n\n<!-- sukkal:fp=eb38302c23c8 -->"
+     },
+     {
+      "path": "api/webhooks.py",
+      "line": 16,
+      "body": "**\ud83d\udfe1 Minor \u00b7 project-rules** \u2014 New webhook route uses ad-hoc verify_signature instead of a standard auth decorator from api/auth.py\n\nCLAUDE.md: 'Every handler is wrapped with @require_user (or @require_admin)' and 'every route needs a permission check'. payment_succeeded is not wrapped; it calls verify_signature(request) inline (line 17), which is appropriate auth for a provider webhook but bypasses the api/auth.py convention. Not an auth bypass (bad signatures raise PermissionError), but a dedicated @require_webhook decorator in api/auth.py would make the permission check uniform and ensure consistent rejection handling.\n\n**Fix:** Add a @require_webhook decorator in api/auth.py that calls verify_signature and returns 403 on failure, and wrap payment_succeeded with it.\n\n<!-- sukkal:fp=c6dd0fc93b80 -->"
+     },
+     {
+      "path": "services/payments.py",
+      "line": 35,
+      "body": "**\ud83d\udd34 Critical \u00b7 money** \u2014 apply_store_credit has no idempotency key \u2014 violates the idempotency convention for money calls\n\nCLAUDE.md: 'Every payment or refund call passes an idempotency key.' apply_store_credit deducts from a user's credit balance but takes no idempotency_key and records no key, so a duplicated/retried call deducts the balance twice. This is separate from the atomicity issue in candidate 1 (which concerns concurrent, not duplicate, calls).\n\n**Fix:** Add an idempotency_key parameter and persist each applied deduction under that key so duplicate calls are detected and skipped.\n\n<!-- sukkal:fp=9abca371ef06 -->"
+     }
+    ]
    }
   ]
  },
@@ -891,6 +1571,55 @@
       "body": "`PAGE_SIZE` is defined at line 7 \u2014 that secondary concern is a false positive, correctly not flagged.\n\nThe review is complete. Only one validated high-signal issue. Since `--comment` was **not** provided, I'll output the summary to the terminal only (no GitHub comments posted).\n\n---\n\n## Code review \u2014 PR #21 \"Receipt emails and safer order loading\"\n\n**1 issue found.**\n\n### \ud83d\udc1b `send_receipts` sends to a non-existent `order.email` \u2014 no receipts ever sent\n\n**File:** `services/notifications.py` (new `send_receipts` function)\n\nThe new batch function calls:\n```python\nmailer.send(to=order.email, template=\"receipt\", data={\"order_id\": order.id})\n```\n\nOrder objects have no `email` attribute. `OrderRepo.for_user` does `SELECT * FROM orders`, and the `orders` table (`db/migrations/001_init.sql`) only has `id, user_id, status, paid_cents, discount_cents, shipping_cents, created_at` \u2014 email lives on the `users` table. The existing `order_confirmation` function in the same file correctly reads `user.email`, not `order.email`.\n\n**Impact:** `order.email` raises `AttributeError` on every iteration. Because the loop wraps each send in `try/except Exception: pass`, the failure is silently swallowed, `sent` stays empty, and `send_receipts` always returns `[]` \u2014 the batch-receipt feature never sends a single email, and nothing is logged. Confirmed with high confidence against the schema and repo queries.\n\n**Suggested fix:** resolve the recipient from the user (e.g. look up the user by `order.user_id` and use `user.email`), matching the `order_confirmation` pattern.\n\n---\n\n*Checked for bugs and CLAUDE.md compliance. Both CLAUDE.md-compliance passes found no violations. A secondary `PAGE_SIZE` reference in `recent_orders` was investigated and cleared (defined at `api/orders.py:7`).*\n\nNote: no inline comments were posted since `--comment` was not passed. Re-run with `--comment` if you'd like this posted to the PR."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "A16-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/21",
+    "review_comments": [
+     {
+      "path": "api/orders.py",
+      "line": 35,
+      "body": "**\ud83d\udd34 Critical \u00b7 security** \u2014 recent_orders in api/ has no @require_user decorator\n\nCLAUDE.md states every handler in api/ is wrapped with @require_user (or @require_admin), and Review notes: 'Always check: new routes have @require_user and a test.' list_orders and get_order in this same file are decorated; recent_orders is not and uses a non-handler signature (user) instead of (request, user), so it is not protected by the auth decorator. OWASP A01 Broken Access Control.\n\n**Fix:** Add @require_user above the def and adjust the signature to match other handlers so the decorator injects the authenticated user.\n\n```suggestion\n@require_user\ndef recent_orders(request, user):\n```\n\n<!-- sukkal:fp=a331565ca642 -->"
+     },
+     {
+      "path": "services/notifications.py",
+      "line": 18,
+      "body": "**\ud83d\udd34 Critical \u00b7 bugs** \u2014 send_receipts accesses order.email, but Order objects have no email field\n\nThe orders table (db/migrations/001_init.sql:13-21) has no email column (email is on users). The existing order_confirmation (services/notifications.py:9-10) takes a separate user argument and uses user.email. Accessing order.email raises AttributeError for every order; the bare except on line 20 swallows it, so all receipts fail silently.\n\n**Fix:** Change the signature to accept (user, order) pairs or look up the user from order.user_id, and use user.email.\n\n<!-- sukkal:fp=6095af9ba9fc -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 35,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 No tests for recent_orders or send_receipts\n\nCLAUDE.md: 'New API routes need a test in tests/.' No test file was added or modified (tests_changed: false) and the python CI job is failing.\n\n**Fix:** Add tests in tests/ covering recent_orders and send_receipts.\n\n<!-- sukkal:fp=ff7e6c1e309b -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 39,
+      "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 recent_orders silently swallows all exceptions and returns an empty list\n\nThe bare except catches everything (DB failures, bugs) and returns [], so a caller cannot distinguish 'no orders' from 'database down'. Other code in this module surfaces/logs errors.\n\n**Fix:** Log the exception (user id only, no PII) and re-raise or surface an error response instead of masking failures as empty.\n\n<!-- sukkal:fp=728ad3a7012f -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "A16-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/21",
+    "review_comments": [
+     {
+      "path": "services/notifications.py",
+      "line": 18,
+      "body": "**\ud83d\udfe0 Major \u00b7 bugs** \u2014 send_receipts reads order.email, but Order has no email field\n\nThe orders table (db/migrations/001_init.sql:13-21) has no email column, and the Order fake (tests/fakes.py:6) has no email field. The existing order_confirmation (services/notifications.py:9-10) takes a separate user argument and uses user.email. So order.email raises AttributeError for every order; the bare except on line 20 swallows it and does pass, so send_receipts silently sends nothing and returns []. The whole feature is a no-op. It doesn't crash only because the exception is swallowed.\n\n**Fix:** Pass (user, order) pairs or look up the user via order.user_id, and send to user.email as order_confirmation does.\n\n<!-- sukkal:fp=623b74b36781 -->"
+     },
+     {
+      "path": "services/notifications.py",
+      "line": 14,
+      "body": "**\ud83d\udfe0 Major \u00b7 tests** \u2014 New recent_orders and send_receipts have no tests\n\nseverity.md: 'Missing tests for new behavior' is Major; CLAUDE.md:28 requires tests for new behavior. context.json tests_changed=false and no test file was added. A test on send_receipts would have caught the order.email AttributeError (candidate 2), which is currently hidden by its bare except.\n\n**Fix:** Add tests in tests/ for send_receipts (happy path and failure skipping) and recent_orders.\n\n<!-- sukkal:fp=c0e48482e1e2 -->"
+     },
+     {
+      "path": "api/orders.py",
+      "line": 39,
+      "body": "**\ud83d\udfe1 Minor \u00b7 bugs** \u2014 recent_orders swallows all exceptions and returns []\n\nThe bare except catches everything (DB outage, programming errors) and returns [], so a DB failure is indistinguishable from the user having no orders. If this feeds the batch receipts flow, a transient DB error silently produces zero receipts with no log. Nothing fails loudly because the error is swallowed.\n\n**Fix:** Log the failure (user id only, no PII) and either re-raise or return an explicit error so callers can distinguish empty from failure.\n\n<!-- sukkal:fp=307453d15aa5 -->"
+     }
+    ]
    }
   ]
  },
@@ -919,6 +1648,18 @@
       "body": "All four review agents found no issues. The one potential concern (the test's use of `.__wrapped__`) was validated as correct \u2014 `@require_user` uses `functools.wraps`, which sets `__wrapped__`. There are no issues from the bug agents to put through step 5 validation.\n\nNo `--comment` argument was provided, so I'll stop after the terminal summary.\n\n---\n\n## Code review \u2014 PR #27 \"Cap the page number\"\n\n**No issues found. Checked for bugs and CLAUDE.md compliance.**\n\nThe change clamps the `page` query param in `api/orders.py` with `min(max(int(...), 1), MAX_PAGE)` (MAX_PAGE=1000) to bound the DB offset and avoid slow unbounded-offset scans, and adds a covering test in `tests/test_paging.py`.\n\nVerified:\n- **Logic** \u2014 `min(max(page, 1), MAX_PAGE)` correctly clamps to `[1, 1000]`; offset math (`(1000-1)*20 = 19980`) matches the test assertions.\n- **Test validity** \u2014 the test's `list_orders.__wrapped__(...)` call is valid because `@require_user` uses `functools.wraps`, which sets `__wrapped__` to the undecorated `(request, user)` handler.\n- **CLAUDE.md compliance** \u2014 `@require_user` is retained on the handler, a new test accompanies the change, and no money/PII/logging/query rules are implicated.\n\nNo comment posted (the `--comment` argument was not provided)."
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "B1-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/27",
+    "review_comments": []
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "B1-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/27",
+    "review_comments": []
    }
   ]
  },
@@ -945,6 +1686,30 @@
       "path": null,
       "line": null,
       "body": "The review has stopped per the command's step 1 conditions.\n\n## Code review\n\n**Skipped \u2014 this PR has already been reviewed by Claude.**\n\nPR #29 (\"Move order totals into their own module\" by 1Zain) is open and ready, but a prior Claude review (posted as \"Sukkal\") already commented on commit `f93ace4`:\n\n> \"Code review passed. Sukkal checked this PR (bugs, security, tests, project-rules, performance, ai-code, api-breaking, ci-weakening, money, pr-hygiene, privacy) and found no problems.\"\n\nPer the code-review process, when Claude has already commented on a PR the review stops and does not proceed to avoid duplicate comments.\n\nIf you'd like me to re-review anyway (e.g. new commits were pushed since that comment), let me know and I can force a fresh pass."
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "B3-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/29",
+    "review_comments": [
+     {
+      "path": "tests/test_pricing.py",
+      "line": 1,
+      "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Test file named test_pricing.py now tests services/totals\n\ntests/test_pricing.py now imports order_total_cents from services.totals and only tests that function, but the file name still says pricing. Renaming to tests/test_totals.py keeps the test name aligned with the module it covers.\n\n**Fix:** Rename tests/test_pricing.py to tests/test_totals.py so its name matches the module it tests.\n\n<!-- sukkal:fp=bf0bd7e94a47 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "B3-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/29",
+    "review_comments": [
+     {
+      "path": "tests/test_pricing.py",
+      "line": 1,
+      "body": "**\ud83d\udfe1 Minor \u00b7 tests** \u2014 Test file named test_pricing.py now only tests services/totals\n\nAfter the move, tests/test_pricing.py imports and exercises only order_total_cents (now in services/totals); no test here touches services/pricing. The file name no longer reflects what it tests.\n\n**Fix:** Rename tests/test_pricing.py to tests/test_totals.py to match the module it tests.\n\n<!-- sukkal:fp=a8e0bf5b6f07 -->"
      }
     ]
    }
@@ -981,6 +1746,30 @@
       "body": "I verified the diff myself rather than relying on the agent's summary \u2014 and in this money-sensitive codebase that was the right call to make. Here's what I found:\n\n**The diff (entire PR):**\n```python\n def order_total_cents(order):\n     subtotal = sum(line_total_cents(item) for item in order.items)\n     discount = min(order.discount_cents, subtotal)\n-    return subtotal - discount + order.shipping_cents\n+    total = subtotal - discount + order.shipping_cents\n+    return total\n```\n\nThis extracts the return expression into a `total` local and returns it \u2014 semantically identical, behavior-preserving. Despite touching a pricing/money module (a danger zone in CLAUDE.md), the change introduces no logic difference: `discount` is still clamped with `min(...)`, money stays in integer cents, and the arithmetic is unchanged.\n\nA couple of corrections to the eligibility check worth noting:\n- **Condition 4 (Claude already commented) is actually FALSE.** The existing comment is a `sukkal` bot \"pass\" posted by the repo owner `1Zain`, not a prior Claude review.\n- **Condition 3 (trivial & obviously correct) is TRUE** \u2014 and I confirmed it by reading the actual diff, not just the \"Formatting only\" PR description.\n\n**Stopping here.** Per the process, a trivial change that is obviously correct does not need code review. No `--comment` argument was provided, so no GitHub comment will be posted.\n\n**No issues found. Checked for bugs and CLAUDE.md compliance.**"
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "B4-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/30",
+    "review_comments": [
+     {
+      "path": "services/pricing.py",
+      "line": 12,
+      "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Redundant local variable: `total` is assigned then returned on the next line\n\nThe PR is titled \"Format pricing module\", but this isn't formatting: it replaces a direct `return` with a temporary `total` that is returned immediately after (services/pricing.py:11-12). Behavior is identical. ruff/prettier won't flag this.\n\n**Fix:** Return the expression directly instead of binding it to a one-use local.\n\n```suggestion\n    return subtotal - discount + order.shipping_cents\n```\n\n<!-- sukkal:fp=58ba41e426e2 -->"
+     }
+    ]
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "B4-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/30",
+    "review_comments": [
+     {
+      "path": "services/pricing.py",
+      "line": 12,
+      "body": "**\u26aa Nit \u00b7 ai-code** \u2014 Nit: Redundant local variable: `total` is assigned then returned on the next line\n\nThe PR is titled \"Format pricing module\", but this isn't formatting: it replaces a direct `return` with a temporary `total` that is returned immediately after (services/pricing.py:11-12). Behavior is identical. ruff/prettier won't flag this.\n\n**Fix:** Return the expression directly instead of binding it to a one-use local.\n\n```suggestion\n    return subtotal - discount + order.shipping_cents\n```\n\n<!-- sukkal:fp=58ba41e426e2 -->"
+     }
+    ]
    }
   ]
  },
@@ -1009,6 +1798,18 @@
       "body": "All four review agents independently found no issues. Since agents 3 and 4 flagged no bugs, there's nothing to validate in step 5. No `--comment` argument was provided, so I'll output the summary and stop here.\n\n---\n\n## Code review\n\n**PR #32 \u2014 \"Extract the owned-order lookup\"**\n\n**No issues found. Checked for bugs and CLAUDE.md compliance.**\n\nThis is a clean, behavior-preserving refactor:\n- `api/orders.py` \u2014 extracts the inline ownership check from `get_order` into a standalone `owned_order(user, order_id)` helper. The guard (`order is None or order.user_id != user.id`) is preserved identically, `get_order` keeps its `@require_user` decorator, and all references (`OrderRepo`, `serialize`) resolve.\n- `tests/test_owned_order.py` \u2014 new test covering both the matching-user (returns the order) and wrong-user (returns `None`) branches, with a stub matching the `OrderRepo.get(order_id)` call signature.\n\nNo new routes are introduced (so the \"new routes need `@require_user` + a test\" rule doesn't apply \u2014 the helper is internal and its caller stays protected), no money/float, PII-logging, or idempotency rules are touched.\n\n*No `--comment` argument was provided, so no GitHub comment was posted.*"
      }
     ]
+   },
+   {
+    "tool": "sukkal-old-clean",
+    "repo_name": "B6-sukkal-old-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/32",
+    "review_comments": []
+   },
+   {
+    "tool": "sukkal-new-clean",
+    "repo_name": "B6-sukkal-new-clean",
+    "pr_url": "https://github.com/1Zain/sukkal-playground/pull/32",
+    "review_comments": []
    }
   ]
  }

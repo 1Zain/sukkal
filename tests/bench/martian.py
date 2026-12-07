@@ -8,8 +8,12 @@ comments, plus one comment for findings outside the diff); `inject` adds them to
 judges them (see tests/bench/README.md).
 
     python3 tests/bench/martian.py review --data <offline>/results/benchmark_data.json --out <dir> [--only 1,5] [--concurrency 3]
-    python3 tests/bench/martian.py export --data … --out <dir>
-    python3 tests/bench/martian.py inject --data … --out <dir>
+    python3 tests/bench/martian.py export --data … --out <dir> [--raw]
+    python3 tests/bench/martian.py inject --data … --out <dir> [--raw]
+
+`--raw` exports every candidate the check runners found, the saved findings plus the review's
+`dropped` list (duplicates, verifier drops, under the confidence bar), as the tool `sukkal-raw`:
+judging both shows whether a golden problem was never found or found and then dropped.
 
 The review session can't run `gh pr view` / `gh issue view`: the forks carry other tools' comments,
 and Sukkal's own context leaves other reviewers' threads out of a reviewer's review.
@@ -32,7 +36,7 @@ sys.path.insert(0, os.path.join(PLUGIN, "scripts"))
 sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
 
 from run_reviews import ALLOWED  # noqa: E402
-from sukkal_cli import post  # noqa: E402
+from sukkal_cli import post, state  # noqa: E402
 
 TOOL = "sukkal"
 FORK_OF = "claude-code"
@@ -99,6 +103,18 @@ def latest_run(home):
     return run, (os.path.dirname(bundles[-1]) if bundles else None)
 
 
+def tool_name(args):
+    return TOOL + "-raw" if args.raw else TOOL
+
+
+def review_findings(run, raw):
+    if not raw:
+        return run["findings"]
+    dropped = [dict(d, fp=state.fingerprint(d)) for d in run.get("dropped") or []
+               if d.get("path") and d.get("severity") in post.ICONS]
+    return run["findings"] + dropped
+
+
 def cmd_export(args, data):
     reviews, missing = {}, []
     for i, url, fork, slug in targets(data):
@@ -107,32 +123,35 @@ def cmd_export(args, data):
             missing.append(i)
             continue
         patch = open(os.path.join(bundle, "diff.patch")).read()
-        payload, _outside = post.build_payload(run["findings"], patch, run.get("head_sha"))
+        findings = review_findings(run, args.raw)
+        payload, _outside = post.build_payload(findings, patch, run.get("head_sha"))
         comments = [{"path": c["path"], "line": c["line"], "body": c["body"]} for c in payload["comments"]]
         if payload.get("body"):
             comments.append({"path": None, "line": None, "body": payload["body"]})
         result = json.load(open(os.path.join(args.out, "runs", f"{slug}.json")))
-        reviews[url] = {"tool": TOOL, "repo_name": slug, "pr_url": fork, "review_comments": comments,
-                        "findings": len(run["findings"]), "cost_usd": result.get("total_cost_usd"),
+        reviews[url] = {"tool": tool_name(args), "repo_name": slug, "pr_url": fork, "review_comments": comments,
+                        "findings": len(run["findings"]), "dropped": len(run.get("dropped") or []),
+                        "cost_usd": result.get("total_cost_usd"),
                         "session_seconds": round((result.get("duration_ms") or 0) / 1000),
                         "wall_seconds": result.get("_run", {}).get("wall_seconds")}
-    path = os.path.join(args.out, "sukkal_reviews.json")
+    path = os.path.join(args.out, f"{tool_name(args)}_reviews.json".replace("-", "_"))
     json.dump(reviews, open(path, "w"), indent=1)
     print(f"{len(reviews)} reviews → {path}" + (f"; missing: {missing}" if missing else ""))
 
 
 def cmd_inject(args, data):
-    reviews = json.load(open(os.path.join(args.out, "sukkal_reviews.json")))
+    tool = tool_name(args)
+    reviews = json.load(open(os.path.join(args.out, f"{tool}_reviews.json".replace("-", "_"))))
     backup = args.data + ".orig"
     if not os.path.exists(backup):
         shutil.copy(args.data, backup)
     for url, entry in data.items():
-        entry["reviews"] = [r for r in entry["reviews"] if r["tool"] != TOOL]
+        entry["reviews"] = [r for r in entry["reviews"] if r["tool"] != tool]
         if url in reviews:
             r = reviews[url]
             entry["reviews"].append({k: r[k] for k in ("tool", "repo_name", "pr_url", "review_comments")})
     json.dump(data, open(args.data, "w"), indent=2)
-    print(f"added {len(reviews)} {TOOL} reviews to {args.data} (original kept as {backup})")
+    print(f"added {len(reviews)} {tool} reviews to {args.data} (original kept as {backup})")
 
 
 def main(argv=None):
@@ -142,6 +161,7 @@ def main(argv=None):
     parser.add_argument("--out", required=True, help="where Sukkal's runs and exports go")
     parser.add_argument("--only", help="benchmark PR numbers (1-50, in the data's order)")
     parser.add_argument("--concurrency", type=int, default=3)
+    parser.add_argument("--raw", action="store_true", help="export/inject every runner candidate as sukkal-raw")
     args = parser.parse_args(argv)
     data = json.load(open(args.data))
     os.makedirs(args.out, exist_ok=True)

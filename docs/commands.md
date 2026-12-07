@@ -71,7 +71,7 @@ shell use `<plugin folder>/bin/sukkal`).
 | `sukkal diff <PR> [--paths a,b] [--since sha]` | — | The PR diff without skipped files |
 | `sukkal file <PR> <path> [--ref head\|base\|sha] [--lines 10-40]` | — | A file at the PR head, with line numbers |
 | `sukkal save <PR> < findings.json` | local only | Save review findings |
-| `sukkal show <PR>` | — | The last saved review |
+| `sukkal show <PR>` | — | The last saved review, with `dropped`: the candidates the review left out and why (duplicate, verifier, under the confidence bar, past a REVIEW.md cap) |
 | `sukkal post <PR> <numbers> [--replace-pending] [--dry-run]` | **GitHub** | Create a pending review |
 | `sukkal post <PR> --summary file.md` | **GitHub** | Create or update one summary comment |
 | `sukkal queue [--json\|--digest] [--slack\|--webhook URL]` | webhook if asked | Your review queue |

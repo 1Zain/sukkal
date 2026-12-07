@@ -11,8 +11,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Review Bench (50 real PRs), and side by side with Anthropic's `code-review` plugin on 20 sandbox
   PRs, both scored by Martian's judge. Every result is published, wins and losses; the harness is in
   `tests/bench/`.
+- **What the review left out** is saved with it: every candidate removed as a duplicate, dropped by
+  the verifier, under the confidence bar or past a REVIEW.md cap, with the reason. `sukkal show <PR>`
+  lists it as `dropped`. It is never posted or counted.
+
+### Changed
+- **The verifier drops a finding because it is wrong, not because it is small.** A real defect that
+  doesn't fail yet (a broken documented contract, a wrong value a test ignores, a record left
+  inconsistent) is kept at Minor; "intended" needs evidence in the repository (a comment, a test,
+  docs), not a guess.
 
 ### Fixed
+- **The verifier is an independent check again.** The review session no longer adds notes of its
+  own to the verifier's prompt; in the Martian run it did so in half the calls ("facts I already
+  confirmed"), and the verifier followed them.
+- **"Pre-existing" comes from the diff, not from memory.** The verifier dropped real problems on
+  lines the PR adds because it remembered the same code from the project's public history.
+- **A suggestion written as an object** (`{"line", "end_line", "code"}`) no longer breaks
+  `sukkal post`: its code is used when the lines match the finding, otherwise it is left out.
 - **GitHub calls retry** when the connection is refused or drops (up to 5 times, with backoff). A
   refused connection is always safe to retry; a 502/503/504 or a dropped connection is retried only
   for reads, so nothing is ever posted twice. The code-search download retries the same way.

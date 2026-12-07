@@ -92,6 +92,20 @@ def redact(text):
     return BASE64_BLOB.sub("•••", text)
 
 
+def suggestion_text(finding):
+    """A suggestion is the replacement text for `line`..`end_line`, or None. A model sometimes writes it
+    as {"line", "end_line", "code"}: take the code only when those lines are the finding's own, since a
+    suggestion on other lines would replace the wrong code."""
+    value = finding.get("suggestion")
+    if value is None or isinstance(value, str):
+        return value or None
+    if isinstance(value, dict) and isinstance(value.get("code"), str):
+        line, end = finding.get("line"), finding.get("end_line") or finding.get("line")
+        if value.get("line", line) == line and (value.get("end_line") or value.get("line", line)) == end:
+            return redact(value["code"])
+    return None
+
+
 def normalize_findings(findings):
     out = []
     for index, raw in enumerate(findings, 1):
@@ -103,8 +117,29 @@ def normalize_findings(findings):
             raise ValueError(f"finding {index}: severity must be one of {', '.join(config.SEVERITY_ORDER)}")
         item = {k: redact(v) for k, v in raw.items()}
         item["severity"] = severity
+        item["suggestion"] = suggestion_text(item)
         item["id"] = index
         item["fp"] = item.get("fp") or fingerprint(item)
+        out.append(item)
+    return out
+
+
+DROP_FIELDS = ("check", "severity", "title", "path", "line", "evidence", "stage", "reason")
+DROP_STAGES = ("duplicate", "verifier", "confidence", "cap")
+MAX_DROPPED = 100
+
+
+def normalize_dropped(items):
+    """Candidates the review left out, and why (`stage`: removed as a duplicate, dropped by the verifier,
+    under min_confidence, or past a REVIEW.md cap). Kept so the lead and benchmarks can see what was
+    removed; never posted, never counted in feedback or insights."""
+    out = []
+    for raw in (items or [])[:MAX_DROPPED]:
+        if not isinstance(raw, dict) or not raw.get("title"):
+            continue
+        item = {k: redact(raw[k]) for k in DROP_FIELDS if raw.get(k) not in (None, "")}
+        if item.get("stage") not in DROP_STAGES:
+            item["stage"] = "verifier"
         out.append(item)
     return out
 
@@ -181,6 +216,7 @@ def save_run(repo, pr, run):
         "language": run.get("language"),
         "role": run.get("role"),
         "findings": normalize_findings(findings),
+        "dropped": normalize_dropped(run.get("dropped")),
         "carried": run.get("carried") or [],
         "posted": [],
     }

@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -102,6 +103,17 @@ class StateTests(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertNotEqual(a, state.fingerprint(finding(path="other.py")))
 
+    def test_suggestion_written_as_an_object(self):
+        code = {"line": 2, "end_line": 2, "code": "    if amount < 0: raise ValueError"}
+        same_lines, other_lines = state.normalize_findings([
+            finding(suggestion=code), finding(suggestion=dict(code, line=7, end_line=7))])
+        self.assertEqual(same_lines["suggestion"], code["code"])
+        self.assertIsNone(other_lines["suggestion"])  # would replace the wrong lines
+        self.assertIsNone(state.normalize_findings([finding(suggestion=["x"])])[0]["suggestion"])
+        self.assertIsNone(state.normalize_findings([finding(suggestion="")])[0]["suggestion"])
+        body = post.comment_body(dict(same_lines, fp="f"))
+        self.assertIn("```suggestion\n    if amount < 0: raise ValueError\n```", body)
+
     def test_normalize_rejects_bad_findings(self):
         with self.assertRaises(ValueError):
             state.normalize_findings([{"check": "bugs"}])
@@ -122,6 +134,23 @@ class StateTests(unittest.TestCase):
         self.assertIn(tests_finding["fp"], state.dismissed_fingerprints(repo, 7))
         self.assertEqual(state.reset_check(repo, "tests"), 3)
         self.assertEqual(state.muted_checks(repo, cfg), [])
+
+    def test_dropped_candidates_are_kept_apart_from_findings(self):
+        repo = "o/r"
+        dropped = [dict(finding(title="Handled already"), stage="verifier", reason="Handled at x.py:9"),
+                   dict(finding(title="Leaked key"), stage="odd", evidence='api_key = "sk_live_abcdefghijkl"'),
+                   {"stage": "verifier"}]
+        run = state.save_run(repo, 11, {"head_sha": "a", "findings": [finding()], "dropped": dropped})
+        self.assertEqual([f["title"] for f in run["findings"]], [finding()["title"]])
+        self.assertEqual([d["title"] for d in run["dropped"]], ["Handled already", "Leaked key"])
+        self.assertEqual(run["dropped"][0]["reason"], "Handled at x.py:9")
+        self.assertEqual(run["dropped"][1]["stage"], "verifier")  # unknown stage → verifier
+        self.assertNotIn("sk_live_abcdefghijkl", json.dumps(run["dropped"]))
+        self.assertNotIn("id", run["dropped"][0])  # can't be picked for posting
+        many = [dict(finding(title=f"t{i}"), stage="duplicate") for i in range(150)]
+        self.assertEqual(len(state.save_run(repo, 12, {"head_sha": "a", "findings": [], "dropped": many})["dropped"]),
+                         state.MAX_DROPPED)
+        self.assertEqual(state.save_run(repo, 13, {"head_sha": "a", "findings": []})["dropped"], [])
 
     def test_rereview_learns_from_carried_status(self):
         repo = "o/r"

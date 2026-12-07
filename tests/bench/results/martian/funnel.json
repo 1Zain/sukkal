@@ -1,0 +1,502 @@
+{
+ "cal_dot_com__cal.com__claude-code__PR10600__20260310": {
+  "runner_candidates": 4,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 4,
+  "kept": 3,
+  "dropped": 1,
+  "saved": 3
+ },
+ "cal_dot_com__cal.com__claude-code__PR10967__20260310": {
+  "runner_candidates": 11,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 9,
+  "kept": 8,
+  "dropped": 1,
+  "saved": 8
+ },
+ "cal_dot_com__cal.com__claude-code__PR11059__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 8,
+  "kept": 7,
+  "dropped": 1,
+  "saved": 7
+ },
+ "cal_dot_com__cal.com__claude-code__PR14740__20260310": {
+  "runner_candidates": 10,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 8,
+  "kept": 6,
+  "dropped": 2,
+  "saved": 6
+ },
+ "cal_dot_com__cal.com__claude-code__PR14943__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 5,
+  "kept": 3,
+  "dropped": 2,
+  "saved": 3
+ },
+ "cal_dot_com__cal.com__claude-code__PR22345__20260310": {
+  "runner_candidates": 7,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 6,
+  "kept": 3,
+  "dropped": 3,
+  "saved": 3
+ },
+ "cal_dot_com__cal.com__claude-code__PR22532__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 7,
+  "kept": 5,
+  "dropped": 2,
+  "saved": 5
+ },
+ "cal_dot_com__cal.com__claude-code__PR7232__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 6,
+  "kept": 3,
+  "dropped": 3,
+  "saved": 3
+ },
+ "cal_dot_com__cal.com__claude-code__PR8087__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 6,
+  "kept": 4,
+  "dropped": 2,
+  "saved": 4
+ },
+ "cal_dot_com__cal.com__claude-code__PR8330__20260310": {
+  "runner_candidates": 4,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 4,
+  "kept": 3,
+  "dropped": 1,
+  "saved": 3
+ },
+ "discourse__discourse-graphite__claude-code__PR10__20260310": {
+  "runner_candidates": 9,
+  "runner_replies_unreadable": 1,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 11,
+  "kept": 10,
+  "dropped": 1,
+  "saved": 9
+ },
+ "discourse__discourse-graphite__claude-code__PR1__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 8,
+  "kept": 8,
+  "dropped": 0,
+  "saved": 8
+ },
+ "discourse__discourse-graphite__claude-code__PR2__20260310": {
+  "runner_candidates": 9,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 9,
+  "kept": 4,
+  "dropped": 5,
+  "saved": 4
+ },
+ "discourse__discourse-graphite__claude-code__PR3__20260310": {
+  "runner_candidates": 4,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 4,
+  "kept": 2,
+  "dropped": 2,
+  "saved": 2
+ },
+ "discourse__discourse-graphite__claude-code__PR4__20260310": {
+  "runner_candidates": 14,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 13,
+  "kept": 2,
+  "dropped": 11,
+  "saved": 2
+ },
+ "discourse__discourse-graphite__claude-code__PR5__20260310": {
+  "runner_candidates": 2,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 1,
+  "kept": 1,
+  "dropped": 0,
+  "saved": 1
+ },
+ "discourse__discourse-graphite__claude-code__PR6__20260310": {
+  "runner_candidates": 3,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 4,
+  "kept": 3,
+  "dropped": 1,
+  "saved": 3
+ },
+ "discourse__discourse-graphite__claude-code__PR7__20260310": {
+  "runner_candidates": 10,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 5,
+  "dropped": 0,
+  "saved": 5
+ },
+ "discourse__discourse-graphite__claude-code__PR8__20260310": {
+  "runner_candidates": 10,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 10,
+  "kept": 5,
+  "dropped": 5,
+  "saved": 4
+ },
+ "discourse__discourse-graphite__claude-code__PR9__20260310": {
+  "runner_candidates": 3,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 3,
+  "kept": 2,
+  "dropped": 1,
+  "saved": 2
+ },
+ "grafana__grafana__claude-code__PR103633__20260310": {
+  "runner_candidates": 7,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 7,
+  "kept": 5,
+  "dropped": 2,
+  "saved": 5
+ },
+ "grafana__grafana__claude-code__PR106778__20260310": {
+  "runner_candidates": 9,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 7,
+  "kept": 4,
+  "dropped": 3,
+  "saved": 4
+ },
+ "grafana__grafana__claude-code__PR107534__20260310": {
+  "runner_candidates": 2,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 2,
+  "kept": 2,
+  "dropped": 0,
+  "saved": 2
+ },
+ "grafana__grafana__claude-code__PR76186__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 0,
+  "dropped": 5,
+  "saved": 0
+ },
+ "grafana__grafana__claude-code__PR79265__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 6,
+  "kept": 3,
+  "dropped": 3,
+  "saved": 3
+ },
+ "grafana__grafana__claude-code__PR80329__20260310": {
+  "runner_candidates": 7,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 3,
+  "kept": 3,
+  "dropped": 0,
+  "saved": 3
+ },
+ "grafana__grafana__claude-code__PR90045__20260310": {
+  "runner_candidates": 9,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 6,
+  "kept": 5,
+  "dropped": 1,
+  "saved": 5
+ },
+ "grafana__grafana__claude-code__PR90939__20260310": {
+  "runner_candidates": 2,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 2,
+  "kept": 2,
+  "dropped": 0,
+  "saved": 2
+ },
+ "grafana__grafana__claude-code__PR94942__20260310": {
+  "runner_candidates": 4,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 4,
+  "kept": 1,
+  "dropped": 3,
+  "saved": 1
+ },
+ "grafana__grafana__claude-code__PR97529__20260310": {
+  "runner_candidates": 3,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 3,
+  "kept": 2,
+  "dropped": 1,
+  "saved": 2
+ },
+ "keycloak__keycloak-greptile__claude-code__PR1__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 2,
+  "dropped": 3,
+  "saved": 2
+ },
+ "keycloak__keycloak__claude-code__PR32918__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 4,
+  "kept": 3,
+  "dropped": 1,
+  "saved": 3
+ },
+ "keycloak__keycloak__claude-code__PR33832__20260310": {
+  "runner_candidates": 7,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 4,
+  "kept": 3,
+  "dropped": 1,
+  "saved": 3
+ },
+ "keycloak__keycloak__claude-code__PR36880__20260310": {
+  "runner_candidates": 0,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 0,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 0,
+  "kept": 0,
+  "dropped": 0,
+  "saved": 0
+ },
+ "keycloak__keycloak__claude-code__PR36882__20260310": {
+  "runner_candidates": 3,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 3,
+  "kept": 0,
+  "dropped": 3,
+  "saved": 0
+ },
+ "keycloak__keycloak__claude-code__PR37038__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 8,
+  "kept": 4,
+  "dropped": 4,
+  "saved": 4
+ },
+ "keycloak__keycloak__claude-code__PR37429__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 8,
+  "kept": 5,
+  "dropped": 3,
+  "saved": 5
+ },
+ "keycloak__keycloak__claude-code__PR37634__20260310": {
+  "runner_candidates": 0,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 0,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 0,
+  "kept": 0,
+  "dropped": 0,
+  "saved": 0
+ },
+ "keycloak__keycloak__claude-code__PR38446__20260310": {
+  "runner_candidates": 7,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 6,
+  "kept": 1,
+  "dropped": 5,
+  "saved": 1
+ },
+ "keycloak__keycloak__claude-code__PR40940__20260310": {
+  "runner_candidates": 3,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 3,
+  "kept": 1,
+  "dropped": 2,
+  "saved": 1
+ },
+ "sentry__sentry-greptile__claude-code__PR1__20260310": {
+  "runner_candidates": 8,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 8,
+  "kept": 6,
+  "dropped": 2,
+  "saved": 6
+ },
+ "sentry__sentry-greptile__claude-code__PR2__20260310": {
+  "runner_candidates": 10,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 8,
+  "kept": 6,
+  "dropped": 2,
+  "saved": 6
+ },
+ "sentry__sentry-greptile__claude-code__PR3__20260310": {
+  "runner_candidates": 9,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 8,
+  "kept": 8,
+  "dropped": 0,
+  "saved": 8
+ },
+ "sentry__sentry-greptile__claude-code__PR5__20260310": {
+  "runner_candidates": 13,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 10,
+  "kept": 5,
+  "dropped": 5,
+  "saved": 5
+ },
+ "sentry__sentry__claude-code__PR67876__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 5,
+  "kept": 1,
+  "dropped": 4,
+  "saved": 1
+ },
+ "sentry__sentry__claude-code__PR77754__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 4,
+  "kept": 4,
+  "dropped": 0,
+  "saved": 4
+ },
+ "sentry__sentry__claude-code__PR80168__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 1,
+  "dropped": 4,
+  "saved": 1
+ },
+ "sentry__sentry__claude-code__PR80528__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 0,
+  "dropped": 5,
+  "saved": 0
+ },
+ "sentry__sentry__claude-code__PR93824__20260310": {
+  "runner_candidates": 5,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 1,
+  "verifier_input": 5,
+  "kept": 3,
+  "dropped": 2,
+  "saved": 3
+ },
+ "sentry__sentry__claude-code__PR95633__20260310": {
+  "runner_candidates": 6,
+  "runner_replies_unreadable": 0,
+  "verifier_calls": 1,
+  "verifier_calls_with_session_notes": 0,
+  "verifier_input": 6,
+  "kept": 5,
+  "dropped": 1,
+  "saved": 4
+ }
+}
