@@ -23,8 +23,8 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 Phases 0–11 are built; the latest release is `v0.3.0-rc.3` (2026-12-06, see `CHANGELOG.md`). Tested end
 to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp
 workspace. Phase 12 (proof) is under way: the benchmarks and the Martian follow-up are merged but not yet
-released; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab, automatic mode and
-the optional web UI to Phase 13; the trademark check, branding and the public launch to Phase 14. The
+released; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab and automatic mode
+to Phase 13; the trademark check, branding and the public launch to Phase 14. The web UI is dropped. The
 license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -341,8 +341,8 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 **Exit:** dismissed-finding rate trends down month over month · at least 5 mined rules adopted.
 
 ### Phase 5 — Public launch & community
-> Moved on 2026-12-07: GitLab, automatic mode and the web UI to Phase 13; the trademark check, branding
-> and the public launch to Phase 14. No website for now.
+> Moved on 2026-12-07: GitLab and automatic mode to Phase 13; the trademark check, branding and the
+> public launch to Phase 14. Dropped: the web UI. No website for now.
 
 - **Trademark check** on the name; choose the final license.
 - Make the repo **public**: README with demo, install guide, docs site (e.g. GitHub Pages), CONTRIBUTING guide, issue templates.
@@ -350,7 +350,7 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 - Branding (logo, colors) and a small website once there are real users.
 - GitLab support; more trackers.
 - **Optional automatic mode** for teams that want it (headless Claude Code in CI, same checks and config).
-- **Optional web UI** for the queue, insights and settings — it must edit the same files (via PR), never keep its own copy.
+- ~~**Optional web UI** for the queue, insights and settings — it must edit the same files (via PR), never keep its own copy.~~ Dropped 2026-12-07.
 
 **Exit:** public release published · first outside contributors · stable install and update flow.
 
@@ -509,8 +509,6 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 
 ### Phase 13 — Reach (from Week 10)
 - GitLab; Windows (Python setup help); automatic mode tested in CI.
-- Optional dashboard: a web page for the review queue, team insights and settings. A settings change
-  opens a PR to the same config files; it never keeps its own copy.
 
 ### Phase 14 — Open-source launch (1.0)
 Sukkal becomes a global open-source project: anyone can open issues and send pull requests.
@@ -538,8 +536,8 @@ writes `CLAUDE.md` when a repo has no rule file; setup ends with a PR the lead m
 commits only after a yes and never pushes.
 
 **Decided 2026-12-07:** Sukkal launches as a global open-source project that takes issues and pull
-requests from anyone; no website for now; the branding uses a Sumerian theme, and the owner approves
-every branding choice.
+requests from anyone; no website for now; no dashboard or web UI (Sukkal stays in Claude Code and
+GitHub); the branding uses a Sumerian theme, and the owner approves every branding choice.
 
 ---
 
