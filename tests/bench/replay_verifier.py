@@ -123,6 +123,7 @@ def cmd_export(args):
             if f.get("path") and f.get("title"):
                 sev = str(f.get("severity", "minor")).lower()
                 item = dict(f, severity=sev if sev in config.SEVERITY_ORDER else "minor")
+                item["suggestion"] = state.suggestion_text(item)
                 clean.append(dict(item, fp=state.fingerprint(item)))
         payload, _ = post.build_payload(clean, open(os.path.join(bundle, "diff.patch")).read(), None)
         comments = [{"path": c["path"], "line": c["line"], "body": c["body"]} for c in payload["comments"]]

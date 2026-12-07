@@ -491,9 +491,13 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 - ✅ Side by side with the official `code-review` plugin on the same 20 sandbox PRs: recall, false
   alarms, cost, time. **A tie** on Core F2 (81.9 vs 82.2): Sukkal finds more (93% vs 83%), says more
   (55% vs 78% precision), costs less ($1.18 vs $1.45) and takes a little longer (197 s vs 160 s).
-- Close the Martian gap: keep what the verifier drops in the bundle, then run the set again with the
-  `deep` profile (checks on the main model) to see whether the checks or the verifier lose the bugs.
-  Fix that, and publish the new run next to the old one.
+- ✅ Why the Martian loss (docs/benchmarks.md §3): rebuilt from the transcripts, the check runners
+  found more golden problems than Claude Code (44.3% vs 42.4% Core recall); the verifier dropped some.
+  Fixed two flaws (the session's own notes in half the verifier prompts; "pre-existing" from memory
+  instead of the diff), and reviews now save a `dropped` list. Replayed on the same candidates, the
+  score stays within noise (37.6 vs 38.2), with slightly higher precision: no verifier setting closes
+  the gap. Next: find why Sukkal's saved findings match human reviewers' comments less often than
+  Claude Code's (by category and project), before trying the `deep` profile.
 - 2–3 real teams (leads and developers) for two weeks; fix what they hit. Track the dismissal rate
   week by week (carried over from Phase 11).
 

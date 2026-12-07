@@ -1,0 +1,182 @@
+[
+ {
+  "pr": "keycloak PR37429",
+  "category": "security",
+  "golden": "The anchor sanitization logic has a potential issue where it consumes English matcher groups without proper validation. If the translated te",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "santizeAnchors removes the wrong (English) anchor from translated value",
+  "check": "bugs",
+  "severity": "major",
+  "why": null
+ },
+ {
+  "pr": "keycloak PR38446",
+  "category": "bug",
+  "golden": "Unsafe raw List deserialization without type safety. Calling Optional.get() directly on the Optional returned by RecoveryAuthnCodesUtils.get",
+  "stage": "verifier",
+  "candidate": "credentialModelOpt.get() called without isPresent() check \u2014 will throw NoSuchElementException",
+  "check": "bugs",
+  "severity": "critical",
+  "why": "The unguarded credentialModelOpt.get() is pre-existing: the replaced code was getStoredCredentialsByTypeStream(...).findFirst().get(), also an unguarded get() that throws on empty. The PR broadens the lookup to also check federated storage (reducing the empty case if anything) and does not introduce or worsen the NoSuchElementException. Marked pre_existing:false incorrectly; severity.md says don't report pre-existing issues the PR doesn't worsen."
+ },
+ {
+  "pr": "keycloak PR40940",
+  "category": "api",
+  "golden": "Returning null from getSubGroupsCount() violates the GroupModel contract (Javadoc says it never returns null) and may lead to NPEs in caller",
+  "stage": "verifier",
+  "candidate": "getSubGroupsCount can now return null, causing NPE via auto-unboxing in callers",
+  "check": "bugs",
+  "severity": "major",
+  "why": "setSubGroupCount takes a boxed Long and the field is Long; the caller at GroupUtils.java:90 passes the Long straight through with no unboxing, so null causes no NPE. The whole PR exists to make this null-safe; the finding's premise ('if setSubGroupCount takes a primitive long') is false."
+ },
+ {
+  "pr": "sentry PR93824",
+  "category": "test_gap",
+  "golden": "The test_basic function in test_consumer.py uses a monkeypatched time.sleep that returns immediately, but then calls time.sleep(0.1) expecti",
+  "stage": "verifier",
+  "candidate": "Real time.sleep(0.1) in test_basic introduces flakiness",
+  "check": "tests",
+  "severity": "minor",
+  "why": "Claim is wrong. Line 15 does `monkeypatch.setattr(\"time.sleep\", lambda _: None)`, which patches the sleep attribute on the time module. Line 62 calls `time.sleep(0.1)`, which resolves that same patched attribute, so it is a no-op, not a real sleep. No real timing dependency or flakiness is introduced."
+ },
+ {
+  "pr": "sentry PR80168",
+  "category": "test_gap",
+  "golden": "Wrong value `6` passed for `group_2` occurrence \u2014 the data packet specifies `\"group_2\": 10`. Should be `10` to accurately reflect the test s",
+  "stage": "verifier",
+  "candidate": "test_state_results_multi_group builds occurrence_2 with wrong value (6) while group_2 has value 10",
+  "check": "bugs",
+  "severity": "major",
+  "why": "build_mock_occurrence_and_event (test_detector.py:244-275) never uses its `value` parameter (it uses group_key, new_status, project_id only), so passing 6 instead of 10 produces an identical occurrence and the test still passes. Not a bug; at most a trivial misleading-argument nit, not worth a comment."
+ },
+ {
+  "pr": "sentry-greptile PR2",
+  "category": "bug",
+  "golden": "Accessing .has_global_access on organization_context.member can raise an AttributeError when organization_context is None, particularly for ",
+  "stage": "session dedupe",
+  "candidate": "OWASP A01: Broken Access Control \u2014 `organization_context.member` crash bypasses authorization check entirely",
+  "check": "security",
+  "severity": "critical",
+  "why": null
+ },
+ {
+  "pr": "keycloak PR32918",
+  "category": "bug",
+  "golden": "InfinispanIdentityProviderStorageProvider.getForLogin() recursively calls session.identityProviders().getById() instead of idpDelegate.getBy",
+  "stage": "verifier",
+  "candidate": "N+1 IDP lookups in hot login path inside getForLogin cache hit",
+  "check": "performance",
+  "severity": "major",
+  "why": "getById resolves against the per-IDP cache (cheap lookups, not DB queries), and the finding itself notes getByOrganization uses the identical loop+getById pattern \u2014 this is the established intentional design of this caching class, not an introduced N+1 query problem. Finding is self-hedged with no suggestion."
+ },
+ {
+  "pr": "grafana PR79265",
+  "category": "bug",
+  "golden": "Anonymous authentication now fails entirely if anonDeviceService.TagDevice returns ErrDeviceLimitReached. Previously, device tagging was asy",
+  "stage": "verifier",
+  "candidate": "ErrDeviceLimitReached returned from Authenticate blocks anonymous access entirely instead of allowing it",
+  "check": "bugs",
+  "severity": "major",
+  "why": "Denying new anonymous devices once the configured device_limit is reached is the intended purpose of the feature, not a bug. The suggested 'log and continue' would defeat the entire limit. The synchronous move to the auth path is deliberate (TagDevice now returns ErrDeviceLimitReached and Authenticate propagates only that error, logging+continuing for all others)."
+ },
+ {
+  "pr": "grafana PR76186",
+  "category": "bug",
+  "golden": "The traceID is no longer logged for plugin requests. During a refactoring, the tracing import and the logic to extract and add traceID from ",
+  "stage": "verifier",
+  "candidate": "traceID silently dropped from 'Plugin Request Completed' log line",
+  "check": "bugs",
+  "severity": "critical",
+  "why": "False positive: contextual log provider at tracing.go:91-97 auto-appends traceID via FromContext (log.go:203-217 iterates all providers). Middleware order (Tracing before Logger) enriches ctx before logRequest calls m.logger.FromContext(ctx).Info. traceID is not dropped."
+ },
+ {
+  "pr": "grafana PR76186",
+  "category": "bug",
+  "golden": "The `TestLogger.FromContext` method returns a new `TestLogger` instance via `NewTestLogger()` instead of returning the receiver (f). This ca",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "TestLogger.FromContext discards the receiver's state, making test assertions on log output invisible",
+  "check": "ai-code",
+  "severity": "major",
+  "why": null
+ },
+ {
+  "pr": "discourse-graphite PR8",
+  "category": "api",
+  "golden": "The remove_member test uses xhr :put to call the remove_member action, but the route defines delete 'members' => 'groups#remove_member' requ",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "remove_member spec sends :put but the route is registered as DELETE \u2014 the test never exercises the real route",
+  "check": "tests",
+  "severity": "major",
+  "why": null
+ },
+ {
+  "pr": "discourse-graphite PR4",
+  "category": "security",
+  "golden": "The PollFeed job calls open(SiteSetting.feed_polling_url) without validating the URL, allowing an attacker who controls the feed_polling_url",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "Kernel#open with user-controlled URL enables SSRF and shell injection",
+  "check": "security",
+  "severity": "critical",
+  "why": null
+ },
+ {
+  "pr": "discourse-graphite PR4",
+  "category": "security",
+  "golden": "An unescaped request header (request.referer) is interpolated into JavaScript without proper escaping, which can lead to XSS vulnerabilities",
+  "stage": "verifier",
+  "candidate": "request.referer interpolated unescaped into JavaScript string \u2014 XSS",
+  "check": "security",
+  "severity": "critical",
+  "why": "Canonical 2013 Discourse referer targetOrigin; pre-existing design of the embedding feature, not introduced or worsened by this PR. Referer host is validated against embeddable_host."
+ },
+ {
+  "pr": "cal.com PR22532",
+  "category": "bug",
+  "golden": "The updateManyByCredentialId call uses an empty data object, which prevents Prisma's @updatedAt decorator from updating the updatedAt timest",
+  "stage": "saved (judged differently)",
+  "candidate": "updateManyByCredentialId called with empty data object on every availability cache refresh",
+  "check": "performance",
+  "severity": "major",
+  "why": null
+ },
+ {
+  "pr": "cal.com PR22345",
+  "category": "bug",
+  "golden": "In getBaseConditions(), the else if (filterConditions) and final else branches are unreachable. This is because getAuthorizationConditions()",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "getBaseConditions treats null filterConditions as falsy but Prisma.Sql is always truthy, so the null branch works only by coincidence",
+  "check": "bugs",
+  "severity": "major",
+  "why": null
+ },
+ {
+  "pr": "cal.com PR7232",
+  "category": "data",
+  "golden": "When immediateDelete is true, the deleteScheduledEmailReminder function cancels the SendGrid email but fails to delete the corresponding Wor",
+  "stage": "verifier (dropped its near-duplicate)",
+  "candidate": "immediateDelete path in deleteScheduledEmailReminder does not mark the DB row as cancelled or delete it",
+  "check": "bugs",
+  "severity": "critical",
+  "why": null
+ },
+ {
+  "pr": "cal.com PR14740",
+  "category": "bug",
+  "golden": "Starting with an array containing an empty string may cause validation issues. Consider starting with an empty array [] and handling the emp",
+  "stage": "verifier",
+  "candidate": "handleAdd early-return guard is unreachable: initial state is [''] so length is always >= 1",
+  "check": "ai-code",
+  "severity": "minor",
+  "why": "The 'unreachable' claim is wrong. MultiEmail's onClickAddon (MultiEmail.tsx:39-43) splices entries out via setValue; removing the last email sets multiEmailValue to [], so the length===0 guard at line 49 is reachable."
+ },
+ {
+  "pr": "cal.com PR10967",
+  "category": "api",
+  "golden": "The Calendar interface now requires createEvent(event, credentialId), but some implementations (e.g., Lark/Office365) still declare createEv",
+  "stage": "verifier",
+  "candidate": "Calendar interface `createEvent` signature change not applied to all implementations",
+  "check": "api-breaking",
+  "severity": "major",
+  "why": "Not breaking. TypeScript structurally allows an implementation with fewer parameters to satisfy an interface requiring more, so lark/office365 createEvent(event) still satisfy the interface and compile. At runtime they ignore the extra arg and use their own event.destinationCalendar logic, so nothing breaks. The candidate itself flags this uncertainty, and it resolves to no real break."
+ }
+]
