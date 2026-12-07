@@ -49,6 +49,14 @@ class RetryTests(unittest.TestCase):
         self.assertTrue(gh.is_read(["api", "graphql", "-f", "query=query($o:String!){repository(owner:$o){id}}"]))
         self.assertFalse(gh.is_read(["api", "graphql", "-f", "query=mutation { resolveReviewThread }"]))
         self.assertTrue(gh.is_read(["api", "user", "--jq", ".login"]))
+        self.assertTrue(gh.is_read(["api", "repos/o/r", "-H", "Accept: application/vnd.github.raw"]))
+        # gh sends POST when fields or a body are given without a method, so those are writes.
+        self.assertFalse(gh.is_read(["api", "repos/o/r/issues/1/comments", "-f", "body=hi"]))
+        self.assertFalse(gh.is_read(["api", "repos/o/r/pulls/1/reviews", "--input", "-"]))
+        self.assertFalse(gh.is_read(["api", "repos/o/r/pulls/1", "--method", "PATCH"]))
+        self.assertFalse(gh.is_read(["api", "repos/o/r/pulls/1", "--method=DELETE"]))
+        self.assertFalse(gh.is_read(["api", "repos/o/r/pulls/1", "-X"]))
+        self.assertTrue(gh.is_read(["api", "repos/o/r/pulls/1/files", "-X", "GET", "--paginate"]))
         self.assertTrue(gh.is_read(["pr", "diff", "1"]))
         self.assertFalse(gh.is_read(["pr", "merge", "1"]))
 

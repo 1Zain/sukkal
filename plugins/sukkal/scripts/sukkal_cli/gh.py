@@ -27,9 +27,23 @@ def is_read(args):
     if args[:1] == ["api"]:
         if args[1:2] == ["graphql"]:
             return not any(a.startswith("query=") and "mutation" in a.split("{", 1)[0] for a in args)
-        method = args[args.index("-X") + 1].upper() if "-X" in args else "GET"
-        return method == "GET"
+        return api_method(args) == "GET"
     return tuple(args[:2]) in READ_COMMANDS
+
+
+def api_method(args):
+    """The HTTP method `gh api <args>` uses: the one set with -X/--method, else POST when fields or a
+    body are sent (gh's own rule), else GET. An unreadable method counts as a write."""
+    for i, a in enumerate(args):
+        if a in ("-X", "--method"):
+            return args[i + 1].upper() if i + 1 < len(args) else "?"
+        if a.startswith("--method="):
+            return a.split("=", 1)[1].upper()
+        if a.startswith("-X"):
+            return a[2:].upper()
+    sends = any(a in ("-f", "-F", "--field", "--raw-field", "--input") or a[:2] in ("-f", "-F")
+                or a.startswith(("--field=", "--raw-field=", "--input=")) for a in args)
+    return "POST" if sends else "GET"
 
 
 def should_retry(args, stderr):
