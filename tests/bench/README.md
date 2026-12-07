@@ -11,6 +11,7 @@ Claude Opus 4.5 as the judge (the default on Martian's dashboard). Results are i
 | `sandbox.py` | Sukkal and Anthropic's official `code-review` plugin side by side on 20 sandbox PRs (16 with planted problems, 4 clean) |
 | `sandbox_golden.json` | Plain-language golden comments for the sandbox's planted problems, in Martian's format |
 | `claude_judge.py` | Runs a step of Martian's pipeline with its LLM calls sent through `claude -p` instead of an API key |
+| `funnel.py` | Where a review's candidates went (runners → verifier → saved), rebuilt from Claude Code's transcripts, for runs made before reviews saved their `dropped` list |
 
 ## How the judge runs
 
@@ -60,6 +61,22 @@ uv run python $J code_review_benchmark.step3_judge_comments --tool claude-code -
 mkdir -p same/anthropic_claude-opus-4-5-20251101
 python3 -c "import json; m='results/anthropic_claude-opus-4-5-20251101/evaluations.json'; c=json.load(open('/tmp/claude-code.json')); s=json.load(open(m)); [c.setdefault(u, {}).update(sukkal=t['sukkal']) for u, t in s.items() if 'sukkal' in t]; json.dump(c, open('same/anthropic_claude-opus-4-5-20251101/evaluations.json', 'w'))"
 uv run python -m analysis.score_profiles --results-dir same --model anthropic_claude-opus-4-5-20251101 --profile core --beta 2
+```
+
+**Found, then lost?** Judge every candidate the check runners found, before the dedupe and the
+verifier, as the tool `sukkal-raw`, next to `sukkal`. A golden problem `sukkal-raw` finds and `sukkal`
+doesn't was found and then dropped.
+
+```bash
+python3 tests/bench/martian.py export --raw --data $OFFLINE/results/benchmark_data.json --out /tmp/sukkal-bench
+python3 tests/bench/martian.py inject --raw --data $OFFLINE/results/benchmark_data.json --out /tmp/sukkal-bench
+# runs before the `dropped` list (0.3.0-rc.3): rebuild it from the transcripts instead
+#   python3 tests/bench/funnel.py rebuild --out /tmp/sukkal-bench
+#   python3 tests/bench/funnel.py inject --data $OFFLINE/results/benchmark_data.json --out /tmp/sukkal-bench
+cd $OFFLINE
+for step in step2_extract_comments step2_5_dedup_candidates step3_judge_comments; do
+  uv run python $J code_review_benchmark.$step --tool sukkal-raw
+done
 ```
 
 **Sandbox, side by side**

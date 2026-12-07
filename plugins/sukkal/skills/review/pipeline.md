@@ -115,16 +115,25 @@ candidates: <JSON list>
 previous: <context.previous findings that were posted or still open, with their `replies`, in incremental mode; else none>
 ```
 
+Send exactly that prompt and **add nothing of your own**: no notes, no "facts I already confirmed",
+no view on which candidates are right, intended, pre-existing or what the PR is. The verifier is an
+independent second check; your notes would decide its verdicts for it. It reads the code itself.
+
 If there are more than 15 candidates, split them into batches of about 10 and verify the batches in
 parallel. Keep findings with verdict `keep` whose confidence is at least `min_confidence` from the
 summary (`high` > `medium` > `low`). Use the verifier's corrected version of each finding.
+
+Keep a list of every candidate you leave out, for `dropped` when the findings are saved: `check`,
+`severity`, `title`, `path`, `line`, `evidence`, plus `stage` and `reason`. `stage` is `duplicate` (a
+duplicate you removed; reason "same as: <kept title>"), `verifier` (the verifier's reason), or
+`confidence` (kept, but under `min_confidence`). It is never shown in the briefing or posted.
 
 ## 5. Rank
 
 Sort kept findings: severity (critical, major, minor, nit), then confidence (high first), new problems
 before `pre_existing` ones. Number them 1, 2, 3… in that order. The first `max_comments` are the main
 findings; the rest are "more findings" shown on one line each. A cap in REVIEW.md (for example "at most
-five Nits") applies on top: drop what's past it.
+five Nits") applies on top: drop what's past it (add those to the dropped list with `stage: cap`).
 
 Polish findings (`"polish": true`, only when `role` is `author`) are ranked separately after the
 others and numbered on from the last problem; show at most `max_polish` of them.

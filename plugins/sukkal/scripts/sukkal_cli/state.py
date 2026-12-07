@@ -109,6 +109,26 @@ def normalize_findings(findings):
     return out
 
 
+DROP_FIELDS = ("check", "severity", "title", "path", "line", "evidence", "stage", "reason")
+DROP_STAGES = ("duplicate", "verifier", "confidence", "cap")
+MAX_DROPPED = 100
+
+
+def normalize_dropped(items):
+    """Candidates the review left out, and why (`stage`: removed as a duplicate, dropped by the verifier,
+    under min_confidence, or past a REVIEW.md cap). Kept so the lead and benchmarks can see what was
+    removed; never posted, never counted in feedback or insights."""
+    out = []
+    for raw in (items or [])[:MAX_DROPPED]:
+        if not isinstance(raw, dict) or not raw.get("title"):
+            continue
+        item = {k: redact(raw[k]) for k in DROP_FIELDS if raw.get(k) not in (None, "")}
+        if item.get("stage") not in DROP_STAGES:
+            item["stage"] = "verifier"
+        out.append(item)
+    return out
+
+
 def load_pr(repo, pr):
     return _read(pr_file(repo, pr), {"repo": repo, "pr": pr, "runs": []})
 
@@ -181,6 +201,7 @@ def save_run(repo, pr, run):
         "language": run.get("language"),
         "role": run.get("role"),
         "findings": normalize_findings(findings),
+        "dropped": normalize_dropped(run.get("dropped")),
         "carried": run.get("carried") or [],
         "posted": [],
     }

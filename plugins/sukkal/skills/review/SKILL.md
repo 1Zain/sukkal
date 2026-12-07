@@ -56,6 +56,8 @@ Save the ranked findings **in the same order as their numbers**, so number 1 is 
    {"head_sha": "<head_sha>", "profile": "<profile>", "mode": "<mode>", "role": "<role>",
     "checks": [<checks_to_run>], "language": "<language.comments>",
     "findings": [ {…finding 1…}, {…finding 2…} ],
+    "dropped": [ {"check": "…", "severity": "…", "title": "…", "path": "…", "line": 0, "evidence": "…",
+                  "stage": "duplicate|verifier|confidence|cap", "reason": "…"} ],
     "carried": [ {"fp": "<old fp>", "status": "fixed|open|dismissed"} ]}
    ```
 
@@ -64,6 +66,9 @@ Save the ranked findings **in the same order as their numbers**, so number 1 is 
    ```bash
    sukkal save <pr> --repo <repo> --file <bundle>/findings.json
    ```
+
+`dropped` is the pipeline's list of candidates left out, with why (empty if none). It is never posted
+or counted; the lead can see it with `sukkal show <pr>`.
 
 `carried` is only for re-reviews: one entry per finding in `context.previous`, with the verifier's
 status. Use `dismissed` for a finding whose review thread was resolved (`thread_resolved: true`) while

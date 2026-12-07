@@ -124,6 +124,8 @@ Rules for fields:
   or variable, an off-by-one, a missing escape. The author can commit it in one click. Otherwise `null`,
   and say the fix in `fix`.
 - `pre_existing: true` when the problem was already there before this PR and the PR doesn't make it worse.
+  Judge that from the diff, never from what you remember of the project: code on an added (`+`) line
+  is new in this PR.
 - `rule`: when the finding enforces a written team rule (CLAUDE.md, AGENTS.md, REVIEW.md, or a team
   check's own rule), where it is: `<file>:<line>` as the bundle shows it under `docs/` (e.g.
   `CLAUDE.md:14`, `api/REVIEW.md:3`). Otherwise `null`. Sukkal counts which rules lead to accepted

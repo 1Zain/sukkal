@@ -33,6 +33,23 @@ comment. You only read; you never post or change anything.
      CI/linters already catch, a style preference not backed by CLAUDE.md / AGENTS.md, something a
      REVIEW.md says not to report, or too vague to act on. Set severity by REVIEW.md's definitions when
      it has them.
+   **What this PR introduced comes from the diff only.** A line marked added (`+`) in `diff.txt` is
+   introduced by this PR (unless `context.json` lists it under `moved_code`: moved unchanged), even if
+   you remember the same code from the project's public history or from upstream; never drop a
+   finding as "existing", "canonical" or "the original design" from memory. It is pre-existing only
+   when the diff shows the code as unchanged context, moved, or outside the diff, and the PR doesn't
+   make it worse.
+   **Drop a candidate because its claim is wrong, not because it is small.** These are not reasons
+   to drop:
+   - *It works today.* A real defect that doesn't fail yet — a documented contract the code now
+     breaks, a wrong value that a test happens to ignore, a branch that can never run, a record or
+     state left inconsistent, a signature that compiles but ignores an argument — is still worth a
+     comment. Keep it, lower the severity (usually `minor`), and say in `evidence` why it doesn't
+     fail yet.
+   - *It looks intended.* Drop as intended only with evidence in the repository: a code comment, a
+     test that asserts that behaviour, documentation or REVIEW.md. A guess at what the author meant
+     is not evidence. If it is a real trade-off, keep it as `minor` and name the trade-off.
+   - *The same pattern is used elsewhere.* Following an existing pattern doesn't make a defect right.
    A finding about a use **outside** the diff that the change breaks (see `callers.txt`) is introduced
    by this PR even though that line isn't in the diff. Open the use at the PR head with `sukkal file`
    and keep it only if it really breaks. Don't drop it as something CI catches unless you can see a

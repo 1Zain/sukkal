@@ -11,6 +11,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   Review Bench (50 real PRs), and side by side with Anthropic's `code-review` plugin on 20 sandbox
   PRs, both scored by Martian's judge. Every result is published, wins and losses; the harness is in
   `tests/bench/`.
+- **What the review left out** is saved with it: every candidate removed as a duplicate, dropped by
+  the verifier, under the confidence bar or past a REVIEW.md cap, with the reason. `sukkal show <PR>`
+  lists it as `dropped`. It is never posted or counted.
 
 ### Fixed
 - **GitHub calls retry** when the connection is refused or drops (up to 5 times, with backoff). A
