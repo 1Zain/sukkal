@@ -1,6 +1,6 @@
 # Working on Sukkal
 
-Sukkal is a Claude Code plugin that helps team leads review pull requests. The research and roadmap are in `PLAN.md`; read it before adding features. User docs are in `docs/`; contributor notes in `CONTRIBUTING.md`.
+Sukkal is a Claude Code plugin that helps team leads review pull requests. Where it's going is in `ROADMAP.md`; read it before adding features. User docs are in `docs/`; contributor notes in `CONTRIBUTING.md`.
 
 ## Layout
 

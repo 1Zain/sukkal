@@ -258,7 +258,7 @@ First release candidate. Tested end to end on a sandbox of 51 pull requests — 
 
 ## [0.1.0] - 2026-11-08
 
-First functional pre-release: every phase in PLAN.md implemented.
+First functional pre-release: every phase of the original plan implemented.
 
 ### Added
 - `/sukkal:review` — briefing (what it does, risk, effort, reading order, what's good, questions,

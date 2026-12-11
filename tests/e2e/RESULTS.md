@@ -2,6 +2,10 @@
 
 Sandbox: `1Zain/sukkal-playground` (private) · 53 review runs · 27 engine cases · 24 flow steps
 
+The sandbox repository is private: it's the maintainers' test bed, so links to its pull requests
+open only for them. Everything the results rely on is in `tests/e2e/`, and
+`build_sandbox.py --repo <you>/<name>` builds your own copy.
+
 ## Summary
 
 | Measure | Result | Target |

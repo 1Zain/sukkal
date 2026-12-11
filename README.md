@@ -136,6 +136,7 @@ Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md
 - [Measure your review baseline](docs/baseline.md)
 - [Security and privacy](docs/security.md)
 - [Benchmarks](docs/benchmarks.md): every result, wins and losses
+- [Roadmap](ROADMAP.md): what's next
 
 ## Repo layout
 
@@ -153,7 +154,7 @@ plugins/sukkal/                   # the plugin users install
 └── reference/                    # docs the skills read at runtime
 docs/                             # user documentation
 tests/                            # unit tests
-PLAN.md                           # research summary and roadmap
+ROADMAP.md                        # where Sukkal is going
 ```
 
 ## Contributing
