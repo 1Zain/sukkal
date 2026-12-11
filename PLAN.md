@@ -22,9 +22,10 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 Phases 0–13 are built; the latest release is `v0.3.0-rc.5` (2026-12-12, see `CHANGELOG.md`). Tested end
 to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr), with a real ClickUp
-workspace and on public benchmarks (`docs/benchmarks.md`). Next, in this order: `v0.3.0` (the same code
-as rc.5 after a week with no blocking issues, and the end-to-end suite); Phase 14 (open-source launch
-as a public beta) → `v0.4.0`; Phase 15 (real teams and public users) → `1.0`. GitLab comes after the
+workspace and on public benchmarks (`docs/benchmarks.md`). `v0.3.0-rc.5` is the last 0.3 release:
+there is no `v0.3.0` final, because nobody else can use a release while the repo is private. Next, in
+this order: Phase 14 (open-source launch as a public beta) → `v0.4.0`, with no date: the repo goes
+public when everything is done; Phase 15 (real teams and public users) → `1.0`. GitLab comes after the
 launch; the web UI is dropped. The license is decided: Apache-2.0.
 
 Differences from the original design below:
@@ -505,7 +506,7 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 
 **Exit:** published numbers, wins and losses ✅.
 
-### Phase 13 — Reach → `v0.3.0-rc.5`; `v0.3.0` after a week
+### Phase 13 — Reach → `v0.3.0-rc.5` ✅
 - Windows (Python setup help): built 2026-12-12. `bin/sukkal` finds Python in Git Bash, `sukkal.cmd`
   in PowerShell and CMD, UTF-8 everywhere, LF line endings kept; CI tests Linux, macOS and Windows;
   `docs/windows.md`.
@@ -514,11 +515,12 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
   `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret to run.
 - GitLab moved to after the launch (see Later).
 
-**Exit:** Sukkal installs and runs on Windows; automatic mode passes in CI; `v0.3.0` released.
+**Exit:** Sukkal installs and runs on Windows ✅; automatic mode passes in CI ✅; `v0.3.0-rc.5` released ✅.
 
 ### Phase 14 — Open-source launch: public beta → `v0.4.0`
 Sukkal becomes a global open-source project: anyone can open issues and send pull requests. It launches
-as a beta; `1.0` comes after real use (Phase 15). In this order:
+as a beta; `1.0` comes after real use (Phase 15). No date: the repo goes public when every step below is
+done. In this order:
 1. **Open-source readiness check**: review the whole repo against open-source best practice, show the
    owner the gaps, then fix them to a high standard.
    - Already there: LICENSE (Apache-2.0), CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and PR
@@ -536,7 +538,8 @@ as a beta; `1.0` comes after real use (Phase 15). In this order:
 3. **Branding with a Sumerian theme**: cuneiform type or real Sumerian motifs, using only fonts and art
    whose licenses allow open-source use, with the name readable in Latin letters. Show the owner 2–3
    directions with previews; the owner chooses, comments, and approves the final version.
-4. **Make the repo public** (after the owner's yes) and release the public beta.
+4. **Make the repo public** (after the owner's yes) and release the public beta. Before it, run the full
+   end-to-end suite once (`tests/e2e/`) and the Automatic mode workflow, as for any final release.
 5. **Submit to Anthropic's plugin directory**: the owner submits in the developer portal (their account,
    their acceptance of the terms); everything it checks (`plugin.json`, README, license) is ready first.
    The listing goes live only once the repo is public.
@@ -566,7 +569,9 @@ requests from anyone; no website for now; no dashboard or web UI (Sukkal stays i
 GitHub); the branding uses a Sumerian theme, and the owner approves every branding choice.
 
 **Decided 2026-12-12:** finish the tool and go public first, then test with real teams: the public launch
-is a beta (`v0.4.0`), `1.0` comes after real use, and GitLab comes after the launch.
+is a beta (`v0.4.0`), `1.0` comes after real use, and GitLab comes after the launch. The launch has no
+date: the repo goes public when everything is done. There is no `v0.3.0` final; `v0.3.0-rc.5` is the
+last 0.3 release.
 
 ---
 
