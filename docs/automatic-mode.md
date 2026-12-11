@@ -25,7 +25,7 @@ person looks. Automatic mode does that **without taking the decision away**:
   `--quick` and cancels a running review when a new commit arrives. Use `paths:` or labels in the
   workflow to limit it further.
 - **Set it up before 0.3.0?** Copy the template again, or add two things to your workflow:
-  `checks: read` and `statuses: read` under `permissions:`, and
+  `actions: read`, `checks: read` and `statuses: read` under `permissions:`, and
   `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"` under the Claude step's `env:`. Without them the review
   stops early.
 - **Forks**: the template skips PRs from forks, so your secrets are never exposed to outside code.

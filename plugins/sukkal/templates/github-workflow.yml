@@ -16,7 +16,8 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
-  checks: read      # the PR's CI state, for the briefing
+  actions: read     # the PR's CI state, for the briefing (gh also reads each check's workflow)
+  checks: read
   statuses: read
 
 concurrency:

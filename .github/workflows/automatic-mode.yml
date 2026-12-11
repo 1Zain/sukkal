@@ -20,7 +20,8 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
-  checks: read      # the PR's CI state, for the briefing
+  actions: read     # the PR's CI state, for the briefing (gh also reads each check's workflow)
+  checks: read
   statuses: read
 
 concurrency:
@@ -77,6 +78,12 @@ jobs:
             exit 1
           fi
           echo "Summary comment: $found"
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+               --jq '.[] | select((.body | contains("<!-- sukkal:summary -->")) and .updated_at >= env.SINCE) | .body' \
+             | grep -q "CI status isn't readable"; then
+            echo "::error::The summary says CI status wasn't readable: the workflow's permissions aren't enough"
+            exit 1
+          fi
 
       # The action hides the session. On failure, show what Claude said and which tools it called
       # (not the tools' output), and what the session loaded.

@@ -15,9 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `anthropics/claude-code-action` on a pull request and checks that its summary comment was posted.
 
 ### Changed
-- The automatic-mode template can read the PR's CI state (`checks: read`, `statuses: read`), and
-  takes either secret: `CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan) or `ANTHROPIC_API_KEY`. If you
-  copied the template before, add those two permissions to your workflow.
+- The automatic-mode template can read the PR's CI state (`actions: read`, `checks: read`,
+  `statuses: read`), and takes either secret: `CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan) or
+  `ANTHROPIC_API_KEY`. If you copied the template before, add those permissions to your workflow.
 
 ### Fixed
 - Text from `git` and `gh`, and the command's own input and output, are read and written as UTF-8 on

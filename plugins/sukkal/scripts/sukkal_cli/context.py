@@ -613,12 +613,12 @@ def no_task_warning(tracker, task):
 
 
 CI_UNREADABLE = ("CI status isn't readable with this GitHub token; in GitHub Actions, give the workflow "
-                 "`checks: read` and `statuses: read`")
+                 "`actions: read`, `checks: read` and `statuses: read`")
 
 
 def fetch_pr(repo, number, warnings):
     """The PR's details. A token that can't read checks (a GitHub Actions token without
-    `checks: read`) still gets a review, with the CI state unknown."""
+    `actions: read` and `checks: read`) still gets a review, with the CI state unknown."""
     try:
         return gh.run_json(["pr", "view", str(number), "-R", repo, "--json", PR_FIELDS])
     except gh.GhError as err:
