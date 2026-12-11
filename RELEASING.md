@@ -32,7 +32,8 @@ The version lives in `plugins/sukkal/.claude-plugin/plugin.json` (and `__version
    claude plugin validate ./plugins/sukkal
    ```
    For a final release (not an RC), also run the end-to-end suite in `tests/e2e/` and update
-   `tests/e2e/RESULTS.md`.
+   `tests/e2e/RESULTS.md`, and run the **Automatic mode** workflow on the release pull request (add
+   the label `test-automatic-mode`).
 6. **Pull request** into `main`; merge when CI is green.
 7. **Tag** the merge commit and push the tag:
    ```bash

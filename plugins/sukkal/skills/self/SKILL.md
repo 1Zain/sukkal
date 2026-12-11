@@ -18,7 +18,7 @@ Arguments: `$ARGUMENTS`
      files stay out), and uses this repo's Sukkal settings.
 
    Only if it reports that `sukkal` isn't found, run the same command as
-   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context …`.
+   `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context …`.
 2. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/pipeline.md` and follow steps 1–5.
 3. Write the briefing and finish as `${CLAUDE_PLUGIN_ROOT}/skills/review/author.md` says. Don't save,
    post or comment anything.

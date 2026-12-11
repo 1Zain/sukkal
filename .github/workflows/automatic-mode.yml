@@ -1,0 +1,105 @@
+# Tests Sukkal's automatic mode for real: runs the plugin from this checkout through
+# anthropics/claude-code-action on one pull request of this repository, then checks that the one
+# summary comment was posted. A run costs one quick review, so it runs only when a maintainer asks:
+#   - add the label `test-automatic-mode` to a pull request (not from a fork), or
+#   - Actions → "Automatic mode" → Run workflow, with a pull request number.
+# Needs a repository secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) or ANTHROPIC_API_KEY.
+
+name: Automatic mode
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to review
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  actions: read     # the PR's CI state, for the briefing (gh also reads each check's workflow)
+  checks: read
+  statuses: read
+
+concurrency:
+  group: automatic-mode-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    # Forks never get the secrets.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'test-automatic-mode' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Note the start time
+        id: start
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      # The same step as plugins/sukkal/templates/github-workflow.yml, with the plugin from this
+      # checkout instead of the marketplace.
+      - uses: anthropics/claude-code-action@v1
+        id: claude
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Subagents run in the foreground. The session ends when Claude first ends its turn, so a
+          # subagent left running in the background would be cut off.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: /sukkal:review ${{ github.repository }}#${{ env.PR }} --auto --quick
+          claude_args: >-
+            --plugin-dir ${{ github.workspace }}/plugins/sukkal
+            --allowedTools "Bash(sukkal *),Bash(gh pr view *),Bash(gh issue view *),Bash(git log *),Bash(git show *),Bash(git blame *),Read,Grep,Glob,Write,Agent"
+
+      - name: Check that the summary comment was posted
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SINCE: ${{ steps.start.outputs.at }}
+        run: |
+          found=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select((.body | contains("<!-- sukkal:summary -->")) and .updated_at >= env.SINCE) | .html_url')
+          if [ -z "$found" ]; then
+            echo "::error::No Sukkal summary comment was posted or updated on #$PR"
+            exit 1
+          fi
+          echo "Summary comment: $found"
+          if gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+               --jq '.[] | select((.body | contains("<!-- sukkal:summary -->")) and .updated_at >= env.SINCE) | .body' \
+             | grep -q "CI status isn't readable"; then
+            echo "::error::The summary says CI status wasn't readable: the workflow's permissions aren't enough"
+            exit 1
+          fi
+
+      # The action hides the session. On failure, show what Claude said and which tools it called
+      # (not the tools' output), and what the session loaded.
+      - name: Show what Claude did
+        if: failure() && steps.claude.outputs.execution_file != ''
+        env:
+          LOG: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          jq -r '.[] | select(.type == "system" and .subtype == "init")
+                 | "Plugins: \([.plugins[]?.name] | join(", "))",
+                   "Sukkal commands: \([.slash_commands[]? | select(startswith("sukkal"))] | join(", "))"' "$LOG"
+          jq -r '.[] | select(.type == "assistant") | .message.content[]?
+                 | if .type == "text" then "Claude: \(.text)"
+                   elif .type == "tool_use" then "Tool: \(.name) \(.input.command // .input.skill // .input.file_path // "")"
+                   else empty end' "$LOG" | cut -c1-500
+          jq -r '.[] | select(.type == "user") | .message.content[]? | objects
+                 | select(.type == "tool_result" and .is_error == true)
+                 | "Tool error: \(.content | tostring)"' "$LOG" | cut -c1-300
+          jq -r '.[] | select(.type == "result") | "Result: \(.result // "" | tostring)"' "$LOG" | cut -c1-1500

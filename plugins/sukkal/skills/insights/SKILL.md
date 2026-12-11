@@ -10,7 +10,7 @@ allowed-tools: Bash(sukkal insights *) Bash(sukkal feedback stats*)
 Arguments: `$ARGUMENTS`
 
 1. Run `sukkal insights $ARGUMENTS` (if `sukkal` isn't found, use
-   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" insights $ARGUMENTS`). `--baseline` also measures review
+   `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" insights $ARGUMENTS`). `--baseline` also measures review
    times from GitHub; it takes longer.
 2. Show the report, then add **3 suggestions at most**, each tied to a number in the report. Examples:
    - A check with a low useful rate → refine its rules in `.sukkal/checks/` or turn it off.

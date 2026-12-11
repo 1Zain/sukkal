@@ -513,7 +513,16 @@ def feedback_args(tokens):
     return args
 
 
+def utf8_streams():
+    """Read and print UTF-8 everywhere. On Windows a pipe (how Claude Code talks to the command) uses
+    the ANSI code page, which can't carry the emoji and non-Latin text in findings."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and (stream.encoding or "").lower().replace("-", "") != "utf8":
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None):
+    utf8_streams()
     argv = list(sys.argv[1:] if argv is None else argv)
     help_wanted = set(argv[1:]) & {"-h", "--help"}
     if argv and argv[0] in PASSTHROUGH and not help_wanted:

@@ -6,6 +6,8 @@
 - The [GitHub CLI](https://cli.github.com), logged in: `gh auth login`
 - Python 3.9 or newer (`python3 --version`); nothing else to install
 
+On Windows, see [Sukkal on Windows](windows.md) for the same list with Windows install commands.
+
 ## 1. Install the plugin
 
 ```bash

@@ -54,7 +54,8 @@ def should_retry(args, stderr):
 def run(args, input_text=None):
     for attempt in range(RETRIES + 1):
         try:
-            result = subprocess.run(["gh"] + list(args), input=input_text, capture_output=True, text=True)
+            result = subprocess.run(["gh"] + list(args), input=input_text, capture_output=True, text=True,
+                                    encoding="utf-8", errors="replace")
         except FileNotFoundError:
             raise GhError("the GitHub CLI (gh) is not installed: https://cli.github.com")
         if result.returncode == 0:

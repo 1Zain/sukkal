@@ -41,7 +41,7 @@ def review(ref, cwd, flags, extra_allowed):
     proc = subprocess.run(["claude", "--plugin-dir", PLUGIN, "-p", f"/sukkal:review {ref} --reviewer {flags}".strip(),
                            "--output-format", "json", "--allowedTools"] + ALLOWED + extra_allowed
                           + ["--disallowedTools"] + DENIED,
-                          cwd=cwd, env=dict(os.environ, SUKKAL_HOME=home), capture_output=True, text=True)
+                          cwd=cwd, env=dict(os.environ, SUKKAL_HOME=home, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1"), capture_output=True, text=True)
     with open(os.path.join(folder, "out.json"), "w") as f:
         f.write(proc.stdout)
     return ref, folder, proc.returncode, time.time() - started

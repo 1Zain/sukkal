@@ -12,7 +12,7 @@ Arguments: `$ARGUMENTS`
 If the argument is `show`: run `sukkal config` and `sukkal checks`, explain the resolved settings
 briefly, and stop.
 
-Otherwise follow the steps below. If `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.
+Otherwise follow the steps below. If `sukkal` isn't found, use `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.
 Run each command on its own (no pipes, `&&` or `2>&1`).
 
 **Nothing in the repo changes until the lead says yes.** You write every proposed file into the stage

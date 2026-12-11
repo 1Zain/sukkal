@@ -37,7 +37,7 @@ class ContextError(RuntimeError):
 
 
 def git(*args, cwd=None):
-    result = subprocess.run(["git"] + list(args), capture_output=True, text=True, cwd=cwd)
+    result = subprocess.run(["git"] + list(args), capture_output=True, text=True, cwd=cwd, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise ContextError(result.stderr.strip() or f"git {' '.join(args)} failed")
     return result.stdout
@@ -316,7 +316,7 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
     def write(rel, text):
         full = os.path.join(root, rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w", encoding="utf-8") as f:
+        with open(full, "w", encoding="utf-8", newline="") as f:
             f.write(text)
         return full
 
@@ -612,6 +612,23 @@ def no_task_warning(tracker, task):
             "pass --task <ID> to check task fit"]
 
 
+CI_UNREADABLE = ("CI status isn't readable with this GitHub token; in GitHub Actions, give the workflow "
+                 "`actions: read`, `checks: read` and `statuses: read`")
+
+
+def fetch_pr(repo, number, warnings):
+    """The PR's details. A token that can't read checks (a GitHub Actions token without
+    `actions: read` and `checks: read`) still gets a review, with the CI state unknown."""
+    try:
+        return gh.run_json(["pr", "view", str(number), "-R", repo, "--json", PR_FIELDS])
+    except gh.GhError as err:
+        if "statusCheckRollup" not in str(err):
+            raise
+    warnings.append(CI_UNREADABLE)
+    fields = ",".join(f for f in PR_FIELDS.split(",") if f != "statusCheckRollup")
+    return dict(gh.run_json(["pr", "view", str(number), "-R", repo, "--json", fields]), statusCheckRollup=None)
+
+
 def build(flags):
     if flags.get("local"):
         return build_local(flags)
@@ -619,9 +636,9 @@ def build(flags):
         raise ContextError("which pull request? e.g. `sukkal context 123`")
     repo = flags.get("repo") or gh.current_repo()
     number = flags["pr"]
-    pr = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", PR_FIELDS])
-    head = pr["headRefOid"]
     warnings = []
+    pr = fetch_pr(repo, number, warnings)
+    head = pr["headRefOid"]
     if pr.get("state") != "OPEN":
         warnings.append(f"this PR is {pr.get('state', '').lower()}")
 
@@ -674,7 +691,8 @@ def build(flags):
         "base": pr["baseRefName"], "head": pr["headRefName"], "head_sha": head,
         "draft": pr.get("isDraft", False),
         "labels": [l["name"] for l in pr.get("labels", [])],
-        "ci": risk.ci_summary(pr.get("statusCheckRollup")),
+        "ci": risk.ci_summary(pr["statusCheckRollup"]) if pr.get("statusCheckRollup", []) is not None
+        else {"state": "unknown", "failing": [], "pending": 0, "passing": 0},
         "review_decision": pr.get("reviewDecision"),
         "task": task,
         "untrusted": {"pr_body": pr.get("body") or "",

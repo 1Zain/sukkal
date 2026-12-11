@@ -3,7 +3,8 @@
 #
 # Runs a quick Sukkal review on every non-draft PR and keeps ONE summary comment up to date.
 # It never posts inline comments, approves or requests changes: the lead still decides.
-# Needs a repository secret: ANTHROPIC_API_KEY (or CLAUDE_CODE_OAUTH_TOKEN; see the action's docs).
+# Needs one repository secret: CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`, uses your Claude plan)
+# or ANTHROPIC_API_KEY (billed to your API account).
 
 name: Sukkal review
 
@@ -15,6 +16,9 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  actions: read     # the PR's CI state, for the briefing (gh also reads each check's workflow)
+  checks: read
+  statuses: read
 
 concurrency:
   group: sukkal-${{ github.event.pull_request.number }}
@@ -27,15 +31,19 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Subagents run in the foreground. The session ends when Claude first ends its turn, so a
+          # subagent left running in the background would be cut off.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
           plugin_marketplaces: https://github.com/1Zain/sukkal.git
           plugins: sukkal@sukkal

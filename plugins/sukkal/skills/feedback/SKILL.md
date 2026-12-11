@@ -25,6 +25,6 @@ Signals: `up` (useful), `down` (wrong or not useful), `fixed` (the author fixed 
   `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`: three similar reasons become one proposed
   `REVIEW.md` line, and a PR only after the lead's yes.
 
-(If `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.)
+(If `sukkal` isn't found, use `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.)
 
 Confirm what was recorded in one line, and mention any check that is now muted.

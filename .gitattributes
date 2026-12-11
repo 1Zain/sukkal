@@ -1,0 +1,4 @@
+# Keep LF line endings in every checkout, Windows included: `plugins/sukkal/bin/sukkal` is a shell
+# script, and CRLF line endings would break it. Windows batch files are the exception.
+* text=auto eol=lf
+*.cmd text eol=crlf

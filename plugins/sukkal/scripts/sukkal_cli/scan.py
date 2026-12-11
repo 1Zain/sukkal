@@ -126,7 +126,8 @@ def git(root, *args, check=True):
 
 
 def repo_root(path="."):
-    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True)
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=path, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise ScanError("run this inside a git repository")
     return result.stdout.strip()
@@ -617,7 +618,7 @@ def ignored(root, candidates):
     if not candidates:
         return set()
     result = subprocess.run(["git", "check-ignore", "--no-index", "--stdin"], cwd=root, input="\n".join(candidates),
-                            capture_output=True, text=True)
+                            capture_output=True, text=True, encoding="utf-8", errors="replace")
     return set(result.stdout.split("\n")) - {""}
 
 
