@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0-rc.4] - 2026-12-11
+
 ### Added
 - **Benchmarks** ([docs/benchmarks.md](docs/benchmarks.md)): Sukkal on the independent Martian Code
   Review Bench (50 real PRs), and side by side with Anthropic's `code-review` plugin on 20 sandbox
@@ -243,7 +245,8 @@ First functional pre-release: every phase in PLAN.md implemented.
 - `/sukkal:config`, `sukkal init`, `sukkal doctor`; the `sukkal` command line.
 - CI, contributing guide, issue and PR templates, user docs, optional automatic mode.
 
-[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.3.0-rc.3...HEAD
+[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.3.0-rc.4...HEAD
+[0.3.0-rc.4]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.4
 [0.3.0-rc.3]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.3
 [0.3.0-rc.2]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.2
 [0.3.0-rc.1]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.1

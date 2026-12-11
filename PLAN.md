@@ -18,12 +18,12 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.3.0 release candidates (2026-12-07)
+## Status — 0.3.0 release candidates (2026-12-11)
 
-Phases 0–11 are built; the latest release is `v0.3.0-rc.3` (2026-12-06, see `CHANGELOG.md`). Tested end
+Phases 0–11 are built; the latest release is `v0.3.0-rc.4` (2026-12-11, see `CHANGELOG.md`). Tested end
 to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp
-workspace. Phase 12 (proof) is under way: the benchmarks and the Martian follow-up are merged but not yet
-released; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab and automatic mode
+workspace. Phase 12 (proof) is under way: the benchmarks and the Martian follow-up shipped in
+`v0.3.0-rc.4`; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab and automatic mode
 to Phase 13; the trademark check, branding and the public launch to Phase 14. The web UI is dropped. The
 license is decided: Apache-2.0.
 
@@ -488,7 +488,7 @@ learning flow passes end to end: a reasoned "won't fix" dismisses, a bare one do
 gets no new findings, and three reasons become a `REVIEW.md` PR after a yes. **The dismissal rate over
 real use is not measured yet**; it moves to Phase 12 with the real teams.
 
-### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → `v0.3.0`
+### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → benchmarks in `v0.3.0-rc.4`; `v0.3.0` after the team trial
 - ✅ The Martian Code Review Bench; publish every result, wins and losses. **A loss:** Core F2 38.2
   against Claude Code's 42.5 under the same judge; Sukkal misses more plain bugs. See
   [docs/benchmarks.md](docs/benchmarks.md).
