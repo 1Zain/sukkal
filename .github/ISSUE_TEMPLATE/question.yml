@@ -1,0 +1,17 @@
+name: Question
+description: Ask something the docs don't answer
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: Check the [docs](https://github.com/1Zain/sukkal/tree/main/docs) and `/sukkal:help` first.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What you've tried

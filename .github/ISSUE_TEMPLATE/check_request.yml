@@ -1,0 +1,31 @@
+name: Check request
+description: Suggest a new built-in check or a change to an existing one
+labels: [check]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem reviewers keep missing
+      description: A short description, ideally with a (sanitized) example diff.
+    validations:
+      required: true
+  - type: textarea
+    id: look-for
+    attributes:
+      label: What the check should look for
+    validations:
+      required: true
+  - type: textarea
+    id: not-report
+    attributes:
+      label: What it should NOT report
+  - type: input
+    id: files
+    attributes:
+      label: Which files it applies to
+      description: Globs, or "all files".
+  - type: dropdown
+    id: default
+    attributes:
+      label: On by default?
+      options: ["Yes", "No, teams turn it on", Not sure]

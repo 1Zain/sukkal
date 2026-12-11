@@ -3,6 +3,11 @@
 Thanks for helping. Sukkal is a Claude Code plugin; most of it is markdown (skills, agents, checks) plus a
 small Python command line with no dependencies beyond the standard library.
 
+**First time?** Pick an issue labeled
+[good first issue](https://github.com/1Zain/sukkal/labels/good%20first%20issue) or
+[help wanted](https://github.com/1Zain/sukkal/labels/help%20wanted), or fix something in the docs.
+Small pull requests are welcome, and you can open one early as a draft to ask for help.
+
 ## Set up
 
 You need Claude Code, the GitHub CLI (`gh auth login`) and Python 3.9+.
@@ -26,6 +31,11 @@ To keep your test reviews away from your real state, set `SUKKAL_HOME` to a scra
 - Releases follow [RELEASING.md](RELEASING.md).
 
 By contributing, you agree that your work is licensed under the [Apache License 2.0](LICENSE).
+
+### Using AI tools
+
+You're welcome to use Claude or other AI tools. You are the author of what you send: read and test it,
+and sign it off as your own. Credit lines such as `Co-Authored-By` may stay in your commits.
 
 ## Before you open a PR
 

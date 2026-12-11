@@ -34,6 +34,10 @@ Every failure gets a fix in Sukkal and a re-run.
 | Sukkal under test | the working copy, loaded with `claude --plugin-dir ~/Desktop/sukkal/plugins/sukkal` |
 | State | an isolated `SUKKAL_HOME`, so tests never touch your real `~/.sukkal` |
 
+The sandbox repository is private: it's the maintainers' test bed, so links to its pull requests
+open only for them. Everything the results rely on is in this folder, and
+`build_sandbox.py --repo <you>/<name>` builds your own copy.
+
 **The app: "Tiny Shop"** — small but realistic, in several languages, so every check has something to look at:
 
 ```

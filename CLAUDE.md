@@ -1,6 +1,6 @@
 # Working on Sukkal
 
-Sukkal is a Claude Code plugin that helps team leads review pull requests. The research and roadmap are in `PLAN.md`; read it before adding features. User docs are in `docs/`; contributor notes in `CONTRIBUTING.md`.
+Sukkal is a Claude Code plugin that helps team leads review pull requests. Where it's going is in `ROADMAP.md`; read it before adding features. User docs are in `docs/`; contributor notes in `CONTRIBUTING.md`.
 
 ## Layout
 
@@ -34,4 +34,5 @@ Set `SUKKAL_HOME` to a scratch folder when trying commands, to keep test state o
 
 ## Commits
 
-The repo owner (1Zain) is the only author. Do not add `Co-Authored-By` trailers or "Generated with Claude Code" lines to commits or pull requests.
+Each contributor is the author of their own commits. AI credit lines (`Co-Authored-By`, "Generated with
+Claude Code") are allowed.

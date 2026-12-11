@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **For contributors**: a public [roadmap](ROADMAP.md), [getting help](SUPPORT.md) and
+  [governance](GOVERNANCE.md) pages, and issue forms (bug, feature, check request, question).
+
+### Changed
+- The repository's GitHub Actions are pinned to exact commits.
+
 ## [0.3.0-rc.5] - 2026-12-12
 
 ### Added
@@ -258,7 +265,7 @@ First release candidate. Tested end to end on a sandbox of 51 pull requests — 
 
 ## [0.1.0] - 2026-11-08
 
-First functional pre-release: every phase in PLAN.md implemented.
+First functional pre-release: every phase of the original plan implemented.
 
 ### Added
 - `/sukkal:review` — briefing (what it does, risk, effort, reading order, what's good, questions,

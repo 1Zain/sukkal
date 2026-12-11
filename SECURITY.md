@@ -4,8 +4,8 @@
 
 | Version | Supported |
 |---|---|
-| 0.2.x (including release candidates) | ✅ |
-| 0.1.x | ❌ — please upgrade |
+| 0.3.x (including release candidates) | ✅ |
+| 0.2.x and older | ❌ — please upgrade |
 
 ## Reporting a vulnerability
 
