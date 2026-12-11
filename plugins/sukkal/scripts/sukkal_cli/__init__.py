@@ -1,3 +1,3 @@
 """Sukkal command-line engine: the deterministic parts of the review pipeline."""
 
-__version__ = "0.3.0rc4"
+__version__ = "0.3.0rc5"
