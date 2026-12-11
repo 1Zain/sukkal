@@ -43,7 +43,7 @@ def gh_json(args):
 
 
 def claude(prompt, home, allowed=ALLOWED):
-    env = dict(os.environ, SUKKAL_HOME=home)
+    env = dict(os.environ, SUKKAL_HOME=home, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1")  # subagents in the foreground
     code, out, err = sh(["claude", "--plugin-dir", PLUGIN, "-p", prompt, "--output-format", "json",
                          "--allowedTools"] + allowed, env=env)
     try:
@@ -227,7 +227,7 @@ SETUP_TOOLS = ["Bash(sukkal doctor)", "Bash(sukkal scan *)", "Bash(sukkal setup-
 
 
 def claude_in(cwd, prompt, home, allowed, resume=None):
-    env = dict(os.environ, SUKKAL_HOME=home)
+    env = dict(os.environ, SUKKAL_HOME=home, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1")  # subagents in the foreground
     args = ["claude", "--plugin-dir", PLUGIN, "-p", prompt, "--output-format", "json", "--allowedTools"] + allowed
     if resume:
         args[3:3] = ["--resume", resume]

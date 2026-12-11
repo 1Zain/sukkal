@@ -52,7 +52,7 @@ def run_one(manifest, run, timeout, force):
     prompt = f"/sukkal:review {manifest['repo']}#{run['pr']} --reviewer {run['flags']}".strip()
     cmd = ["claude", "--plugin-dir", PLUGIN, "-p", prompt, "--output-format", "json",
            "--allowedTools"] + ALLOWED
-    env = dict(os.environ, SUKKAL_HOME=home)
+    env = dict(os.environ, SUKKAL_HOME=home, CLAUDE_CODE_DISABLE_BACKGROUND_TASKS="1")  # subagents in the foreground
     started = time.time()
     try:
         proc = subprocess.run(cmd, cwd=manifest["path"], env=env, capture_output=True, text=True, timeout=timeout)
