@@ -506,8 +506,12 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 **Exit:** published numbers, wins and losses ✅.
 
 ### Phase 13 — Reach → `v0.3.0`
-- Windows (Python setup help).
-- Automatic mode tested in CI.
+- Windows (Python setup help): built 2026-12-12. `bin/sukkal` finds Python in Git Bash, `sukkal.cmd`
+  in PowerShell and CMD, UTF-8 everywhere, LF line endings kept; CI tests Linux, macOS and Windows;
+  `docs/windows.md`.
+- Automatic mode tested in CI: the `Automatic mode` workflow runs Sukkal from the checkout through
+  `claude-code-action` on a labeled PR and checks the summary comment. Needs the
+  `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` secret to run.
 - GitLab moved to after the launch (see Later).
 
 **Exit:** Sukkal installs and runs on Windows; automatic mode passes in CI; `v0.3.0` released.

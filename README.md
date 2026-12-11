@@ -113,6 +113,7 @@ Options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `--task C
 ## Install
 
 Requirements: Claude Code, the [GitHub CLI](https://cli.github.com) (`gh auth login`), Python 3.9+.
+Works on macOS, Linux and Windows ([Windows setup](docs/windows.md)).
 
 ```bash
 claude plugin marketplace add 1Zain/sukkal
@@ -124,6 +125,7 @@ Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md
 ## Docs
 
 - [Getting started](docs/getting-started.md)
+- [Sukkal on Windows](docs/windows.md)
 - [Commands](docs/commands.md)
 - [Configuration](docs/configuration.md)
 - [Writing checks](docs/writing-checks.md)

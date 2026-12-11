@@ -35,7 +35,18 @@ claude plugin validate .
 claude plugin validate ./plugins/sukkal
 ```
 
-CI runs the same commands.
+CI runs the same commands on Linux, macOS and Windows, and checks that the `sukkal` command starts in
+bash, PowerShell and CMD.
+
+### Automatic mode
+
+Changes to the review skill, the pipeline or `sukkal post` can break automatic mode
+([docs/automatic-mode.md](docs/automatic-mode.md)), which runs Sukkal in GitHub Actions. To test it for
+real, a maintainer adds the label `test-automatic-mode` to the pull request, or runs **Actions →
+Automatic mode → Run workflow** with a pull request number. The workflow runs Sukkal from the pull
+request's own code and checks that its summary comment was posted. It costs one quick review, so it
+doesn't run on every push. It needs the repository secret `CLAUDE_CODE_OAUTH_TOKEN` (from
+`claude setup-token`) or `ANTHROPIC_API_KEY`, and never runs on pull requests from forks.
 
 ## Where things live
 

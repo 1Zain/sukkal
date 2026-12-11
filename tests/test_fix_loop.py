@@ -238,7 +238,8 @@ class FixPrTests(Home):
 
     def stage(self):
         result = fix.fix_stage("o/r", 7, ["src/pay.py", "./run.sh"])
-        self.assertEqual([os.path.relpath(p, result["stage"]) for p in result["edit"]], ["src/pay.py", "run.sh"])
+        self.assertEqual([os.path.relpath(p, result["stage"]).replace(os.sep, "/") for p in result["edit"]],
+                         ["src/pay.py", "run.sh"])
         with open(result["edit"][0], "w") as f:
             f.write("def refund(amount):\n    if amount <= 0:\n        raise ValueError()\n    return amount\n")
         with open(result["edit"][1], "w") as f:

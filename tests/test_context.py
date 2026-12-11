@@ -120,4 +120,4 @@ class BundleFilesTests(unittest.TestCase):
             self.assertEqual(len(files["groups"]), 2)
             self.assertTrue(all(os.path.isfile(p) and p.endswith(".txt") for p in files["groups"]))
             self.assertTrue(os.path.isfile(files["checks"]["bugs"]))
-            self.assertTrue(files["docs"][0].endswith("docs/AGENTS.md"))
+            self.assertTrue(files["docs"][0].replace(os.sep, "/").endswith("docs/AGENTS.md"))

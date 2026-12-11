@@ -40,6 +40,19 @@ jobs:
           plugins/sukkal/bin/sukkal --version
           sh plugins/sukkal/bin/sukkal --version
           python plugins/sukkal/bin/sukkal --version
+      # Without Git Bash (or when it picks its PowerShell tool), Claude Code on Windows uses PowerShell.
+      - name: The sukkal command starts in PowerShell and CMD
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:PATH = "$PWD\plugins\sukkal\bin;$env:PATH"
+          sukkal --version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cmd /c "plugins\sukkal\bin\sukkal.cmd --version"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          sukkal no-such-command 2>$null
+          if ($LASTEXITCODE -ne 2) { Write-Error "exit code not passed on: $LASTEXITCODE"; exit 1 }
+          exit 0
 
   validate:
     runs-on: ubuntu-latest

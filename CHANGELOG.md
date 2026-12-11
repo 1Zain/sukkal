@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Windows**: Sukkal runs in Claude Code on Windows, in Git Bash, PowerShell or CMD. The `sukkal`
+  command finds Python 3.9+ by itself (`python3`, `python` or the `py` launcher), and
+  [docs/windows.md](docs/windows.md) lists what to install. CI now runs the tests on Linux, macOS and
+  Windows.
+- **Automatic mode is tested for real**: a maintainer-run workflow runs Sukkal through
+  `anthropics/claude-code-action` on a pull request and checks that its summary comment was posted.
+
+### Changed
+- The automatic-mode template takes either secret, `CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan) or
+  `ANTHROPIC_API_KEY`.
+
+### Fixed
+- Text from `git` and `gh`, and the command's own input and output, are read and written as UTF-8 on
+  every system. On Windows they used the local code page, which can't carry the emoji and non-Latin
+  text in findings.
+- Sukkal's files keep LF line endings in a Windows checkout, so the `sukkal` command isn't broken there.
+
 ## [0.3.0-rc.4] - 2026-12-11
 
 ### Added
