@@ -343,6 +343,8 @@ def staged_changes(root):
             full = os.path.join(folder, name)
             rel = os.path.relpath(full, files_dir).replace(os.sep, "/")
             new, old = read_text(full), read_text(os.path.join(root, "orig", rel))
+            if old is not None and "\r\n" in new and "\r\n" not in old:
+                new = new.replace("\r\n", "\n")  # an editor on Windows added CRLF: keep the file's LF
             if new != old:
                 changes.append((safe_path(rel), old, new))
     return sorted(changes)

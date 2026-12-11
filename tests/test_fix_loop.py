@@ -196,6 +196,18 @@ class SuggestTests(Home):
             fix.suggest("o/r", 7, 5, "x")
 
 
+class LineEndingTests(unittest.TestCase):
+    def test_an_edit_keeps_the_files_line_endings(self):
+        with tempfile.TemporaryDirectory() as root:
+            for side, files in (("orig", {"a.py": "x = 1\ny = 2\n", "b.py": "z = 1\n", "w.bat": "@echo off\r\n"}),
+                                ("files", {"a.py": "x = 1\r\ny = 3\r\n", "b.py": "z = 1\r\n",
+                                           "w.bat": "@echo on\r\n"})):
+                for name, text in files.items():
+                    fix.write_text(os.path.join(root, side, name), text)
+            self.assertEqual(fix.staged_changes(root), [("a.py", "x = 1\ny = 2\n", "x = 1\ny = 3\n"),
+                                                        ("w.bat", "@echo off\r\n", "@echo on\r\n")])
+
+
 class FixPrTests(Home):
     HEAD = "a" * 40
 

@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   every system. On Windows they used the local code page, which can't carry the emoji and non-Latin
   text in findings.
 - Sukkal's files keep LF line endings in a Windows checkout, so the `sukkal` command isn't broken there.
+- A fix edited on Windows keeps the file's LF line endings, so `/sukkal:fix` doesn't change every line.
 
 ## [0.3.0-rc.4] - 2026-12-11
 
