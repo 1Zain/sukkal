@@ -40,7 +40,7 @@ jobs:
     env:
       PR: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -50,7 +50,7 @@ jobs:
 
       # The same step as plugins/sukkal/templates/github-workflow.yml, with the plugin from this
       # checkout instead of the marketplace.
-      - uses: anthropics/claude-code-action@v1
+      - uses: anthropics/claude-code-action@a052a3efa871868d76f33efdaf97d0a367b6798d # v1.0.297
         id: claude
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

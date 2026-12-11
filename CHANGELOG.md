@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **For contributors**: a public [roadmap](ROADMAP.md), [getting help](SUPPORT.md) and
+  [governance](GOVERNANCE.md) pages, issue forms (bug, feature, check request, question), and a DCO
+  sign-off on every commit, checked in CI (see [CONTRIBUTING.md](CONTRIBUTING.md#sign-your-work-dco)).
+
+### Changed
+- The repository's GitHub Actions are pinned to exact commits.
+
 ## [0.3.0-rc.5] - 2026-12-12
 
 ### Added

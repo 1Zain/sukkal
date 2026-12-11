@@ -1,0 +1,55 @@
+name: Bug report
+description: Something in Sukkal doesn't work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting. Please remove private code, secrets and company details before posting.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce
+      description: The command you ran (e.g. `/sukkal:review 123 --deep`) and what you did before it.
+      placeholder: |
+        1. /sukkal:review 123
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `sukkal doctor`
+      render: text
+  - type: input
+    id: sukkal-version
+    attributes:
+      label: Sukkal version
+      description: From `sukkal --version` or `/plugin`.
+    validations:
+      required: true
+  - type: input
+    id: claude-version
+    attributes:
+      label: Claude Code version
+      description: From `claude --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [macOS, Linux, Windows (Git Bash), Windows (PowerShell or CMD), Other]
+    validations:
+      required: true

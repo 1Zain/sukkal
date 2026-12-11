@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security vulnerability
     url: https://github.com/1Zain/sukkal/security/advisories/new
     about: Please report security issues privately, not as public issues.
+  - name: Getting help
+    url: https://github.com/1Zain/sukkal/blob/main/SUPPORT.md
+    about: Where to look first, and where to ask.
