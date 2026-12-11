@@ -18,14 +18,14 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ---
 
-## Status — 0.3.0 release candidates (2026-12-11)
+## Status — 0.3.0 release candidates (2026-12-12)
 
-Phases 0–11 are built; the latest release is `v0.3.0-rc.4` (2026-12-11, see `CHANGELOG.md`). Tested end
-to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr) and with a real ClickUp
-workspace. Phase 12 (proof) is under way: the benchmarks and the Martian follow-up shipped in
-`v0.3.0-rc.4`; the trial with 2–3 real teams is next. Phase 5's open items moved: GitLab and automatic mode
-to Phase 13; the trademark check, branding and the public launch to Phase 14. The web UI is dropped. The
-license is decided: Apache-2.0.
+Phases 0–12 are built; the latest release is `v0.3.0-rc.4` (2026-12-11, see `CHANGELOG.md`). Tested end
+to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr), with a real ClickUp
+workspace and on public benchmarks (`docs/benchmarks.md`). Next, in this order: Phase 13 (Windows,
+automatic mode in CI) → `v0.3.0`; Phase 14 (open-source launch as a public beta) → `v0.4.0`; Phase 15
+(real teams and public users) → `1.0`. GitLab comes after the launch; the web UI is dropped. The license
+is decided: Apache-2.0.
 
 Differences from the original design below:
 - Two subagents (`check-runner`, `verifier`) instead of four: gathering is done by the `sukkal` command
@@ -341,8 +341,8 @@ Each phase ends with **exit criteria**. Don't start the next phase until they're
 **Exit:** dismissed-finding rate trends down month over month · at least 5 mined rules adopted.
 
 ### Phase 5 — Public launch & community
-> Moved on 2026-12-07: GitLab and automatic mode to Phase 13; the trademark check, branding and the
-> public launch to Phase 14. Dropped: the web UI. No website for now.
+> Moved: automatic mode to Phase 13; the trademark check, branding and the public launch to Phase 14;
+> GitLab to after the launch. Dropped: the web UI. No website for now.
 
 - **Trademark check** on the name; choose the final license.
 - Make the repo **public**: README with demo, install guide, docs site (e.g. GitHub Pages), CONTRIBUTING guide, issue templates.
@@ -488,7 +488,7 @@ learning flow passes end to end: a reasoned "won't fix" dismisses, a bare one do
 gets no new findings, and three reasons become a `REVIEW.md` PR after a yes. **The dismissal rate over
 real use is not measured yet**; it moves to Phase 12 with the real teams.
 
-### Phase 12 — Proof (Weeks 8–9: Jan 25–Feb 7) → benchmarks in `v0.3.0-rc.4`; `v0.3.0` after the team trial
+### Phase 12 — Proof ✅ (benchmarks shipped in `v0.3.0-rc.4`)
 - ✅ The Martian Code Review Bench; publish every result, wins and losses. **A loss:** Core F2 38.2
   against Claude Code's 42.5 under the same judge; Sukkal misses more plain bugs. See
   [docs/benchmarks.md](docs/benchmarks.md).
@@ -500,36 +500,58 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
   Fixed two flaws (the session's own notes in half the verifier prompts; "pre-existing" from memory
   instead of the diff), and reviews now save a `dropped` list. Replayed on the same candidates, the
   score stays within noise (37.6 vs 38.2), with slightly higher precision: no verifier setting closes
-  the gap. Next: find why Sukkal's saved findings match human reviewers' comments less often than
-  Claude Code's (by category and project), before trying the `deep` profile.
-- 2–3 real teams (leads and developers) for two weeks; fix what they hit. Track the dismissal rate
-  week by week (carried over from Phase 11).
+  the gap. Finding out why is optional work for Phase 15.
+- The trial with 2–3 real teams moved to Phase 15, after the public beta (decided 2026-12-12).
 
-**Exit:** published numbers; ≥ 60% of posted findings addressed; < 20% dismissed.
+**Exit:** published numbers, wins and losses ✅.
 
-### Phase 13 — Reach (from Week 10)
-- GitLab; Windows (Python setup help); automatic mode tested in CI.
+### Phase 13 — Reach → `v0.3.0`
+- Windows (Python setup help).
+- Automatic mode tested in CI.
+- GitLab moved to after the launch (see Later).
 
-### Phase 14 — Open-source launch (1.0)
-Sukkal becomes a global open-source project: anyone can open issues and send pull requests.
-- **Open-source readiness check**: review the whole repo against open-source best practice, show the
-  owner the gaps, then fix them to a high standard.
-  - Already there: LICENSE (Apache-2.0), CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and PR
-    templates, CODEOWNERS, Dependabot, CI and release workflows.
-  - To check or add: labels for newcomers ("good first issue", "help wanted"); safe CI for pull
-    requests from forks (no secrets, read-only tokens); branch protection and required checks; how
-    contributors sign off their work (DCO or CLA); who decides what (maintainers, governance); where to
-    ask for help (support page, Discussions); a written release process; a supply-chain score (OpenSSF
-    Scorecard).
-- **Trademark check** on the name.
-- **Branding with a Sumerian theme**: cuneiform type or real Sumerian motifs, using only fonts and art
-  whose licenses allow open-source use, with the name readable in Latin letters. Show the owner 2–3
-  directions with previews; the owner chooses, comments, and approves the final version.
-- Make the repo public; submit to Anthropic's plugin directory.
+**Exit:** Sukkal installs and runs on Windows; automatic mode passes in CI; `v0.3.0` released.
+
+### Phase 14 — Open-source launch: public beta → `v0.4.0`
+Sukkal becomes a global open-source project: anyone can open issues and send pull requests. It launches
+as a beta; `1.0` comes after real use (Phase 15). In this order:
+1. **Open-source readiness check**: review the whole repo against open-source best practice, show the
+   owner the gaps, then fix them to a high standard.
+   - Already there: LICENSE (Apache-2.0), CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md, issue and PR
+     templates, CODEOWNERS, Dependabot, CI and release workflows.
+   - To check or add: labels for newcomers ("good first issue", "help wanted"); safe CI for pull
+     requests from forks (no secrets, read-only tokens); branch protection and required checks; how
+     contributors sign off their work (DCO or CLA); who decides what (maintainers, governance); where to
+     ask for help (support page, Discussions); a written release process; a supply-chain score (OpenSSF
+     Scorecard).
+   - **Before going public**: scan the files and the whole git history for secrets and private things
+     (notes from private projects, test workspaces, local paths) and decide with the owner what to clean.
+     Every commit's author email becomes public; future commits use GitHub's `noreply` email.
+2. **Trademark check** on the name: search the public trademark databases; the owner decides (not legal
+   advice).
+3. **Branding with a Sumerian theme**: cuneiform type or real Sumerian motifs, using only fonts and art
+   whose licenses allow open-source use, with the name readable in Latin letters. Show the owner 2–3
+   directions with previews; the owner chooses, comments, and approves the final version.
+4. **Make the repo public** (after the owner's yes) and release the public beta.
+5. **Submit to Anthropic's plugin directory**: the owner submits in the developer portal (their account,
+   their acceptance of the terms); everything it checks (`plugin.json`, README, license) is ready first.
+   The listing goes live only once the repo is public.
 - No website for now; maybe later. The README and `docs/` are the home page.
 
-**Exit:** public repo that passes the readiness check · branding approved by the owner · first pull
-request from an outside contributor merged.
+**Exit:** public repo that passes the readiness check · branding approved by the owner · public beta
+released · plugin submitted to the directory.
+
+### Phase 15 — Real use → `1.0`
+- 2–3 real teams (leads and developers) and public users for two weeks; feedback through GitHub issues;
+  fix what they hit. Track the addressed and dismissed rates week by week (carried over from Phase 11).
+- First pull request from an outside contributor merged.
+- Optional: find why Sukkal's saved findings match human reviewers' comments less often than Claude
+  Code's on Martian (by category and project), before trying the `deep` profile.
+
+**Exit:** ≥ 60% of posted findings addressed; < 20% dismissed; `1.0` released.
+
+### Later
+- GitLab (a good task for outside contributors); more trackers.
 
 **Decided 2026-12-06:** review-only rules go in `REVIEW.md` (`.sukkal/severity.md` still read); setup
 writes `CLAUDE.md` when a repo has no rule file; setup ends with a PR the lead merges; `/sukkal:fix`
@@ -538,6 +560,9 @@ commits only after a yes and never pushes.
 **Decided 2026-12-07:** Sukkal launches as a global open-source project that takes issues and pull
 requests from anyone; no website for now; no dashboard or web UI (Sukkal stays in Claude Code and
 GitHub); the branding uses a Sumerian theme, and the owner approves every branding choice.
+
+**Decided 2026-12-12:** finish the tool and go public first, then test with real teams: the public launch
+is a beta (`v0.4.0`), `1.0` comes after real use, and GitLab comes after the launch.
 
 ---
 
@@ -573,7 +598,8 @@ GitHub); the branding uses a Sumerian theme, and the owner approves every brandi
 
 ## 10. Decisions still open
 
-1. **Test repos and early users**: which 2–3 repos, and who tries it first?
+1. **Test repos and early users**: which 2–3 repos, and who tries it first? (Phase 15, after the public
+   beta.)
 2. **Tracker first**: ClickUp + Jira, or another pair?
 3. ~~**License** for the public launch: MIT or Apache-2.0?~~ Decided: Apache-2.0.
 4. **Default language** for reports: English, with any language as an option?
