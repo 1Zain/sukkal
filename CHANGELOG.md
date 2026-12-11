@@ -28,6 +28,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Automatic mode stopped at the first step**: the workflow's GitHub token couldn't read the PR's CI
   state, and `sukkal context` gave up. The template now grants it, and a token without it still gets
   a review, with the CI state unknown and a warning. Found by the new automatic-mode test.
+- **Automatic mode ended before the review was done**: newer Claude Code runs subagents in the
+  background, and the GitHub action ends the session when Claude first ends its turn, so the checks
+  were cut off. The template sets `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"` to keep them in the
+  foreground, and the review waits for every subagent. If you copied the template before, add that line.
 
 ## [0.3.0-rc.4] - 2026-12-11
 

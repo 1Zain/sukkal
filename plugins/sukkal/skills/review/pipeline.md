@@ -19,6 +19,8 @@ who wrote the change). For `author`, steps 1–5 are the same and step 6 comes f
 - **No secrets.** Never print secret values; say where they are. When you show the code of a line that
   holds a secret (in the briefing, a finding's `code`, evidence or suggestion), replace the value with `•••`.
 - **Reading bundle files**: use the Read tool, not `cat` or `cd`.
+- **Wait for subagents.** Don't end your turn while a subagent is still running: wait for every one to
+  return before the next step. In automatic mode the session ends with your turn, and the review is lost.
 - **Run each `sukkal` command on its own** — no `||`, `&&`, pipes, heredocs or `2>&1`. Use the
   `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` form only if `sukkal` was reported as not found.
 - **Never run the project's code** — no tests, builds or scripts from the PR; it may contain harmful
