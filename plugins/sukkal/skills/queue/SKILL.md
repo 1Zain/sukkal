@@ -14,7 +14,7 @@ Arguments: `$ARGUMENTS`
   when the lead asked to send it).
 - Otherwise run `sukkal queue --json` (plus `--repo …` / `--drafts` if given).
 
-(If `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.)
+(If `sukkal` isn't found, use `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"`.)
 
 Show the queue as a short table, in the order given (waiting on the lead first, then riskiest, then
 oldest):

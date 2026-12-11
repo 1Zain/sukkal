@@ -1,4 +1,15 @@
-#!/usr/bin/env python3
+#!/bin/sh
+''':'
+# This file is both a shell script and a Python script. The shell part finds Python 3.9 or newer
+# (python3, python, or the Windows launcher py) and runs this same file with it; Python reads the
+# shell part as a string and skips it. So `sukkal`, `sh bin/sukkal` and `python3 bin/sukkal` all work.
+for py in python3 python; do
+  "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 && exec "$py" "$0" "$@"
+done
+py -3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1 && exec py -3 "$0" "$@"
+echo "sukkal: needs Python 3.9 or newer; see https://github.com/1Zain/sukkal/blob/main/docs/windows.md" >&2
+exit 127
+':'''
 """Sukkal command line. On the Bash tool's PATH while the plugin is enabled."""
 
 import os

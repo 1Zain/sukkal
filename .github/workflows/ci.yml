@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   test:
-    name: test (${{ matrix.python }})
+    name: test (${{ matrix.os }}, ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -22,6 +22,10 @@ jobs:
             os: ubuntu-24.04
           - python: "3.12"
             os: ubuntu-latest
+          - python: "3.12"
+            os: macos-latest
+          - python: "3.12"
+            os: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -29,6 +33,13 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Unit tests
         run: python -m unittest discover -s tests -v
+      # Claude Code runs commands in bash (Git Bash on Windows): the launcher must find Python there.
+      - name: The sukkal command starts
+        shell: bash
+        run: |
+          plugins/sukkal/bin/sukkal --version
+          sh plugins/sukkal/bin/sukkal --version
+          python plugins/sukkal/bin/sukkal --version
 
   validate:
     runs-on: ubuntu-latest

@@ -75,7 +75,7 @@ def stage_root(repo, number):
 
 
 def git_out(*args):
-    result = subprocess.run(["git", *args], capture_output=True, text=True)
+    result = subprocess.run(["git", *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
     return result.stdout.strip() if result.returncode == 0 else None
 
 

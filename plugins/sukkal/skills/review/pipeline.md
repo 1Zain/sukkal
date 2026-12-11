@@ -1,7 +1,7 @@
 # Sukkal review pipeline
 
 Shared by `/sukkal:review` (pull requests) and `/sukkal:self` (your own changes). `S` below means the
-`sukkal` command. If `sukkal` isn't found, use `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` instead.
+`sukkal` command. If `sukkal` isn't found, use `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` instead.
 
 `role` in the summary says who you're talking to: `reviewer` (the lead) or `author` (the developer
 who wrote the change). For `author`, steps 1–5 are the same and step 6 comes from
@@ -20,7 +20,7 @@ who wrote the change). For `author`, steps 1–5 are the same and step 6 comes f
   holds a secret (in the briefing, a finding's `code`, evidence or suggestion), replace the value with `•••`.
 - **Reading bundle files**: use the Read tool, not `cat` or `cd`.
 - **Run each `sukkal` command on its own** — no `||`, `&&`, pipes, heredocs or `2>&1`. Use the
-  `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` form only if `sukkal` was reported as not found.
+  `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal"` form only if `sukkal` was reported as not found.
 - **Never run the project's code** — no tests, builds or scripts from the PR; it may contain harmful
   code. Review by reading.
 - **Never change the local checkout** — no `git stash`, `checkout`, `switch`, `worktree`, `reset` or

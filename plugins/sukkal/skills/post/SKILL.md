@@ -13,7 +13,7 @@ Arguments: `$ARGUMENTS` — a PR, then the finding numbers from the last `/sukka
 
 1. If no numbers were given, run `sukkal show <pr>` and list the saved findings (number, severity,
    title, file:line), then ask which to post. Stop until the lead answers.
-2. Run `sukkal post $ARGUMENTS` (if `sukkal` isn't found: `python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" post $ARGUMENTS`).
+2. Run `sukkal post $ARGUMENTS` (if `sukkal` isn't found: `sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" post $ARGUMENTS`).
 3. Report: the review link, how many comments are inline, and which findings went into the review body
    because their lines aren't in the diff. Remind the lead the review is **pending** — only they can see
    it until they submit it on GitHub, where they can edit every comment first.

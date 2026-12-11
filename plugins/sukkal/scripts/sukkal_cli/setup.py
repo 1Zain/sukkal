@@ -18,7 +18,7 @@ INIT_FILES = [
 
 
 def repo_root():
-    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    result = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise RuntimeError("run this inside a git repository")
     return result.stdout.strip()
@@ -117,7 +117,8 @@ def staged_files(stage):
 
 
 def git_env(root, *args, env=None, input_text=None):
-    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env, input=input_text)
+    result = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, env=env, input=input_text,
+                            encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise SetupError(result.stderr.strip() or f"git {' '.join(args)} failed")
     return result.stdout.strip()

@@ -155,7 +155,8 @@ class LocalSearch:
         args = ["git", "grep", "-n", "-z", "-I", "-w", "-F", "--full-name", "-e", name]
         if self.ref:
             args.append(self.ref)
-        result = subprocess.run(args + ["--"], cwd=self.root, capture_output=True, text=True, errors="replace")
+        result = subprocess.run(args + ["--"], cwd=self.root, capture_output=True, text=True,
+                                encoding="utf-8", errors="replace")
         if result.returncode not in (0, 1):
             raise SearchError(result.stderr.strip() or "git grep failed")
         hits = []

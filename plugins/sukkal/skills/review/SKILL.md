@@ -28,7 +28,7 @@ sukkal context $ARGUMENTS
 ```
 
 Only if that reports that `sukkal` isn't found, run
-`python3 "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context $ARGUMENTS` instead.
+`sh "${CLAUDE_PLUGIN_ROOT}/bin/sukkal" context $ARGUMENTS` instead.
 
 If it fails, show the lead the error in one line with the likely fix (e.g. `gh auth login`, pass a PR
 URL, check the number) and stop.

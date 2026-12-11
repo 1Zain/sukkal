@@ -37,7 +37,7 @@ class ContextError(RuntimeError):
 
 
 def git(*args, cwd=None):
-    result = subprocess.run(["git"] + list(args), capture_output=True, text=True, cwd=cwd)
+    result = subprocess.run(["git"] + list(args), capture_output=True, text=True, cwd=cwd, encoding="utf-8", errors="replace")
     if result.returncode != 0:
         raise ContextError(result.stderr.strip() or f"git {' '.join(args)} failed")
     return result.stdout
@@ -316,7 +316,7 @@ def write_bundle(repo, number, ctx, patch, groups_patch, repo_files, check_defs,
     def write(rel, text):
         full = os.path.join(root, rel)
         os.makedirs(os.path.dirname(full), exist_ok=True)
-        with open(full, "w", encoding="utf-8") as f:
+        with open(full, "w", encoding="utf-8", newline="") as f:
             f.write(text)
         return full
 
