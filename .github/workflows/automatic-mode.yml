@@ -48,6 +48,7 @@ jobs:
       # The same step as plugins/sukkal/templates/github-workflow.yml, with the plugin from this
       # checkout instead of the marketplace.
       - uses: anthropics/claude-code-action@v1
+        id: claude
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -71,3 +72,22 @@ jobs:
             exit 1
           fi
           echo "Summary comment: $found"
+
+      # The action hides the session. On failure, show what Claude said and which tools it called
+      # (not the tools' output), and what the session loaded.
+      - name: Show what Claude did
+        if: failure() && steps.claude.outputs.execution_file != ''
+        env:
+          LOG: ${{ steps.claude.outputs.execution_file }}
+        run: |
+          jq -r '.[] | select(.type == "system" and .subtype == "init")
+                 | "Plugins: \([.plugins[]?.name] | join(", "))",
+                   "Sukkal commands: \([.slash_commands[]? | select(startswith("sukkal"))] | join(", "))"' "$LOG"
+          jq -r '.[] | select(.type == "assistant") | .message.content[]?
+                 | if .type == "text" then "Claude: \(.text)"
+                   elif .type == "tool_use" then "Tool: \(.name) \(.input.command // .input.skill // .input.file_path // "")"
+                   else empty end' "$LOG" | cut -c1-500
+          jq -r '.[] | select(.type == "user") | .message.content[]? | objects
+                 | select(.type == "tool_result" and .is_error == true)
+                 | "Tool error: \(.content | tostring)"' "$LOG" | cut -c1-300
+          jq -r '.[] | select(.type == "result") | "Result: \(.result // "" | tostring)"' "$LOG" | cut -c1-1500
