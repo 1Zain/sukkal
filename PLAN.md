@@ -20,12 +20,12 @@ Name check (2026-11-08): 9 small GitHub repos, free on npm, no software company 
 
 ## Status — 0.3.0 release candidates (2026-12-12)
 
-Phases 0–12 are built; the latest release is `v0.3.0-rc.4` (2026-12-11, see `CHANGELOG.md`). Tested end
+Phases 0–13 are built; the latest release is `v0.3.0-rc.5` (2026-12-12, see `CHANGELOG.md`). Tested end
 to end on a 51-PR sandbox (`tests/e2e/RESULTS.md`), on a real Go project (Bridgr), with a real ClickUp
-workspace and on public benchmarks (`docs/benchmarks.md`). Next, in this order: Phase 13 (Windows,
-automatic mode in CI) → `v0.3.0`; Phase 14 (open-source launch as a public beta) → `v0.4.0`; Phase 15
-(real teams and public users) → `1.0`. GitLab comes after the launch; the web UI is dropped. The license
-is decided: Apache-2.0.
+workspace and on public benchmarks (`docs/benchmarks.md`). Next, in this order: `v0.3.0` (the same code
+as rc.5 after a week with no blocking issues, and the end-to-end suite); Phase 14 (open-source launch
+as a public beta) → `v0.4.0`; Phase 15 (real teams and public users) → `1.0`. GitLab comes after the
+launch; the web UI is dropped. The license is decided: Apache-2.0.
 
 Differences from the original design below:
 - Two subagents (`check-runner`, `verifier`) instead of four: gathering is done by the `sukkal` command
@@ -505,7 +505,7 @@ real use is not measured yet**; it moves to Phase 12 with the real teams.
 
 **Exit:** published numbers, wins and losses ✅.
 
-### Phase 13 — Reach → `v0.3.0`
+### Phase 13 — Reach → `v0.3.0-rc.5`; `v0.3.0` after a week
 - Windows (Python setup help): built 2026-12-12. `bin/sukkal` finds Python in Git Bash, `sukkal.cmd`
   in PowerShell and CMD, UTF-8 everywhere, LF line endings kept; CI tests Linux, macOS and Windows;
   `docs/windows.md`.
