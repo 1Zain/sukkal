@@ -15,8 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `anthropics/claude-code-action` on a pull request and checks that its summary comment was posted.
 
 ### Changed
-- The automatic-mode template takes either secret, `CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan) or
-  `ANTHROPIC_API_KEY`.
+- The automatic-mode template can read the PR's CI state (`checks: read`, `statuses: read`), and
+  takes either secret: `CLAUDE_CODE_OAUTH_TOKEN` (your Claude plan) or `ANTHROPIC_API_KEY`. If you
+  copied the template before, add those two permissions to your workflow.
 
 ### Fixed
 - Text from `git` and `gh`, and the command's own input and output, are read and written as UTF-8 on
@@ -24,6 +25,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   text in findings.
 - Sukkal's files keep LF line endings in a Windows checkout, so the `sukkal` command isn't broken there.
 - A fix edited on Windows keeps the file's LF line endings, so `/sukkal:fix` doesn't change every line.
+- **Automatic mode stopped at the first step**: the workflow's GitHub token couldn't read the PR's CI
+  state, and `sukkal context` gave up. The template now grants it, and a token without it still gets
+  a review, with the CI state unknown and a warning. Found by the new automatic-mode test.
 
 ## [0.3.0-rc.4] - 2026-12-11
 

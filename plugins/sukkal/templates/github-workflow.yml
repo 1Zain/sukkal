@@ -16,6 +16,8 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  checks: read      # the PR's CI state, for the briefing
+  statuses: read
 
 concurrency:
   group: sukkal-${{ github.event.pull_request.number }}

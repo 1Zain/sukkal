@@ -612,6 +612,23 @@ def no_task_warning(tracker, task):
             "pass --task <ID> to check task fit"]
 
 
+CI_UNREADABLE = ("CI status isn't readable with this GitHub token; in GitHub Actions, give the workflow "
+                 "`checks: read` and `statuses: read`")
+
+
+def fetch_pr(repo, number, warnings):
+    """The PR's details. A token that can't read checks (a GitHub Actions token without
+    `checks: read`) still gets a review, with the CI state unknown."""
+    try:
+        return gh.run_json(["pr", "view", str(number), "-R", repo, "--json", PR_FIELDS])
+    except gh.GhError as err:
+        if "statusCheckRollup" not in str(err):
+            raise
+    warnings.append(CI_UNREADABLE)
+    fields = ",".join(f for f in PR_FIELDS.split(",") if f != "statusCheckRollup")
+    return dict(gh.run_json(["pr", "view", str(number), "-R", repo, "--json", fields]), statusCheckRollup=None)
+
+
 def build(flags):
     if flags.get("local"):
         return build_local(flags)
@@ -619,9 +636,9 @@ def build(flags):
         raise ContextError("which pull request? e.g. `sukkal context 123`")
     repo = flags.get("repo") or gh.current_repo()
     number = flags["pr"]
-    pr = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", PR_FIELDS])
-    head = pr["headRefOid"]
     warnings = []
+    pr = fetch_pr(repo, number, warnings)
+    head = pr["headRefOid"]
     if pr.get("state") != "OPEN":
         warnings.append(f"this PR is {pr.get('state', '').lower()}")
 
@@ -674,7 +691,8 @@ def build(flags):
         "base": pr["baseRefName"], "head": pr["headRefName"], "head_sha": head,
         "draft": pr.get("isDraft", False),
         "labels": [l["name"] for l in pr.get("labels", [])],
-        "ci": risk.ci_summary(pr.get("statusCheckRollup")),
+        "ci": risk.ci_summary(pr["statusCheckRollup"]) if pr.get("statusCheckRollup", []) is not None
+        else {"state": "unknown", "failing": [], "pending": 0, "passing": 0},
         "review_decision": pr.get("reviewDecision"),
         "task": task,
         "untrusted": {"pr_body": pr.get("body") or "",

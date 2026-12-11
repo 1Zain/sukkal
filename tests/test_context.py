@@ -24,6 +24,31 @@ class PrPatchTests(unittest.TestCase):
                 context.pr_patch("o/r", 5, [])
 
 
+class UnreadableCiTests(unittest.TestCase):
+    def test_a_token_that_cant_read_checks_still_gets_the_pr(self):
+        denied = gh.GhError("GraphQL: Resource not accessible by integration "
+                            "(repository.pullRequest.statusCheckRollup.nodes.0.commit.statusCheckRollup)")
+        calls = []
+
+        def run_json(args):
+            calls.append(args[-1])
+            if "statusCheckRollup" in args[-1]:
+                raise denied
+            return {"number": 7, "headRefOid": "abc"}
+
+        warnings = []
+        with mock.patch.object(gh, "run_json", side_effect=run_json):
+            pr = context.fetch_pr("o/r", 7, warnings)
+        self.assertEqual(pr, {"number": 7, "headRefOid": "abc", "statusCheckRollup": None})
+        self.assertNotIn("statusCheckRollup", calls[1])
+        self.assertIn("checks: read", warnings[0])
+
+    def test_other_errors_still_stop(self):
+        with mock.patch.object(gh, "run_json", side_effect=gh.GhError("HTTP 404: Not Found")):
+            with self.assertRaisesRegex(gh.GhError, "404"):
+                context.fetch_pr("o/r", 7, [])
+
+
 class NoTaskWarningTests(unittest.TestCase):
     def test_warns_only_when_asked(self):
         tracker = {"tool": "github", "id_pattern": "#[0-9]+", "if_no_task": "warn"}
