@@ -27,6 +27,22 @@ To keep your test reviews away from your real state, set `SUKKAL_HOME` to a scra
 
 By contributing, you agree that your work is licensed under the [Apache License 2.0](LICENSE).
 
+### Sign your work (DCO)
+
+Every commit is signed off: its message ends with `Signed-off-by: Your Name <you@example.com>`, which
+`git commit -s` adds for you. The sign-off says you agree to the
+[Developer Certificate of Origin](https://developercertificate.org): you wrote the change, or you have
+the right to send it under the project's license. Use the same email as the commit's author. A CI check
+looks for it on every pull request.
+
+Forgot? Run `git commit --amend -s` for the last commit, or `git rebase --signoff main` for every
+commit on your branch, then `git push --force-with-lease`.
+
+### Using AI tools
+
+You're welcome to use Claude or other AI tools. You are the author of what you send: read and test it,
+and sign it off as your own. Credit lines such as `Co-Authored-By` may stay in your commits.
+
 ## Before you open a PR
 
 ```bash
