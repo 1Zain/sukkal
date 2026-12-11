@@ -34,6 +34,5 @@ Set `SUKKAL_HOME` to a scratch folder when trying commands, to keep test state o
 
 ## Commits
 
-- Each contributor is the author of their own commits. AI credit lines (`Co-Authored-By`, "Generated with
-  Claude Code") are allowed.
-- Sign off every commit with `git commit -s` (DCO, see `CONTRIBUTING.md`); CI checks it.
+Each contributor is the author of their own commits. AI credit lines (`Co-Authored-By`, "Generated with
+Claude Code") are allowed.

@@ -20,7 +20,7 @@ Built and tested (see the [changelog](CHANGELOG.md)):
 
 ## Next: the public beta (0.4.0)
 
-1. **Ready for contributors**: clear contributing and security guides, sign-off (DCO), safe CI for
+1. **Easy to contribute to**: clear contributing and security guides, good first issues, safe CI for
    pull requests from forks, and protected releases.
 2. **The name and the look**: a trademark check on the name, and branding with a Sumerian theme.
 3. **Go public** and release the beta.
