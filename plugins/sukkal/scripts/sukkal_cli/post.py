@@ -128,9 +128,9 @@ def post(repo, number, selection, replace_pending=False, event=None, intro=None,
     info = gh.run_json(["pr", "view", str(number), "-R", repo, "--json", "headRefOid,author"])
     head, author = info["headRefOid"], (info.get("author") or {}).get("login")
     if author and run.get("role") != "reviewer" and gh.viewer().lower() == author.lower():
-        raise PostError("you wrote this PR, so Sukkal won't post 'Code review passed' on it: that comment "
-                        "means someone reviewed it. To review your own PR as a reviewer, run "
-                        "/sukkal:review with --reviewer")
+        raise PostError("you wrote this PR, so Sukkal won't post review comments on it: that is a "
+                        "reviewer's job. To review your own PR as a reviewer, run /sukkal:review with "
+                        "--reviewer")
     if run.get("head_sha") and head != run["head_sha"]:
         raise PostError(f"the PR has new commits since this review ({run['head_sha'][:7]} → {head[:7]}); "
                         "review it again first")

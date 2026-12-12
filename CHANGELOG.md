@@ -17,6 +17,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The tagline is now "The team lead's trusted advisor" (it was "the team lead's vizier"). The README
   says how to pronounce Sukkal and answers common questions.
 
+### Fixed
+- `sukkal post` and `sukkal reply` accept the numbers with spaces as well as commas (`1 2 3` or
+  `1,2,3`), so `/sukkal:fix` no longer stumbles when it posts "Fixed in" replies.
+- When you try to post review comments on your own PR, the message no longer talks about the
+  "Code review passed" comment.
+- `/sukkal:fix` commits as the developer: no `Co-Authored-By` or "Generated with" line, unless the
+  repo's own recent commits have them.
+
 ## [0.3.0-rc.5] - 2026-12-12
 
 ### Added

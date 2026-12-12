@@ -165,6 +165,18 @@ class PassGuardTests(unittest.TestCase):
                 update.return_value = {"comment_url": "u", "updated": False}
                 self.assertTrue(post.post_pass("o/r", 7)["passed"])   # --reviewer on your own PR
 
+    def test_no_review_comments_on_your_own_pr(self):
+        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"SUKKAL_HOME": home}):
+            state.save_run("o/r", 7, {"head_sha": "h1", "findings": [
+                {"check": "bugs", "severity": "major", "title": "t", "path": "a.py", "line": 1}]})
+            with mock.patch.object(post.gh, "run_json", return_value={"headRefOid": "h1",
+                                                                      "author": {"login": "dev"}}), \
+                    mock.patch.object(post.gh, "viewer", return_value="dev"):
+                with self.assertRaises(post.PostError) as err:
+                    post.post("o/r", 7, "1")
+                self.assertIn("won't post review comments", str(err.exception))
+                self.assertNotIn("Code review passed", str(err.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

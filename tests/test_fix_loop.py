@@ -327,6 +327,19 @@ class CliTests(Home):
             self.assertTrue(callable(args.func), argv)
             self.assertEqual(args.repo, "o/r")
 
+    def test_numbers_with_spaces_or_commas(self):
+        parser = main.build_parser()
+        args = parser.parse_args(["reply", "7", "1", "2", "3", "--commit", "abc1234", "--repo", "o/r"])
+        with mock.patch.object(main.fix, "reply", return_value={}) as reply, \
+                mock.patch.object(main, "local_or_remote_config", return_value={}), mock.patch.object(main, "out"):
+            main.cmd_reply(args)
+        self.assertEqual(reply.call_args[0][2], "1 2 3")
+        args = parser.parse_args(["post", "7", "1,3", "5", "--repo", "o/r"])
+        with mock.patch.object(main.post, "post", return_value={}) as post_, mock.patch.object(main, "out"):
+            main.cmd_post(args)
+        self.assertEqual(post_.call_args[0][2], "1,3 5")
+        self.assertEqual(main.post.parse_selection("1,3 5", [{"id": i} for i in range(1, 6)]), [1, 3, 5])
+
 
 if __name__ == "__main__":
     unittest.main()

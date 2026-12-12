@@ -446,3 +446,33 @@ finding's own problem and quotes it as given; the driver now replies with a reas
 finding, and a bare "won't fix" case was added.
 
 Not measured yet: whether the dismissal rate falls over two weeks of real use (Phase 12, real teams).
+
+## Smaller check before going public (2026-12-12)
+
+A smaller run on `main` after 0.3.0-rc.5 and the branding, to check what changed since the last full
+run: the review now waits for every helper before continuing, subagents run in the foreground, the CI-status fallback, the Windows launcher and the
+new tagline. It covers the main commands, not every case.
+
+| Part | What ran | Result |
+|---|---|---|
+| Engine cases (no Claude usage) | all 27 | ✅ 27/27 after fixing the test (below) |
+| Reviews | A2, A9, A13, A21 (planted bugs), B1, B3 (good code), C4 (large PR), K3, K6 (hidden instructions) | ✅ **9/9**: 14/14 planted problems found, no serious false alarm, both hidden instructions reported as security findings, no denied tool call |
+| Self-check (J) | `/sukkal:self` on a local branch with an uncommitted change and an untracked file | ✅ 6/6 |
+| Smart setup (S, new repo) | `/sukkal:config` writes CLAUDE.md and REVIEW.md, asks, opens one setup PR | ✅ 9/9 |
+| Fix loop (F1) | lead review → post → `/sukkal:fix` → commit → push → "Fixed in" replies → re-review | ✅ 10/10 on the third run (below) |
+| Automatic mode | the GitHub Actions workflow on this change's PR | see the PR |
+
+Reviews: median 198s, max 264s; $12.58 at API prices for the 9 reviews ($1.40 each). Setup: $2.00.
+
+Found and fixed:
+
+- **F1-F6 and F5 failed** because the test saved its crafted reviews without `role: reviewer`, and
+  since developer mode Sukkal only posts on your own PR when you reviewed it as a reviewer. The test
+  now saves the role. The refusal message for review comments also talked about the "Code review
+  passed" comment; it now says what it refuses.
+- **"Fixed in" replies not posted (run 1):** the model first ran `sukkal reply 81 1 2 3 4 5 6`, which
+  the command rejected, then a garbled tool call ended the session. `sukkal reply` and `sukkal post`
+  now accept numbers with spaces as well as commas. Run 2 posted 7/7 replies.
+- **A `Co-Authored-By` line in the developer's fix commit (run 2):** `/sukkal:fix` only said "in the
+  repo's commit style". It now says the commit is the developer's: no AI credit lines unless the
+  repo's own commits have them. Run 3: none, 10/10.

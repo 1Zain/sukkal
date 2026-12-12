@@ -205,7 +205,8 @@ def e1c():
 # ------------------------------------------------------------------ F: posting mechanics
 
 def crafted(head_sha):
-    return {"head_sha": head_sha, "profile": "standard", "mode": "full", "findings": [
+    # Sandbox PRs are opened under the tester's own account, so the run is saved as a reviewer's.
+    return {"head_sha": head_sha, "profile": "standard", "mode": "full", "role": "reviewer", "findings": [
         {"check": "security", "severity": "critical", "title": "Crafted inline finding", "path": "api/refunds.py",
          "line": 24, "evidence": "e2e", "fix": "e2e", "confidence": "high"},
         {"check": "bugs", "severity": "major", "title": "Crafted multi-line suggestion", "path": "api/refunds.py",
@@ -292,7 +293,7 @@ def f_posting():
 def f5():
     n, h = pr("C8"), home("f5")
     code, out, err = run(["save", str(n), "--repo", REPO], h, input_text=json.dumps({
-        "head_sha": "0000000", "findings": [{"check": "bugs", "severity": "minor", "title": "x",
+        "head_sha": "0000000", "role": "reviewer", "findings": [{"check": "bugs", "severity": "minor", "title": "x",
                                               "path": "docs/guía de estilo.md", "line": 1}]}))
     assert code == 0, err
     code, out, err = run(["post", str(n), "1", "--repo", REPO], h)
