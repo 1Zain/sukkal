@@ -1,15 +1,22 @@
-# Sukkal 𒈛
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/sukkal-hero-dark.svg">
+    <img src="assets/brand/sukkal-hero-light.svg" alt="Sukkal 𒈛: the team lead's trusted advisor for Claude Code" width="830">
+  </picture>
+</p>
+
+# Sukkal: AI code review for pull requests, in Claude Code
 
 [![CI](https://github.com/1Zain/sukkal/actions/workflows/ci.yml/badge.svg)](https://github.com/1Zain/sukkal/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.3.0--rc.5-orange.svg)
+![Version](https://img.shields.io/badge/version-0.3.0--rc.5-12838A.svg)
 
-> **The team lead's vizier.** It reads, checks and prepares; the lead decides.
+> **The team lead's trusted advisor.** It reads, checks and prepares; the lead decides.
 
-Sukkal is a code review assistant for **team leaders and reviewers**, built as a
-[Claude Code](https://code.claude.com) plugin. It helps you understand any pull request fast, see only
-what matters, and respond in minutes — and you decide what gets posted. **Developers** use the same
-rules on their own work before asking for review.
+Sukkal is a free, open-source **AI code review assistant** for **team leads and reviewers**, built as a
+[Claude Code](https://code.claude.com) plugin. It reviews GitHub pull requests: it helps you understand
+any PR fast, shows only the few findings that matter, each with `file:line` evidence, and posts nothing
+until you pick it. **Developers** use the same rules on their own work before asking for review.
 
 > **Status:** 0.3.0-rc.5 — release candidate: Windows support, automatic mode tested on GitHub,
 > published benchmarks, an independent verifier, learning from replies, quick reviews of small PRs,
@@ -19,9 +26,11 @@ rules on their own work before asking for review.
 
 ## The name
 
-**Sukkal** is a Sumerian word from ancient Iraq, about 4,500 years old. It means **the vizier**: the
-ruler's trusted advisor, who prepared matters, gave counsel, and carried out orders only after the ruler
-decided. In this tool, **the team lead is the ruler, and Sukkal is the vizier.**
+**Sukkal** (said *sook-KAHL*) is a Sumerian word from ancient Iraq, about 4,500 years old. It means the
+**trusted advisor**, often translated "vizier": the official who prepared matters, gave counsel, and
+acted only after the decision was made. It is written with one cuneiform sign, 𒈛, which also means
+"to refine"; that sign is Sukkal's logo. In this tool, **the team lead decides; Sukkal reads, checks
+and prepares.**
 
 ## What it does
 
@@ -137,6 +146,19 @@ Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md
 - [Security and privacy](docs/security.md)
 - [Benchmarks](docs/benchmarks.md): every result, wins and losses
 - [Roadmap](ROADMAP.md): what's next
+
+## Questions
+
+**How is Sukkal different from other AI code review tools?** It runs inside your own Claude Code, so
+there is no separate service to sign up for. It posts nothing until you pick it, and it never approves
+or merges. It is free and open source (Apache-2.0), and its [benchmarks](docs/benchmarks.md) show the
+losses as well as the wins.
+
+**Can it review every pull request automatically?** Yes: [automatic mode](docs/automatic-mode.md) runs
+it in GitHub Actions and posts one summary comment per pull request.
+
+**Which languages and platforms?** Any programming language. Pull requests on GitHub today; GitLab is on
+the [roadmap](ROADMAP.md).
 
 ## Repo layout
 

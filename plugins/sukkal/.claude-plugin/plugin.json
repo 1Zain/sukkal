@@ -2,7 +2,7 @@
   "name": "sukkal",
   "displayName": "Sukkal",
   "version": "0.3.0-rc.5",
-  "description": "The team lead's vizier: reads, checks and prepares pull request reviews so the lead can decide fast.",
+  "description": "AI code review for GitHub pull requests: the team lead's trusted advisor. A briefing, a few verified findings with file:line evidence, and nothing posted until the lead picks it.",
   "author": {
     "name": "1Zain",
     "url": "https://github.com/1Zain"
@@ -12,9 +12,14 @@
   "license": "Apache-2.0",
   "keywords": [
     "code-review",
+    "ai-code-review",
     "pull-requests",
+    "pr-review",
+    "code-reviewer",
+    "github",
     "team-lead",
     "reviewer",
-    "github"
+    "code-quality",
+    "security-review"
   ]
 }
