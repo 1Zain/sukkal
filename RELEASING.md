@@ -9,6 +9,7 @@ Sukkal follows [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`.
 | Breaking change to commands, config or check format | MAJOR (MINOR while below 1.0) | 0.2.0 → 0.3.0 |
 | New feature, compatible | MINOR | 0.2.0 → 0.3.0 |
 | Bug fix only | PATCH | 0.2.0 → 0.2.1 |
+| Beta (public testing) | `-beta.N` suffix | 0.4.0-beta.1 |
 | Release candidate | `-rc.N` suffix | 0.2.0-rc.1 |
 
 The version lives in `plugins/sukkal/.claude-plugin/plugin.json` (and `__version__` in
