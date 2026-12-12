@@ -3,10 +3,11 @@
 Thanks for helping. Sukkal is a Claude Code plugin; most of it is markdown (skills, agents, checks) plus a
 small Python command line with no dependencies beyond the standard library.
 
-**First time?** Pick an issue labeled
+**First time?** Fix something small in the docs or a check, or look for issues labeled
 [good first issue](https://github.com/1Zain/sukkal/labels/good%20first%20issue) or
-[help wanted](https://github.com/1Zain/sukkal/labels/help%20wanted), or fix something in the docs.
-Small pull requests are welcome, and you can open one early as a draft to ask for help.
+[help wanted](https://github.com/1Zain/sukkal/labels/help%20wanted). Have an idea? Open an issue first
+so we can talk about it. Small pull requests are welcome, and you can open one early as a draft to ask
+for help.
 
 ## Set up
 
@@ -38,7 +39,7 @@ By contributing, you agree that your work is licensed under the [Apache License 
 ### Using AI tools
 
 You're welcome to use Claude or other AI tools. You are the author of what you send: read and test it,
-and sign it off as your own. Credit lines such as `Co-Authored-By` may stay in your commits.
+and stand behind it as your own. Credit lines such as `Co-Authored-By` may stay in your commits.
 
 ## Before you open a PR
 
@@ -65,14 +66,20 @@ doesn't run on every push. It needs the repository secret `CLAUDE_CODE_OAUTH_TOK
 
 | Path | What |
 |---|---|
+| `.claude-plugin/marketplace.json` | This repo is a plugin marketplace |
+| `plugins/sukkal/` | The plugin users install (only this folder is installed) |
 | `plugins/sukkal/skills/` | The `/sukkal:*` commands |
 | `plugins/sukkal/skills/review/pipeline.md` | The review pipeline shared by `review` and `self` |
 | `plugins/sukkal/agents/` | `check-runner` and `verifier` subagents |
 | `plugins/sukkal/checks/` | Built-in checks |
+| `plugins/sukkal/bin/sukkal` | The command line's launcher, on Claude Code's PATH while the plugin is on |
 | `plugins/sukkal/scripts/sukkal_cli/` | The `sukkal` command line (Python, standard library only) |
+| `plugins/sukkal/defaults/config.yaml` | Built-in settings |
+| `plugins/sukkal/reference/` | Docs the skills read at runtime |
 | `plugins/sukkal/templates/` | Files users copy into their repos |
 | `docs/` | User documentation |
-| `tests/` | Unit tests for the command line |
+| `tests/` | Unit tests; `tests/e2e/` and `tests/bench/` for end-to-end runs and benchmarks |
+| `ROADMAP.md` | Where Sukkal is going |
 
 ## Adding or improving a check
 

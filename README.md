@@ -23,13 +23,24 @@ until you pick it. **Developers** use the same rules on their own work before as
 > Tested end to end on 51 pull requests ([results](tests/e2e/RESULTS.md)), on real repositories and
 > on public benchmarks ([wins and losses](docs/benchmarks.md)). See the [changelog](CHANGELOG.md).
 
-## The name
+## Quick start
 
-**Sukkal** (said *sook-KAHL*) is a Sumerian word from ancient Iraq, about 4,500 years old. It means the
-**trusted advisor**, often translated "vizier": the official who prepared matters, gave counsel, and
-acted only after the decision was made. It is written with one cuneiform sign, 𒈛, which also means
-"to refine"; that sign is Sukkal's logo. In this tool, **the team lead decides; Sukkal reads, checks
-and prepares.**
+You need [Claude Code](https://code.claude.com), the [GitHub CLI](https://cli.github.com)
+(`gh auth login`) and Python 3.9+. Works on macOS, Linux and Windows ([Windows setup](docs/windows.md)).
+
+```bash
+claude plugin marketplace add 1Zain/sukkal
+claude plugin install sukkal@sukkal
+```
+
+Then, in Claude Code inside your repository:
+
+```
+/sukkal:config        # one-time setup: reads your repo and proposes its review rules
+/sukkal:review 123    # review pull request #123
+```
+
+Full guide: [docs/getting-started.md](docs/getting-started.md).
 
 ## What it does
 
@@ -119,18 +130,6 @@ the ones you pick, commits after your yes and never pushes. Once you push, it ca
 Options: `--quick` / `--deep`, `--only security,bugs`, `--skip style`, `--task CU-123`, `--lang ar`,
 `--max 3`, `--full`. See [docs/commands.md](docs/commands.md).
 
-## Install
-
-Requirements: Claude Code, the [GitHub CLI](https://cli.github.com) (`gh auth login`), Python 3.9+.
-Works on macOS, Linux and Windows ([Windows setup](docs/windows.md)).
-
-```bash
-claude plugin marketplace add 1Zain/sukkal
-claude plugin install sukkal@sukkal
-```
-
-Then, in your repository: `/sukkal:config`. Full guide: [docs/getting-started.md](docs/getting-started.md).
-
 ## Docs
 
 - [Getting started](docs/getting-started.md)
@@ -159,24 +158,13 @@ it in GitHub Actions and posts one summary comment per pull request.
 **Which languages and platforms?** Any programming language. Pull requests on GitHub today; GitLab is on
 the [roadmap](ROADMAP.md).
 
-## Repo layout
+## The name
 
-```
-.claude-plugin/marketplace.json   # this repo is a plugin marketplace
-plugins/sukkal/                   # the plugin users install
-├── skills/                       # /sukkal:* commands (review/pipeline.md is the shared pipeline)
-├── agents/                       # check-runner and verifier subagents
-├── checks/                       # 22 built-in checks (markdown)
-├── bin/sukkal                    # command line, on Claude Code's PATH while the plugin is enabled
-├── scripts/sukkal_cli/           # the command line's code (Python standard library only)
-├── scripts/baseline.py           # review baseline metrics
-├── defaults/config.yaml          # built-in settings
-├── templates/                    # files users copy into their repos
-└── reference/                    # docs the skills read at runtime
-docs/                             # user documentation
-tests/                            # unit tests
-ROADMAP.md                        # where Sukkal is going
-```
+**Sukkal** (said *sook-KAHL*) is a Sumerian word from ancient Iraq, about 4,500 years old. It means the
+**trusted advisor**, often translated "vizier": the official who prepared matters, gave counsel, and
+acted only after the decision was made. It is written with one cuneiform sign, 𒈛, which also means
+"to refine"; that sign is Sukkal's logo. In this tool, **the team lead decides; Sukkal reads, checks
+and prepares.**
 
 ## Contributing
 
