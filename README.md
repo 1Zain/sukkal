@@ -181,7 +181,8 @@ ROADMAP.md                        # where Sukkal is going
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and how releases are made in [RELEASING.md](RELEASING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) (pull requests go into `develop`) and how releases are made in
+[RELEASING.md](RELEASING.md).
 
 ## License
 

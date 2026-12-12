@@ -32,6 +32,10 @@ claude --plugin-dir ./plugins/sukkal
 
 Set `SUKKAL_HOME` to a scratch folder when trying commands, to keep test state out of `~/.sukkal`.
 
+## Branches
+
+Branch from `develop` and open pull requests into `develop`; `main` only takes releases (`RELEASING.md`).
+
 ## Commits
 
 Each contributor is the author of their own commits. AI credit lines (`Co-Authored-By`, "Generated with

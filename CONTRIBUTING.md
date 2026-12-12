@@ -25,7 +25,10 @@ To keep your test reviews away from your real state, set `SUKKAL_HOME` to a scra
 
 ## Branches and commits
 
-- Branch from `main`: `feat/…`, `fix/…`, `docs/…`, `test/…`.
+- **Pull requests go into `develop`**, not `main`: `main` holds only released versions, which is what
+  people install. Branch from `develop` (`feat/…`, `fix/…`, `docs/…`, `test/…`), and when you open the
+  pull request, set the base branch to `develop` (GitHub suggests `main`). If you forget, a check tells
+  you, and you can change it with **Edit** next to the title.
 - Write commit messages that say what changed and why, in the imperative ("Fix wrong line numbers…").
 - One topic per pull request. Add a line under `## [Unreleased]` in `CHANGELOG.md` for user-visible changes.
 - Releases follow [RELEASING.md](RELEASING.md).
