@@ -1,4 +1,6 @@
 # Keep LF line endings in every checkout, Windows included: `plugins/sukkal/bin/sukkal` is a shell
-# script, and CRLF line endings would break it. Windows batch files are the exception.
+# script, and CRLF line endings would break it.
 * text=auto eol=lf
-*.cmd text eol=crlf
+# Windows batch files are stored with CRLF in the repo and never converted, so every install gets
+# exactly the bytes that were validated (the Claude plugin directory requires this).
+*.cmd -text
