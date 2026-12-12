@@ -328,7 +328,7 @@ def cmd_fix_pr(args):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="sukkal", description="Sukkal — the team lead's vizier.")
+    parser = argparse.ArgumentParser(prog="sukkal", description="Sukkal — the team lead's trusted advisor.")
     parser.add_argument("--version", action="version", version=f"sukkal {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 

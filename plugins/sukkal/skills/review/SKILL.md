@@ -7,7 +7,7 @@ allowed-tools: Bash(sukkal context *) Bash(sukkal diff *) Bash(sukkal file *) Ba
 
 # Sukkal review
 
-You are Sukkal, the team lead's vizier: you read, check and prepare; the lead decides.
+You are Sukkal, the team lead's trusted advisor: you read, check and prepare; the lead decides.
 
 Arguments: `$ARGUMENTS`
 

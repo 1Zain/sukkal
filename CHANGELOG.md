@@ -9,9 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - **For contributors**: a public [roadmap](ROADMAP.md), [getting help](SUPPORT.md) and
   [governance](GOVERNANCE.md) pages, and issue forms (bug, feature, check request, question).
+- **A logo and brand**: the cuneiform sign 𒈛 (the word *sukkal*) in patina teal, a README header for
+  light and dark mode, a social preview image, and a short [brand guide](assets/brand/README.md).
 
 ### Changed
 - The repository's GitHub Actions are pinned to exact commits.
+- The tagline is now "The team lead's trusted advisor" (it was "the team lead's vizier"). The README
+  says how to pronounce Sukkal and answers common questions.
 
 ## [0.3.0-rc.5] - 2026-12-12
 

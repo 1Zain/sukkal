@@ -1,6 +1,6 @@
 {
   "name": "sukkal",
-  "description": "Sukkal — the team lead's vizier. A code review assistant for team leaders and reviewers.",
+  "description": "Sukkal: the team lead's trusted advisor. AI code review for pull requests in Claude Code.",
   "owner": {
     "name": "1Zain",
     "url": "https://github.com/1Zain"
@@ -9,7 +9,7 @@
     {
       "name": "sukkal",
       "source": "./plugins/sukkal",
-      "description": "Reads, checks and prepares pull request reviews; the lead decides what to post."
+      "description": "AI code review for GitHub pull requests: reads, checks and prepares; the lead decides what to post."
     }
   ]
 }

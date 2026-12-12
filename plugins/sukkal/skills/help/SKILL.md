@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Show this, briefly:
 
-**Sukkal — the team lead's vizier.** It reads, checks and prepares; you decide.
+**Sukkal — the team lead's trusted advisor.** It reads, checks and prepares; you decide.
 
 | Command | What it does |
 |---|---|
