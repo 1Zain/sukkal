@@ -124,9 +124,10 @@ def cmd_post(args):
         with open(args.summary, encoding="utf-8") as f:
             out(post.upsert_summary(repo, number, f.read()))
         return
-    if not args.selection:
+    selection = " ".join(args.selection)  # "1,3", "1 3" and "1-4" all work
+    if not selection:
         sys.exit("sukkal: which findings? e.g. `sukkal post 123 1,3` or `sukkal post 123 all`")
-    out(post.post(repo, number, args.selection, replace_pending=args.replace_pending,
+    out(post.post(repo, number, selection, replace_pending=args.replace_pending,
                   event=args.event, intro=args.intro, dry_run=args.dry_run))
 
 
@@ -293,7 +294,7 @@ def cmd_fix_list(args):
 def cmd_reply(args):
     repo, number = resolve_pr(args.pr, args.repo)
     lang = args.lang or ((local_or_remote_config(repo).get("language") or {}).get("comments") or "en")
-    out(fix.reply(repo, number, args.selection, args.commit, lang=lang, dry_run=args.dry_run))
+    out(fix.reply(repo, number, " ".join(args.selection), args.commit, lang=lang, dry_run=args.dry_run))
 
 
 def cmd_suggest(args):
@@ -365,7 +366,7 @@ def build_parser():
 
     p = sub.add_parser("post", help="post picked findings as a PENDING review (writes to GitHub)")
     p.add_argument("pr")
-    p.add_argument("selection", nargs="?", help="e.g. 1,3 or 1-4 or all")
+    p.add_argument("selection", nargs="*", help="e.g. 1,3 or 1-4 or all")
     p.add_argument("--repo")
     p.add_argument("--replace-pending", action="store_true", help="discard your existing pending review first")
     p.add_argument("--event", help="submit right away as COMMENT, REQUEST_CHANGES or APPROVE")
@@ -438,7 +439,7 @@ def build_parser():
 
     p = sub.add_parser("reply", help="reply 'Fixed in <commit>' on review threads (writes to GitHub)")
     p.add_argument("pr")
-    p.add_argument("selection", help="numbers from fix-list, e.g. 1,3 or all")
+    p.add_argument("selection", nargs="+", help="numbers from fix-list, e.g. 1,3 or all")
     p.add_argument("--commit", required=True, help="the pushed commit with the fix")
     p.add_argument("--repo")
     p.add_argument("--lang", help="reply language, e.g. en or ar (default: language.comments)")

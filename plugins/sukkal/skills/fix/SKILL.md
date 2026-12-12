@@ -72,14 +72,15 @@ Ask: "Commit these fixes?"
 ## 4. Commit after a yes — never push
 
 On a yes, `git add` only the files you changed and `git commit` with a short message saying what was
-fixed, in the repo's commit style (`git log --oneline -10`). Never `git push`, `--amend`, `--force` or
-`--no-verify`. Report the short SHA, then say:
+fixed, in the repo's commit style (`git log -10 --format=%B`). The commit is the developer's: add no
+`Co-Authored-By` or "Generated with" lines unless the repo's recent commits have them. Never
+`git push`, `--amend`, `--force` or `--no-verify`. Report the short SHA, then say:
 "Push when you're ready (`git push`). Then I can reply on each thread: 'Fixed in `<sha>`'."
 
 ## 5. Reply on the threads — after the push and a yes
 
 When the developer says they pushed, or asks for the replies:
-1. Run `sukkal reply <pr> <the numbers you fixed> --commit <sha> --dry-run` and show what it would post.
+1. Run `sukkal reply <pr> <the numbers you fixed, e.g. 1,3,4> --commit <sha> --dry-run` and show what it would post.
    A `note` such as "abc1234 doesn't change <path>" means the fix is in another file; say so.
 2. Ask "Post these replies?" and on a yes run the same command without `--dry-run`. Report the links.
 
