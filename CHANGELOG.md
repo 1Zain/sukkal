@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0-beta.1] - 2026-12-12
+
+The first public beta.
+
 ### Added
 - **For contributors**: a public [roadmap](ROADMAP.md), [getting help](SUPPORT.md) and
   [governance](GOVERNANCE.md) pages, and issue forms (bug, feature, check request, question).
@@ -14,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - The repository's GitHub Actions are pinned to exact commits.
+- **For contributors**: pull requests now go into `develop`; `main` holds only released versions.
 - The tagline is now "The team lead's trusted advisor" (it was "the team lead's vizier"). The README
   says how to pronounce Sukkal and answers common questions.
 
@@ -293,7 +298,8 @@ First functional pre-release: every phase of the original plan implemented.
 - `/sukkal:config`, `sukkal init`, `sukkal doctor`; the `sukkal` command line.
 - CI, contributing guide, issue and PR templates, user docs, optional automatic mode.
 
-[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.3.0-rc.5...HEAD
+[Unreleased]: https://github.com/1Zain/sukkal/compare/v0.4.0-beta.1...HEAD
+[0.4.0-beta.1]: https://github.com/1Zain/sukkal/releases/tag/v0.4.0-beta.1
 [0.3.0-rc.5]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.5
 [0.3.0-rc.4]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.4
 [0.3.0-rc.3]: https://github.com/1Zain/sukkal/releases/tag/v0.3.0-rc.3

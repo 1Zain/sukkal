@@ -3,7 +3,7 @@
 Where Sukkal is going. There are no dates: each step ships when it's ready. Ideas and questions are
 welcome: [open an issue](https://github.com/1Zain/sukkal/issues/new/choose).
 
-## Now: 0.3 release candidates
+## Now: the public beta (0.4.0-beta)
 
 Built and tested (see the [changelog](CHANGELOG.md)):
 
@@ -18,13 +18,11 @@ Built and tested (see the [changelog](CHANGELOG.md)):
 - Tested end to end on 51 pull requests and on public benchmarks, with
   [wins and losses](docs/benchmarks.md).
 
-## Next: the public beta (0.4.0)
+## Next: 0.4.0
 
-1. **Easy to contribute to**: clear contributing and security guides, good first issues, safe CI for
-   pull requests from forks, and protected releases.
-2. **The name and the look**: a trademark check on the name, and branding with a Sumerian theme.
-3. **Go public** and release the beta.
-4. **Anthropic's plugin directory**: submit Sukkal so it's easy to find and install.
+1. **Anthropic's plugin directory**: list Sukkal so it's easy to find and install.
+2. **The first public users**: fix what they run into, in `0.4.0-beta.2`, `beta.3`…
+3. **The full end-to-end run** before `0.4.0`.
 
 ## Then: 1.0
 

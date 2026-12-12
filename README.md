@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/1Zain/sukkal/actions/workflows/ci.yml/badge.svg)](https://github.com/1Zain/sukkal/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-![Version](https://img.shields.io/badge/version-0.3.0--rc.5-12838A.svg)
+![Version](https://img.shields.io/badge/version-0.4.0--beta.1-12838A.svg)
 
 > **The team lead's trusted advisor.** It reads, checks and prepares; the lead decides.
 
@@ -18,9 +18,8 @@ Sukkal is a free, open-source **AI code review assistant** for **team leads and 
 any PR fast, shows only the few findings that matter, each with `file:line` evidence, and posts nothing
 until you pick it. **Developers** use the same rules on their own work before asking for review.
 
-> **Status:** 0.3.0-rc.5 — release candidate: Windows support, automatic mode tested on GitHub,
-> published benchmarks, an independent verifier, learning from replies, quick reviews of small PRs,
-> the fix loop, developer mode and smart setup.
+> **Status:** 0.4.0-beta.1 — the first public beta. Reviews for the lead, developer mode, the fix loop,
+> smart setup, learning from replies, task fit, automatic mode, and Windows, macOS and Linux.
 > Tested end to end on 51 pull requests ([results](tests/e2e/RESULTS.md)), on real repositories and
 > on public benchmarks ([wins and losses](docs/benchmarks.md)). See the [changelog](CHANGELOG.md).
 
@@ -181,7 +180,8 @@ ROADMAP.md                        # where Sukkal is going
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and how releases are made in [RELEASING.md](RELEASING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) (pull requests go into `develop`) and how releases are made in
+[RELEASING.md](RELEASING.md).
 
 ## License
 
