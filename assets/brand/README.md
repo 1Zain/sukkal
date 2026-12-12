@@ -18,9 +18,13 @@ The logo is that sign: four flat wedges meeting four upright wedges, drawn like 
 | `sukkal-mark-small.svg` | The sign on its own, 40 px and smaller (heavier wedges) |
 | `sukkal-avatar.svg`, `sukkal-avatar-512.png` | Square icon (avatars, profile pictures); safe for round crops |
 | `sukkal-hero-light.svg`, `sukkal-hero-dark.svg` | The top of the README |
-| `sukkal-social-preview.png` | GitHub's social preview, 1280 × 640 (Settings → General → Social preview) |
+| `sukkal-social-preview-dark.png`, `sukkal-social-preview-light.png` | Link cards, 1280 × 640. The repo uses the **dark** one as GitHub's social preview (Settings → General → Social preview); use either for posts, slides and other places |
 
 All logo files are outlines (no fonts needed).
+
+GitHub allows only one social preview image, and the apps that show it (X, LinkedIn, Slack, Discord) don't
+switch it for the viewer's light or dark mode. The dark card stands out in light feeds and sits well in dark
+ones, so it is the default.
 
 ## Colours
 
