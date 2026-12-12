@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - The repository's GitHub Actions are pinned to exact commits.
+- **For contributors**: pull requests now go into `develop`; `main` holds only released versions.
 - The tagline is now "The team lead's trusted advisor" (it was "the team lead's vizier"). The README
   says how to pronounce Sukkal and answers common questions.
 

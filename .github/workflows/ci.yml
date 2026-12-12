@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -53,6 +53,22 @@ jobs:
           sukkal no-such-command 2>$null
           if ($LASTEXITCODE -ne 2) { Write-Error "exit code not passed on: $LASTEXITCODE"; exit 1 }
           exit 0
+
+  # Pull requests go into develop. main only takes releases (from develop) and urgent fixes (hotfix/…).
+  target-branch:
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull requests into main come from develop or hotfix/…
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [ "$SAME_REPO" = "true" ] && { [ "$HEAD_REF" = "develop" ] || [[ "$HEAD_REF" == hotfix/* ]]; }; then
+            exit 0
+          fi
+          echo "::error::Please open this pull request into develop, not main: click Edit next to the title and change the base branch. main only takes releases."
+          exit 1
 
   validate:
     runs-on: ubuntu-latest

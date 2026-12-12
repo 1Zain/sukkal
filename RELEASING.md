@@ -16,12 +16,18 @@ The version lives in `plugins/sukkal/.claude-plugin/plugin.json` (and `__version
 
 ## Branches
 
-- `main` is always releasable. Every change reaches it through a pull request with green CI.
-- Work happens on short-lived branches: `feat/…`, `fix/…`, `docs/…`, `test/…`, `release/vX.Y.Z…`.
+- `main` holds only released versions: every merge into it is a release, and every release is tagged.
+  People who install Sukkal get `main`.
+- `develop` is where work comes together. Every change reaches it through a pull request with green CI.
+- Work happens on short-lived branches from `develop`: `feat/…`, `fix/…`, `docs/…`, `test/…`,
+  `release/vX.Y.Z…`.
+- An urgent fix for a released version: a `hotfix/…` branch from `main`, a pull request into `main`, a
+  patch release, then a pull request from `main` into `develop`.
+- CI fails a pull request into `main` that doesn't come from `develop` or `hotfix/…`.
 
 ## Cutting a release
 
-1. **Release branch.** `git switch -c release/vX.Y.Z-rc.N main`
+1. **Release branch.** `git switch -c release/vX.Y.Z-rc.N develop`
 2. **Bump the version** in both places above, and in the README's version badge and status line.
 3. **Changelog.** Move the `Unreleased` entries in `CHANGELOG.md` under the new version with today's date.
 4. **Release notes.** Write `docs/releases/vX.Y.Z-rc.N.md` (what's new, fixes, upgrade notes, known issues).
@@ -34,8 +40,11 @@ The version lives in `plugins/sukkal/.claude-plugin/plugin.json` (and `__version
    For a final release (not an RC), also run the end-to-end suite in `tests/e2e/` and update
    `tests/e2e/RESULTS.md`, and run the **Automatic mode** workflow on the release pull request (add
    the label `test-automatic-mode`).
-6. **Pull request** into `main`; merge when CI is green.
-7. **Tag** the merge commit and push the tag:
+6. **Pull request** into `develop`; merge when CI is green.
+7. **Release pull request** from `develop` into `main`, titled "Release vX.Y.Z-rc.N"; merge it with a
+   merge commit (not squash) when CI is green. Afterwards `main` is one merge commit ahead of `develop`;
+   that's expected.
+8. **Tag** the merge commit and push the tag:
    ```bash
    git switch main && git pull
    git tag -a vX.Y.Z-rc.N -m "Sukkal vX.Y.Z-rc.N"
